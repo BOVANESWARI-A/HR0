@@ -1,0 +1,1105 @@
+{% load static %}
+
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Tecforte Employment Application</title>
+<link rel="icon" type="image/x-icon" href="{% static 'core/assets/images/favicon.png' %}">
+
+<link rel="stylesheet" type="text/css" href="{% static 'core/assets/css/master.css' %}">
+<link rel="stylesheet" type="text/css" href="{% static 'core/assets/css/style.css' %}">
+<!-- css -->
+<!--[if lt IE 9]>
+<script src="{% static "core/assets/js/html5shiv.js" %}" type="text/javascript" defer></script>
+<script src="{% static "core/assets/js/css3-mediaqueries.js" %}" type="text/javascript" defer></script>
+<script src="{% static "core/assets/js/respond.min.js" %}" type="text/javascript" defer></script>
+<![endif]-->
+</head>
+<body>
+<div class="wrapper">
+<!-- Sidebar -->
+  {% include "core/sidebar.html" %} 
+  <!-- Main -->
+<div class="flex-grow-1" id="main-content">
+<!-- Header -->
+<header class="header header-light">
+<div class="container-fluid px-4 py-2">
+<div class="d-flex align-items-center justify-content-between">
+<div> <a class="toggle-sidebar-btn" href="javascript:void(0)" onclick="toggleSidebar()"> <i class="bi bi-list toggle-sidebar-btn"></i> </a> </div>
+<!-- PROFILE -->
+<div>
+<nav class="header-nav ms-auto">
+<ul class="d-flex align-items-center">
+{% include "core/notification-bell.html" %}
+<li class="nav-item dropdown">
+<a class="nav-link nav-profile d-flex align-items-center pe-0" data-bs-toggle="dropdown" href="javascript:void(0)">
+<img src="{% static 'core/assets/images/profile.png' %}" alt="Tecforte" class="rounded-circle" width="40"/>
+<span class="d-none d-md-block dropdown-toggle ps-2">
+
+                                            {{ request.user.first_name|default:request.user.username }}
+
+                                        </span>
+</a>
+<ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow profile">
+<li class="dropdown-header border-bottom">
+<p class="text-extra-small text-dark font-weight-500">
+
+                                                {{ request.user.get_full_name|default:request.user.username }}
+
+                                            </p>
+<small>
+
+                                                {{ request.user.email }}
+
+                                            </small>
+</li>
+<li class="border-bottom">
+<a class="dropdown-item d-flex align-items-center" href="{% url 'myprofile' %}">
+<i class="bi bi-person"></i>
+<span>My Profile</span>
+</a>
+</li>
+<li class="border-bottom">
+<a class="dropdown-item d-flex align-items-center" href="{% url 'security' %}">
+<i class="bi bi-lock"></i>
+<span>Security</span>
+</a>
+</li>
+<li>
+<a class="dropdown-item d-flex align-items-center" href="{% url 'logout' %}">
+<i class="bi bi-box-arrow-right"></i>
+<span>Sign Out</span>
+</a>
+</li>
+</ul>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<!-- Header -->
+<!-- Content Body -->
+<div class="content-wrapper">
+<div class="container-fluid px-4">
+<div class="py-4">
+<section class="page-container">
+<!-- Title -->
+            {% if role == "hr" or role == "administration" %}
+<div class="card border-0 shadow-sm mb-3">
+<div class="card-body py-3">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+<div>
+<div class="fw-semibold">Application Status</div>
+<small class="text-muted">Update the candidate's application stage from the server.</small>
+</div>
+<form action="{% url 'update_application_status' application.id %}" class="d-flex align-items-center gap-2" method="post">
+        {% csrf_token %}
+        <select class="form-select form-select-sm" data-field="status"  name="status" style="min-width:170px;">
+<option %}="" %}selected{%="" application.status="submitted" endif="" if="" value="submitted" {%="">Submitted</option>
+<option %}="" %}selected{%="" application.status="reviewed" endif="" if="" value="reviewed" {%="">Reviewed</option>
+<option %}="" %}selected{%="" application.status="shortlisted" endif="" if="" value="shortlisted" {%="">Shortlisted</option>
+<option %}="" %}selected{%="" application.status="rejected" endif="" if="" value="rejected" {%="">Rejected</option>
+</select>
+<button class="btn btn-primary btn-sm" type="submit">Update</button>
+</form></div>
+</div>
+</div>
+{% endif %}
+
+<div class="pagetitle pt-2 mb-3">
+<p class="text-medium font-weight-500">View Application</p>
+</div>
+<!-- center body -->
+<div class="content-section">
+<div class="row">
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+<div class="card card-box">
+<div class="card-body">
+<div class="d-flex align-items-center justify-content-between">
+<div>
+<p class="text-medium font-weight-600"><span>#{{ application.id }}</span> - <span>{{ occupation_label|default:"—" }}</span></p>
+<p class="text-extra-small font-weight-400 text-muted">{{ application.candidate.full_name|default:"" }}</p>
+</div>
+<div><a class="brand-button-alt btn-sm" href="{% url 'application_detail' application.id %}?download=pdf" rel="noopener" target="_blank"><i class="bi bi-download"></i>  PDF</a> </div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">Employment Application Form</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img src="{% static "core/assets/images/writing.png" %}" alt="Tecforte" width="120"></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="row">
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Position Applied For</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="position_applied">{{ fields.position_applied|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Application Date</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="date">{{ fields.date|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">How did you learn about this position?</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="how_learned">{{ fields.how_learned|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Employee Referral / Employee Name & Location</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="employee_referral">{{ fields.employee_referral|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Direct Source</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="direct_source">{{ fields.direct_source|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Third Party Agency</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="third_party_agency">{{ fields.third_party_agency|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Others</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="other_source">{{ fields.other_source|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">A. Personal Information</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img src="{% static "core/assets/images/personal-details.png" %}" alt="Tecforte" width="120"></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="row">
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Full Name</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="full_name">{{ fields.full_name|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Birthdate</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="birthdate">{{ fields.birthdate|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Birthplace (City, State)</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="birthplace">{{ fields.birthplace|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Age</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="age">{{ fields.age|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">I/C No. (New)</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="ic_new">{{ fields.ic_new|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">I/C No. (Old)</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="ic_old">{{ fields.ic_old|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Race</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="race">{{ fields.race|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Marital Status</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="marital_status">{{ fields.marital_status|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Name of Spouse</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="spouse_name">{{ fields.spouse_name|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">No. of Children</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="children_count">{{ fields.children_count|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">EPF No.</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="epf_no">{{ fields.epf_no|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">SOCSO No.</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="socso_no">{{ fields.socso_no|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Income Tax No.</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="income_tax_no">{{ fields.income_tax_no|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">Pre-Employment Health Checkup</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img src="{% static "core/assets/images/personal-health-metrics.png" %}" alt="Pre-Employment Health Checkup" width="120"></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="table-responsive">
+<table class="table table-bordered align-middle mb-0">
+<thead><tr><th>Health History</th><th>Answer</th><th>Details / Date</th></tr></thead>
+<tbody>
+<tr><td>Job on health grounds</td><td>{{ fields.health_job_denied|default:"—" }}</td><td>{{ fields.health_job_denied_details|default:"—" }}</td></tr>
+<tr><td>Heart conditions / blood pressure / heart attacks / angina</td><td>{{ fields.health_heart|default:"—" }}</td><td>{{ fields.health_heart_details|default:"—" }}</td></tr>
+<tr><td>Migraine or persistent headaches</td><td>{{ fields.health_migraine|default:"—" }}</td><td>{{ fields.health_migraine_details|default:"—" }}</td></tr>
+<tr><td>Eye conditions</td><td>{{ fields.health_eye|default:"—" }}</td><td>{{ fields.health_eye_details|default:"—" }}</td></tr>
+<tr><td>Ear conditions</td><td>{{ fields.health_ear|default:"—" }}</td><td>{{ fields.health_ear_details|default:"—" }}</td></tr>
+<tr><td>Alcohol or drug problems</td><td>{{ fields.health_alcohol_drug|default:"—" }}</td><td>{{ fields.health_alcohol_drug_details|default:"—" }}</td></tr>
+<tr><td>Mental illness / stress related problems</td><td>{{ fields.health_mental_stress|default:"—" }}</td><td>{{ fields.health_mental_stress_details|default:"—" }}</td></tr>
+<tr><td>Specialist / operations</td><td>{{ fields.health_specialist_operation|default:"—" }}</td><td>{{ fields.health_specialist_operation_details|default:"—" }}</td></tr>
+<tr><td>Hospitalisation</td><td>{{ fields.health_hospital|default:"—" }}</td><td>{{ fields.health_hospital_details|default:"—" }}</td></tr>
+<tr><td>Current medical treatment</td><td>{{ fields.health_treatment|default:"—" }}</td><td>{{ fields.health_treatment_details|default:"—" }}</td></tr>
+<tr><td>Regular medication</td><td>{{ fields.health_medication|default:"—" }}</td><td>{{ fields.health_medication_details|default:"—" }}</td></tr>
+<tr><td>2 Covid-19 vaccine dosages</td><td>{{ fields.health_covid_vaccine|default:"—" }}</td><td>{{ fields.health_covid_vaccine_date|default:"—" }}</td></tr>
+<tr><td>Other health issues</td><td>{{ fields.health_other_issues|default:"—" }}</td><td>{{ fields.health_other_issues_details|default:"—" }}</td></tr>
+<tr><td>Pregnancy</td><td>{{ fields.health_pregnant|default:"—" }}</td><td>{{ fields.health_pregnant_months|default:"—" }}</td></tr>
+<tr><td>Medical leave - last year</td><td>—</td><td>{{ fields.health_medical_leave_last_year|default:"—" }} days</td></tr>
+<tr><td>Medical leave - year before last year</td><td>—</td><td>{{ fields.health_medical_leave_year_before|default:"—" }} days</td></tr>
+</tbody>
+</table>
+</div>
+<div class="bg-light rounded p-3 mt-3">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-2">Applicant Declaration</p>
+<p class="text-extra-small text-muted mb-2">I declare that all above declaration is accurate and to my best knowledge. If I’m found providing false info, the company has the right to terminate my employment.</p>
+<div class="row">
+<div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Full Name</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.health_declaration_full_name|default:"—" }}</p></div>
+<div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Signature</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.health_declaration_signature|default:"—" }}</p></div>
+<div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.health_declaration_date|default:"—" }}</p></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">B. Contact Information</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img src="{% static "core/assets/images/contact-information.png" %}" alt="Tecforte" width="120"></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="row">
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Address</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="contact_address">{{ fields.contact_address|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Tel: Home</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="home_tel">{{ fields.home_tel|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Tel: Office</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="office_tel">{{ fields.office_tel|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Tel: Mobile</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="mobile_tel">{{ fields.mobile_tel|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Fax Number</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="fax_number">{{ fields.fax_number|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">E-Mail</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="email">{{ fields.email|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">C. Permanent Address</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img src="{% static "core/assets/images/address.png" %}" alt="Tecforte" width="120"></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="row">
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Home Address</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="permanent_address">{{ fields.permanent_address|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Tel: Home</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="permanent_home_tel">{{ fields.permanent_home_tel|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Fax Number</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="permanent_fax">{{ fields.permanent_fax|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">D. Academic Qualifications</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img src="{% static "core/assets/images/college.png" %}" alt="Tecforte" width="120"></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="bg-silver p-4 rounded mb-3">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-3">Secondary / Vocational / Polytechnic</p>
+<div class="row">
+<div class="col-xxl-5 col-xl-5 col-lg-5 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Name of School</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="secondary_school">{{ fields.secondary_school|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Period</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="secondary_period">{{ fields.secondary_period|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Certificates Obtained</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="secondary_certificate">{{ fields.secondary_certificate|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+<div class="bg-silver p-4 rounded mb-3">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-3">University / Professional / Technical Qualifications</p>
+<div class="row">
+<div class="col-xxl-5 col-xl-5 col-lg-5 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Name of Institute / Computer / Software</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="university_institute">{{ fields.university_institute|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Period</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="university_period">{{ fields.university_period|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Degree / Diploma / Certificate</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="university_qualification">{{ fields.university_qualification|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">E. Skills / Language</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img src="{% static "core/assets/images/language.png" %}" alt="Tecforte" width="120"></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="row">
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Malay</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="malay_level">{{ fields.malay_level|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">English</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="english_level">{{ fields.english_level|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Others</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="other_language">{{ fields.other_language|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Driving License</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="driving_license">{{ fields.driving_license|default:"—" }}</p>
+</div>
+</div>
+</div>
+<div class="bg-silver p-4 rounded mb-3">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-3">Highest Level English Language Test</p>
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Year</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="english_test_year">{{ fields.english_test_year|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Exam</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="english_test_exam">{{ fields.english_test_exam|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Course Title</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="english_test_course">{{ fields.english_test_course|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Grade Received</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="english_test_grade">{{ fields.english_test_grade|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">F. Extra Curricular Activities in College / University</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img src="{% static "core/assets/images/hobbies.png" %}" alt="Tecforte" width="120"></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="bg-silver p-4 rounded">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Year</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="extra_year">{{ fields.extra_year|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-5 col-xl-5 col-lg-5 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Activities</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="extra_activities">{{ fields.extra_activities|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Rank / Position</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="extra_rank">{{ fields.extra_rank|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">G. Skills</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img src="{% static "core/assets/images/certificate.png" %}" alt="Tecforte" width="120"></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="bg-silver p-4 rounded mb-3">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-3">Database</p>
+<div class="row">
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">1</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="database_1">{{ fields.database_1|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">2</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="database_2">{{ fields.database_2|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">3</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="database_3">{{ fields.database_3|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div><div class="bg-silver p-4 rounded mb-3">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-3">Programming</p>
+<div class="row">
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">1</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="programming_1">{{ fields.programming_1|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">2</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="programming_2">{{ fields.programming_2|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">3</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="programming_3">{{ fields.programming_3|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div><div class="bg-silver p-4 rounded mb-3">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-3">Operating Systems</p>
+<div class="row">
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">1</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="operating_systems_1">{{ fields.operating_systems_1|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">2</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="operating_systems_2">{{ fields.operating_systems_2|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">3</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="operating_systems_3">{{ fields.operating_systems_3|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div><div class="bg-silver p-4 rounded mb-3">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-3">Security Tools</p>
+<div class="row">
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">1</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="security_tools_1">{{ fields.security_tools_1|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">2</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="security_tools_2">{{ fields.security_tools_2|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">3</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="security_tools_3">{{ fields.security_tools_3|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div><div class="bg-silver p-4 rounded mb-3">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-3">Network Components</p>
+<div class="row">
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">1</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="network_components_1">{{ fields.network_components_1|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">2</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="network_components_2">{{ fields.network_components_2|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">3</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="network_components_3">{{ fields.network_components_3|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div><div class="bg-silver p-4 rounded mb-3">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-3">Server Brands</p>
+<div class="row">
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">1</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="server_brands_1">{{ fields.server_brands_1|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">2</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="server_brands_2">{{ fields.server_brands_2|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">3</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="server_brands_3">{{ fields.server_brands_3|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div><div class="bg-silver p-4 rounded mb-3">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-3">Other Hardware</p>
+<div class="row">
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">1</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="other_hardware_1">{{ fields.other_hardware_1|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">2</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="other_hardware_2">{{ fields.other_hardware_2|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">3</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="other_hardware_3">{{ fields.other_hardware_3|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">H. Employment Experience</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img src="{% static "core/assets/images/experience.png" %}" alt="Tecforte" width="120"></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="bg-silver p-4 rounded mb-3">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-3">Present Employment</p>
+<div class="row">
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Position</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="present_position">{{ fields.present_position|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Since</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="present_since">{{ fields.present_since|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">To</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="present_to">{{ fields.present_to|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Organisation</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="present_organisation">{{ fields.present_organisation|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Last Drawn Salary</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="present_salary">{{ fields.present_salary|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Brief Description of Duties and Responsibilities</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="present_duties">{{ fields.present_duties|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+<div class="bg-silver p-4 rounded mb-3">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-3">Previous Employment</p>
+<div class="row">
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Position</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="previous_position">{{ fields.previous_position|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Since</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="previous_since">{{ fields.previous_since|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">To</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="previous_to">{{ fields.previous_to|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Organisation</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="previous_organisation">{{ fields.previous_organisation|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Last Drawn Salary</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="previous_salary">{{ fields.previous_salary|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Brief Description of Duties and Responsibilities</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="previous_duties">{{ fields.previous_duties|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">I. References</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img src="{% static "core/assets/images/reference-details.png" %}" alt="Tecforte" width="120"></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="bg-silver p-4 rounded mb-3">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-3">Reference 1</p>
+<div class="row">
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Name</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="ref1_name">{{ fields.ref1_name|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Address</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="ref1_address">{{ fields.ref1_address|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Tel No.</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="ref1_tel">{{ fields.ref1_tel|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+<div class="bg-silver p-4 rounded">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-3">Reference 2</p>
+<div class="row">
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Name</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="ref2_name">{{ fields.ref2_name|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Address</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="ref2_address">{{ fields.ref2_address|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Tel No.</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="ref2_tel">{{ fields.ref2_tel|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">J. Employment Particulars & Applicant Declaration</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img src="{% static "core/assets/images/contract.png" %}" alt="Tecforte" width="120"></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="row">
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Expected Salary</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="expected_salary">{{ fields.expected_salary|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date of Commencement</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="commencement_date">{{ fields.commencement_date|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Notice of Termination</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="notice_period">{{ fields.notice_period|default:"—" }}</p>
+</div>
+</div>
+</div>
+<div class="bg-light rounded p-3 mt-2">
+<p class="text-extra-small text-muted mb-0">I hereby declare that all statements made in this application are accurate and true to the best of my knowledge. I agree and understand that any misstatement of material facts herein will cause rejection and termination from the Company's employment. I authorize Tecforte Sdn Bhd where necessary to obtain from any other educational institution evidence of my academic record or seek other corroborating evidence with respect to my application.</p>
+</div>
+<div class="row mt-3">
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Applicant Signature</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="applicant_signature">{{ fields.applicant_signature|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="declaration_date">{{ fields.declaration_date|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+{% if tecforte_all_fields %}
+<div class="card card-box mb-4">
+<div class="card-header">
+<p class="text-extra-small font-weight-600 mb-0">Complete Saved Application Responses</p>
+</div>
+<div class="card-body">
+<div class="row">
+{% for item in tecforte_all_fields %}
+<div class="col-xxl-4 col-xl-4 col-lg-6 col-md-12 mb-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">{{ item.label }}</p>
+<p class="text-extra-small font-weight-600 text-muted mb-0" style="white-space:pre-wrap;overflow-wrap:anywhere;">{{ item.value }}</p>
+</div>
+</div>
+{% endfor %}
+</div>
+</div>
+</div>
+{% endif %}
+
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-600">Documents Submission</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img src="{% static 'core/assets/images/document-submission.png' %}" alt="Tecforte" width="120"></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+{% if uploaded_files %}
+<div class="row">
+{% for uploaded in uploaded_files %}
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-4">
+<div class="border rounded p-3">
+
+<p class="text-extra-small font-weight-500 mb-2 text-uppercase">
+{{ uploaded.field_name|default:"Document" }}
+</p>
+
+<p class="text-muted small mb-3">
+{{ uploaded.file.name|cut:"applications/" }}
+</p>
+
+{% with file_name=uploaded.file.name|lower %}
+
+{% if ".pdf" in file_name %}
+
+<div class="border rounded bg-light p-2 mb-3">
+<iframe
+src="{{ uploaded.file.url }}"
+width="100%"
+height="650"
+style="border:0; border-radius:6px;"
+title="{{ uploaded.field_name|default:'Uploaded PDF' }}">
+</iframe>
+</div>
+
+{% elif ".jpg" in file_name or ".jpeg" in file_name or ".png" in file_name or ".webp" in file_name %}
+
+<div class="text-center border rounded bg-light p-3 mb-3">
+<img
+src="{{ uploaded.file.url }}"
+alt="{{ uploaded.field_name|default:'Uploaded document' }}"
+style="max-width:100%; max-height:650px; object-fit:contain;">
+</div>
+
+{% endif %}
+
+{% endwith %}
+
+{% include "core/_file_actions.html" with uploaded=uploaded %}
+
+</div>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<p class="text-muted mb-0">No documents uploaded for this application.</p>
+{% endif %}
+</div>
+</div>
+</div>
+</div><!-- center body -->
+<!-- Footer -->
+<footer class="footer" id="footer">
+<div class="container-fluid px-4">
+<div class="row">
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12">
+<div class="d-flex align-items-center justify-content-between">
+<div>
+<p class="text-extra-small font-weight-400"> © <span id="current-year"></span> Stalwart Business Solutions.</p>
+</div>
+<div>
+<p class="text-extra-small font-weight-400 backtotop" id="toTop">To top
+                          <svg fill="currentColor" height="24" viewbox="0 0 16 16" width="24" xmlns="http://www.w3.org/2000/svg">
+<path d="M8 12a.5.5 0 0 0 .5-.5V5.707l2.146 2.147a.5.5 0 0 0 .708-.708l-3-3a.5.5 0 0 0-.708 0l-3 3a.5.5 0 1 0 .708.708L7.5 5.707V11.5a.5.5 0 0 0 .5.5" fill-rule="evenodd"></path>
+</svg>
+</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</footer>
+<!-- Footer -->
+</section>
+</div>
+</div>
+</div>
+</header></div>
+</div>
+<!-- Main -->
+<!-- logout -->
+<div class="custom-modal">
+<div aria-hidden="true" aria-labelledby="logoutModalLabel" class="modal fade" data-bs-backdrop="static" data-bs-keyboard="false" id="logoutModal" tabindex="-1">
+<div class="modal-dialog modal-dialog-centered">
+<div class="modal-content">
+<div class="modal-header">
+<h1 class="modal-title fs-5" id="logoutModalLabel">Confirm</h1>
+<button aria-label="Close" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+</div>
+<div class="modal-body">
+<div class="row">
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+<div class="py-3">
+<p class="text-small font-weight-400">Are you sure you want to log out?</p>
+</div>
+</div>
+</div>
+</div>
+<div class="modal-footer">
+<button class="brand-button me-1" data-bs-dismiss="modal" type="button">Stay Connected</button>
+<form action="{% url 'logout' %}" method="post" style="display:inline;">{% csrf_token %}<button class="brand-button-alt" type="submit">Logout</button>
+</form></div>
+</div>
+</div>
+</div>
+</div>
+<!-- logout -->
+<!-- js -->
+<script src="{% static 'core/assets/js/bundle.js' %}" type="text/javascript"></script>
+<script src="{% static 'core/assets/js/scripts.js' %}" type="text/javascript"></script>
+<!-- js -->
+
+
+
+</body>
+</html>

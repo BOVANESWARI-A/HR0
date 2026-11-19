@@ -1,0 +1,1619 @@
+from io import BytesIO
+from pathlib import Path
+import re
+
+import base64
+from xml.sax.saxutils import escape as xml_escape
+from django.http import HttpResponse
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_LEFT, TA_RIGHT
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import mm
+from reportlab.lib.utils import ImageReader
+from reportlab.platypus import (
+    Image,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+    KeepTogether,
+    Flowable,
+)
+
+TEAL = colors.HexColor("#0b7a75")
+INK = colors.HexColor("#1f2933")
+MUTED = colors.HexColor("#5b6770")
+LINE = colors.HexColor("#d9e0e3")
+HEADER_BG = colors.HexColor("#eef6f5")
+CARD_BG = colors.HexColor("#f8fafb")
+IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"}
+PAGE_WIDTH = 180 * mm
+BODY_PAD = 8 * mm
+INNER_WIDTH = PAGE_WIDTH - (2 * BODY_PAD)
+LOGO_COL = 32 * mm
+CONTENT_COL = INNER_WIDTH - LOGO_COL
+IMAGES_DIR = Path(__file__).resolve().parent / "static" / "core" / "assets" / "images"
+
+
+def _text(value, fallback="—"):
+    if value is None:
+        return fallback
+    text = str(value).strip()
+    return text if text else fallback
+
+
+def _escape(value):
+    return (
+        _text(value)
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\n", "<br/>")
+    )
+
+
+FILE_LABELS = {
+    "personality_test_result": "Personality Test Result",
+    "updated_resume": "Updated Resume",
+    "identity_document": "MyKad/NRIC/Passport",
+    "academic_certificate": "Academic Certificate",
+    "payslips": "Pay Slip",
+    "payslip": "Pay Slip",
+    "payslip_1": "Pay Slip 1",
+    "payslip_2": "Pay Slip 2",
+    "payslip_3": "Pay Slip 3",
+    "applicant_signature": "Applicant's Signatory",
+    "pdpa_signature": "PDPA Consent Signatory",
+    "macro_doc_1_1": "Passport Size Photo",
+    "macro_doc_5_1": "Candidate's Signature",
+}
+
+
+def _pretty_field(name):
+    key = (name or "").strip()
+    if key in FILE_LABELS:
+        return FILE_LABELS[key]
+    return _text(key, "Document").replace("_", " ").title()
+
+
+def _styles():
+    base = getSampleStyleSheet()
+    return {
+        "brand": ParagraphStyle(
+            "PdfBrand",
+            parent=base["Title"],
+            fontSize=16,
+            textColor=TEAL,
+            spaceAfter=2,
+            alignment=TA_LEFT,
+            leading=20,
+        ),
+        "subtitle": ParagraphStyle(
+            "PdfSubtitle",
+            parent=base["Normal"],
+            fontSize=11,
+            textColor=INK,
+            spaceAfter=2,
+            leading=14,
+        ),
+        "meta": ParagraphStyle(
+            "PdfMeta",
+            parent=base["Normal"],
+            fontSize=9,
+            textColor=MUTED,
+            spaceAfter=8,
+            leading=12,
+        ),
+        "section": ParagraphStyle(
+            "PdfSection",
+            parent=base["Heading2"],
+            fontSize=11,
+            textColor=TEAL,
+            spaceBefore=0,
+            spaceAfter=0,
+            leading=14,
+        ),
+        "label": ParagraphStyle(
+            "PdfLabel",
+            parent=base["Normal"],
+            fontSize=7.5,
+            textColor=TEAL,
+            leading=10,
+            spaceAfter=1,
+            fontName="Helvetica-Bold",
+        ),
+        "value": ParagraphStyle(
+            "PdfValue",
+            parent=base["Normal"],
+            fontSize=9,
+            textColor=INK,
+            leading=12,
+        ),
+        "body": ParagraphStyle(
+            "PdfBody",
+            parent=base["Normal"],
+            fontSize=8.5,
+            textColor=INK,
+            leading=12,
+            spaceAfter=4,
+        ),
+        "muted": ParagraphStyle(
+            "PdfMuted",
+            parent=base["Normal"],
+            fontSize=8,
+            textColor=MUTED,
+            leading=11,
+        ),
+        "banner": ParagraphStyle(
+            "PdfBanner",
+            parent=base["Normal"],
+            fontSize=8,
+            textColor=MUTED,
+            leading=11,
+        ),
+        "table_head": ParagraphStyle(
+            "PdfTableHead",
+            parent=base["Normal"],
+            fontSize=8,
+            textColor=colors.white,
+            fontName="Helvetica-Bold",
+            leading=11,
+        ),
+    }
+
+
+def _empty():
+    return Paragraph("&nbsp;", ParagraphStyle("PdfEmpty", fontSize=1, leading=1))
+
+
+def _field(styles, label, value):
+    return Paragraph(
+        f'<font name="Helvetica-Bold" size="7.5" color="#0b7a75">{_escape(label).upper()}</font><br/>{_escape(value)}',
+        styles["value"],
+    )
+
+
+def _static_image(filename, max_width=32 * mm, max_height=32 * mm):
+    if not filename:
+        return None
+    path = IMAGES_DIR / filename
+    if not path.exists():
+        try:
+            from django.contrib.staticfiles import finders
+
+            found = finders.find(f"core/assets/images/{filename}")
+            path = Path(found) if found else None
+        except Exception:
+            path = None
+    if not path or not Path(path).exists():
+        return None
+    try:
+        return _scaled_image(str(path), max_width, max_height)
+    except Exception:
+        return None
+def _field_grid(styles, items, columns=3, width=CONTENT_COL):
+    if not items:
+        return Spacer(1, 1)
+
+    col_width = width / columns
+
+    cells = [
+        _field(styles, label, value)
+        for label, value in items
+    ]
+
+    while len(cells) % columns:
+        cells.append(_empty())
+
+    rows = [
+        cells[index:index + columns]
+        for index in range(0, len(cells), columns)
+    ]
+
+    table = Table(
+        rows,
+        colWidths=[col_width] * columns,
+        splitByRow=1,
+        repeatRows=0,
+    )
+
+    table.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+        ("TOPPADDING", (0, 0), (-1, -1), 3),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+        ("BACKGROUND", (0, 0), (-1, -1), colors.white),
+    ]))
+
+    return table
+
+
+def _section(styles, title, *flowables, logo=None, top_logo=None, logo_width=32 * mm, logo_height=32 * mm):
+    header = Table(
+        [[Paragraph(_escape(title), styles["section"])]],
+        colWidths=[PAGE_WIDTH],
+    )
+    header.keepWithNext = True
+    header.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), HEADER_BG),
+        ("LEFTPADDING", (0, 0), (-1, -1), 8),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("BOX", (0, 0), (-1, -1), 0.4, LINE),
+    ]))
+    body_content = []
+    for item in flowables:
+        if item is None:
+            continue
+        if isinstance(item, (list, tuple)):
+            body_content.extend([[sub] for sub in item if sub is not None])
+        else:
+            body_content.append([item])
+    if not body_content:
+        body_content = [[Spacer(1, 2)]]
+    content_width = CONTENT_COL if logo else INNER_WIDTH
+    content = Table(body_content, colWidths=[content_width], splitByRow=1)
+    content.setStyle(TableStyle([
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+    logo_img = _static_image(logo, logo_width, logo_height)
+    banner_logo = _static_image(top_logo, 120 * mm, 18 * mm) if top_logo else None
+    parts = []
+    if banner_logo:
+        parts.append(banner_logo)
+    if logo_img:
+        pair = Table([[logo_img, content]], colWidths=[LOGO_COL, CONTENT_COL])
+        pair.setStyle(TableStyle([
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 0),
+            ("RIGHTPADDING", (0, 0), (0, 0), 8),
+            ("RIGHTPADDING", (1, 0), (1, 0), 0),
+            ("TOPPADDING", (0, 0), (-1, -1), 0),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+        ]))
+        parts.append(pair)
+    else:
+        parts.append(content)
+    inner = Table([[part] for part in parts], colWidths=[INNER_WIDTH])
+    inner.setStyle(TableStyle([
+        ("ALIGN", (0, 0), (-1, 0), "CENTER"),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 2),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+    ]))
+    body = Table([[inner]], colWidths=[PAGE_WIDTH])
+    body.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
+        ("BOX", (0, 0), (-1, -1), 0.4, LINE),
+        ("LEFTPADDING", (0, 0), (-1, -1), BODY_PAD),
+        ("RIGHTPADDING", (0, 0), (-1, -1), BODY_PAD),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+    return [header, body, Spacer(1, 8)]
+
+
+def _banner(styles, text, width=CONTENT_COL):
+    table = Table(
+        [[Paragraph(_escape(text), styles["banner"])]],
+        colWidths=[width],
+    )
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#edf1f3")),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    return table
+
+
+def _qa(styles, question, answer):
+    return [
+        Paragraph(question, styles["body"]),
+        Paragraph(_escape(answer), styles["value"]),
+        Spacer(1, 4),
+    ]
+
+
+def _uploaded_path(uploaded):
+    if not uploaded or not getattr(uploaded, "file", None):
+        return ""
+    try:
+        path = uploaded.file.path
+    except Exception:
+        return ""
+    return path if path and Path(path).exists() else ""
+
+
+def _uploaded_name(uploaded):
+    if not uploaded or not getattr(uploaded, "file", None):
+        return ""
+    return Path(getattr(uploaded.file, "name", "") or "").name
+
+
+class _FixedLogo(Flowable):
+    """ReportLab flowable with a hard layout box for company logos.
+
+    ReportLab must never use the source image pixel dimensions to calculate
+    the table row height.  The flowable reports only its fixed box size and
+    draws the source image proportionally inside that box.
+    """
+    def __init__(self, path, max_width, max_height):
+        super().__init__()
+        from PIL import Image as PilImage
+
+        self.path = str(path)
+        self.max_width = float(max_width)
+        self.max_height = float(max_height)
+        with PilImage.open(self.path) as image:
+            width, height = image.size
+        if not width or not height:
+            raise ValueError("Invalid image size")
+        scale = min(self.max_width / float(width), self.max_height / float(height))
+        self.draw_width = width * scale
+        self.draw_height = height * scale
+        self.width = self.max_width
+        self.height = self.max_height
+
+    def wrap(self, availWidth, availHeight):
+        return min(self.width, availWidth), self.height
+
+    def draw(self):
+        x = (self.width - self.draw_width) / 2.0
+        y = self.height - self.draw_height
+        self.canv.drawImage(
+            ImageReader(self.path),
+            x, y,
+            width=self.draw_width,
+            height=self.draw_height,
+            preserveAspectRatio=True,
+            mask="auto",
+        )
+
+def _scaled_image(path, max_width, max_height):
+    return _FixedLogo(path, max_width, max_height)
+
+
+def _file_flowable(styles, uploaded, max_width=70 * mm, max_height=40 * mm):
+    if not uploaded or not getattr(uploaded, "file", None):
+        return Paragraph("No file uploaded", styles["muted"])
+    path = _uploaded_path(uploaded)
+    name = _uploaded_name(uploaded)
+    ext = Path(name).suffix.lower()
+    if path and ext in IMAGE_EXTS:
+        try:
+            return _scaled_image(path, max_width, max_height)
+        except Exception:
+            pass
+    label = _pretty_field(getattr(uploaded, "field_name", "") or "Document")
+    kind = ext.replace(".", "").upper() or "FILE"
+    return Paragraph(
+        f"{_escape(label)}: {_escape(name or 'Uploaded file')} ({_escape(kind)})",
+        styles["muted"],
+    )
+
+
+def _file_card(styles, title, uploaded, max_width=62 * mm, max_height=36 * mm):
+    inner = Table(
+        [
+            [Paragraph(_escape(title).upper(), styles["label"])],
+            [_file_flowable(styles, uploaded, max_width=max_width, max_height=max_height)],
+        ],
+        colWidths=[None],
+    )
+    inner.setStyle(TableStyle([
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 1),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+    return inner
+
+
+def _file_grid(styles, items, columns=3, width=CONTENT_COL):
+    if not items:
+        return Spacer(1, 1)
+    col_width = width / columns
+    cells = [_file_card(styles, title, uploaded, max_width=max(18 * mm, col_width - 10 * mm), max_height=36 * mm) for title, uploaded in items]
+    while len(cells) % columns:
+        cells.append(_empty())
+    rows = [cells[index:index + columns] for index in range(0, len(cells), columns)]
+    table = Table(rows, colWidths=[col_width] * columns)
+    table.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 2),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    return table
+
+
+def _first_file(files, *names):
+    for name in names:
+        uploaded = files.get(name)
+        if uploaded:
+            return uploaded
+    return None
+
+
+def _yes_no(first, second):
+    return _text(first or second)
+
+
+def _pdf_readers():
+    try:
+        from pypdf import PdfReader, PdfWriter
+        return PdfReader, PdfWriter
+    except ImportError:
+        try:
+            from PyPDF2 import PdfReader, PdfWriter
+            return PdfReader, PdfWriter
+        except ImportError:
+            return None, None
+
+
+def _append_uploaded_pdfs(form_pdf_bytes, uploaded_files):
+    PdfReader, PdfWriter = _pdf_readers()
+    if not PdfReader or not uploaded_files:
+        return form_pdf_bytes
+
+    extras = []
+    for uploaded in uploaded_files:
+        path = _uploaded_path(uploaded)
+        name = _uploaded_name(uploaded)
+        if path and Path(name).suffix.lower() == ".pdf":
+            extras.append(path)
+    if not extras:
+        return form_pdf_bytes
+
+    writer = PdfWriter()
+    try:
+        for page in PdfReader(BytesIO(form_pdf_bytes)).pages:
+            writer.add_page(page)
+        for path in extras:
+            try:
+                for page in PdfReader(path).pages:
+                    writer.add_page(page)
+            except Exception:
+                continue
+        output = BytesIO()
+        writer.write(output)
+        return output.getvalue()
+    except Exception:
+        return form_pdf_bytes
+
+
+def _on_page(canvas, doc):
+    """Draw a neutral page footer without Stalwart branding."""
+    canvas.saveState()
+    canvas.setStrokeColor(LINE)
+    canvas.setLineWidth(0.4)
+    canvas.line(15 * mm, 10 * mm, A4[0] - 15 * mm, 10 * mm)
+    canvas.setFillColor(MUTED)
+    canvas.setFont("Helvetica", 8)
+    canvas.drawRightString(A4[0] - 15 * mm, 6.5 * mm, f"Page {doc.page}")
+    canvas.restoreState()
+
+
+def _brand_header(styles, company, form_slug, position_applied=""):
+    """Render the correct company logo/name and a clean application title."""
+    slug = (form_slug or "").lower()
+    company_lower = (company or "").lower()
+    is_tecforte = slug == "tecforte" or "tecforte" in company_lower
+
+    if is_tecforte:
+        logo_name = "company-tecforte.png"
+        logo_width, logo_height = 62 * mm, 22 * mm
+        company_name = "Tecforte Sdn Bhd (680593-P)"
+        address = (
+            "B-8-3 Block B, West, PJ8 Office,<br/>"
+            "No. 23 Jalan Barat, Seksyen 8,<br/>"
+            "46050 Petaling Jaya, Selangor, Malaysia<br/>"
+            "Tel: 603-7960 5009 &nbsp; Fax: 603-7960 5010<br/>"
+            "info@tecforte.com &nbsp; | &nbsp; www.tecforte.com"
+        )
+        company_style = ParagraphStyle(
+            "TecforteCompanyName", parent=styles["subtitle"],
+            fontName="Helvetica-Bold", fontSize=11, leading=14,
+            textColor=INK, alignment=TA_RIGHT,
+        )
+        address_style = ParagraphStyle(
+            "TecforteAddress", fontName="Helvetica", fontSize=7.5,
+            leading=9.5, textColor=INK, alignment=TA_RIGHT,
+        )
+        # Keep the existing logo on the left and push the full address block
+        # to the far right edge of the header.
+        right = Table([
+            [Paragraph(f'<b>{_escape(company_name)}</b>', company_style)],
+            [Paragraph(address, address_style)],
+        ], colWidths=[112 * mm])
+        right.setStyle(TableStyle([
+            ("ALIGN", (0, 0), (-1, -1), "RIGHT"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 0),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ("TOPPADDING", (0, 0), (-1, -1), 0),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ]))
+        logo = _static_image(logo_name, logo_width, logo_height)
+        header_row = Table(
+            [[logo or Paragraph("TEC FORTE", styles["brand"]), right]],
+            colWidths=[68 * mm, 112 * mm],
+        )
+    else:
+        if slug == "insitemy" or "insite" in company_lower:
+            logo_name = "company-insitemy.jpg"
+            logo_width, logo_height = 43 * mm, 18 * mm
+            display_name = "InsiteMY Sdn Bhd"
+        else:
+            logo_name = "company-macrokiosk.png"
+            logo_width, logo_height = 55 * mm, 15 * mm
+            display_name = "MacroKiosk Sdn Bhd"
+        logo = _static_image(logo_name, logo_width, logo_height)
+        name_style = ParagraphStyle(
+            "CompanyName", parent=styles["subtitle"],
+            fontName="Helvetica-Bold", fontSize=12, leading=15,
+            alignment=TA_LEFT, textColor=INK,
+        )
+        # Company name is intentionally placed immediately beside the logo;
+        # no duplicate right-aligned company text is shown.
+        header_row = Table(
+            [[logo or Paragraph(display_name, styles["brand"]),
+              Paragraph(_escape(display_name), name_style)]],
+            colWidths=[65 * mm, 105 * mm],
+        )
+
+    header_row.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+    ]))
+    title_style = ParagraphStyle(
+        "EmploymentApplicationTitle", fontName="Helvetica-Bold",
+        fontSize=13, leading=16, alignment=1, textColor=INK,
+        spaceBefore=5, spaceAfter=9,
+    )
+    title = Paragraph("EMPLOYMENT APPLICATION FORM", title_style)
+    elements = [header_row, title]
+
+    if not is_tecforte and str(position_applied or "").strip():
+        position_style = ParagraphStyle(
+            "PositionAppliedValue", parent=styles["value"],
+            fontSize=9, leading=12, textColor=INK,
+        )
+        position_label = Paragraph(
+            '<font name="Helvetica-Bold" color="#0b7a75">POSITION APPLIED FOR</font>',
+            styles["label"],
+        )
+        position_value = Paragraph(_escape(position_applied), position_style)
+        position_box = Table([[position_label, position_value]], colWidths=[42 * mm, 128 * mm])
+        position_box.setStyle(TableStyle([
+            ("BOX", (0, 0), (-1, -1), 0.6, LINE),
+            ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 7),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+            ("TOPPADDING", (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ]))
+        elements.append(position_box)
+    elements.append(Spacer(1, 4))
+    return KeepTogether(elements)
+
+
+def _build_insite(styles, app, ctx):
+    pi = ctx.get("pi") or {}
+    iq = ctx.get("iq") or {}
+    consent = ctx.get("consent") or {}
+    emp = ctx.get("emp") or {}
+    ref = ctx.get("ref") or {}
+    decl = ctx.get("decl") or {}
+    files = ctx.get("files_by_field") or {}
+    story = []
+    story.extend(_section(styles, "Personal Information", _field_grid(styles, [
+        ("Name", pi.get("name") or (app.candidate.full_name if app.candidate else "")),
+        ("NRIC/Passport No", pi.get("passportnumber")),
+        ("Nationality", pi.get("nationality")),
+        ("Date of Birth", pi.get("dob")),
+        ("Age", pi.get("age")),
+        ("Gender", pi.get("gender")),
+        ("Marital Status", pi.get("marital_status")),
+    ], 3), logo="personal-details.png"))
+    story.extend(_section(
+        styles,
+        "Address Information",
+        _banner(styles, "Residential Address"),
+        _field_grid(styles, [
+            ("Address", pi.get("residential_address")),
+            ("City", pi.get("residential_city")),
+            ("State", pi.get("residential_state")),
+            ("Country", pi.get("residential_country")),
+            ("Pincode", pi.get("residential_pincode")),
+        ], 3),
+        _banner(styles, "Permanent Address"),
+        _field_grid(styles, [
+            ("Address", pi.get("permanent_address")),
+            ("City", pi.get("permanent_city")),
+            ("State", pi.get("permanent_state")),
+            ("Country", pi.get("permanent_country")),
+            ("Pincode", pi.get("permanent_pincode")),
+        ], 3),
+        logo="address.png",
+    ))
+    story.extend(_section(styles, "Personal Health Metrics", _field_grid(styles, [
+        ("Height (CMS)", f"{pi.get('height')} CMS" if pi.get("height") else "—"),
+        ("Weight (KG)", f"{pi.get('weight')} KG" if pi.get("weight") else "—"),
+        ("BMS (Body Mass Index)", pi.get("bms")),
+    ]), logo="personal-health-metrics.png"))
+    story.extend(_section(styles, "Contact Information", _field_grid(styles, [
+        ("Email Address", pi.get("email") or (app.candidate.email if app.candidate else "")),
+        ("Phone Number", pi.get("phone") or (app.candidate.phone if app.candidate else "")),
+    ], 2), logo="contact-information.png"))
+    story.extend(_section(styles, "Others", _field_grid(styles, [
+        ("Do you have any special medical condition?", pi.get("medical_display")),
+        ("Have you been convicted of a criminal offence (felony or mis-demeanour)?", pi.get("criminal_display")),
+    ], 2), logo="others.png"))
+    story.extend(_section(
+        styles,
+        "IQ Test",
+        Paragraph(
+            "Participation in the IQ test is part of our evaluation process to assess cognitive abilities and problem-solving skills relevant to the position.",
+            styles["muted"],
+        ),
+    ))
+    story.extend(_section(styles, "Part A: IQ Test",
+        _qa(styles, "<b>1.</b> At a conference, 12 members shook hands with each other before &amp; after the meeting. How many total numbers of handshakes occurred?", iq.get("iq_q1")),
+        _qa(styles, "<b>2 (a).</b> A fisherman has 5 fishes (namely A, B, C, D, E) each having a different weight.", iq.get("iq_q2")),
+        _qa(styles, "<b>2 (b).</b> Which of the following is the lightest?", iq.get("iq_q3")),
+        _qa(styles, "<b>3.</b> Which number should come next in the series 1, 3, 6, 10, 15, ......", iq.get("iq_q4")),
+        _qa(styles, "<b>4.</b> If 10 people can do a piece of work in 5 days, working 2 hours a day; how long will 2 people take to do the same work, working 5 hours a day?", iq.get("iq_q5")),
+        _qa(styles, "<b>5.</b> 87 kg of potatoes are distributed in two boxes. One box weighs 11 kg less than the other one. How many kilograms of potatoes does the lighter box contain?", iq.get("iq_response_1")),
+        logo="iq-test-1.png",
+    ))
+    story.extend(_section(styles, "Part B: Programming Test",
+        _qa(styles, '<b>1.</b> Please write a simple module using "do while…. Loop" to display the following result:', iq.get("iq_response_2")),
+        logo="iq-test-2.png",
+    ))
+    story.extend(_section(styles, "Part C: SQL Test",
+        _qa(styles, '<b>1.</b> Please write the SQL statement to display record with "Title" as "Pn".', iq.get("iq_response_3")),
+        _qa(styles, '<b>2.</b> Please write the SQL statement to display "Customer" name start with "H".', iq.get("iq_response_4")),
+        _qa(styles, '<b>3.</b> Please write the SQL statement to find the sum of all "OrderPrice" fields group individual customer.', iq.get("iq_response_5")),
+        _qa(styles, '<b>4.</b> Please write the SQL statement to display the records for "OrderDate" is belong to year 2009 only.', iq.get("iq_response_6")),
+        _qa(styles, '<b>5.</b> Please write the SQL statement to display "Customer" name only and this query must avoid retrieving duplicate "Customer" name.', iq.get("iq_response_7")),
+        logo="iq-test-3.png",
+    ))
+    story.extend(_section(styles, "Consent Form",
+        Paragraph(
+            f'I <b>{_escape(consent.get("consentname") or (app.candidate.full_name if app.candidate else ""))}</b> hereby authorize Insite MY Systems Sdn Bhd (the "Company") of Unit 17-11, Level 17, Tower A, Vertical Business Suite, Avenue 3 Bangsar South, No 8 Jalan Kerinchi, 59200 Kuala Lumpur. A telephone facsimile (fax) or scan copies of this consent shall be considered as valid as the original consent.',
+            styles["body"],
+        ),
+        Paragraph("I hereby consent to the Company's verification of all the information I have provided on my application form, medical histories, background records, and CTOS checks on a continuing basis.", styles["body"]),
+        _field_grid(styles, [
+            ("Applicant Name", consent.get("appname") or (app.candidate.full_name if app.candidate else "")),
+            ("Applicant NRIC", consent.get("nric") or pi.get("passportnumber")),
+            ("Dated", consent.get("date")),
+        ]),
+        logo="consent-form.png",
+        top_logo="insitemy-consent-logo.png",
+    ))
+    story.extend(_section(
+        styles,
+        "Documents Submission",
+        _file_grid(styles, [
+            ("Personality Test Result", files.get("personality_test_result")),
+            ("Updated Resume", files.get("updated_resume")),
+            ("MyKad/NRIC/Passport", files.get("identity_document")),
+            ("Academic Certificate", files.get("academic_certificate")),
+        ], 3, width=CONTENT_COL),
+        _banner(styles, "Last 3 Months Payslip", width=CONTENT_COL),
+        _file_grid(styles, [
+            ("Pay Slip 1", files.get("payslips") or files.get("payslip") or files.get("payslip_1")),
+            ("Pay Slip 2", files.get("payslip_2") or files.get("payslips_2")),
+            ("Pay Slip 3", files.get("payslip_3") or files.get("payslips_3")),
+        ], 3, width=CONTENT_COL),
+    ))
+    story.extend(_section(styles, "Employment Expectations", _field_grid(styles, [
+        ("Willing to Travel", emp.get("willing_to_travel")),
+        ("Willing to Relocate", emp.get("willing_to_relocate")),
+        ("Possess Own Transport", emp.get("own_transport")),
+        ("Last Drawn Salary (RM)", emp.get("lastsalary")),
+        ("Expected Salary (RM)", emp.get("expectedsalary")),
+        ("Notice Period / Availability", emp.get("notice_period")),
+        ("If you are refer by an Stalwart Business Solutions staff, please state his/her name", emp.get("stalwart_referral")),
+    ]), logo="employment-expectations.png"))
+    story.extend(_section(
+        styles,
+        "References Details",
+        _banner(styles, "Reference 1"),
+        _field_grid(styles, [
+            ("Name", ref.get("ref1name")),
+            ("Position", ref.get("ref1pos")),
+            ("Company", ref.get("ref1com")),
+            ("Email Address", ref.get("ref1email")),
+            ("Phone Number", ref.get("ref1phn")),
+        ]),
+        _banner(styles, "Reference 2"),
+        _field_grid(styles, [
+            ("Name", ref.get("ref2name")),
+            ("Position", ref.get("ref2pos")),
+            ("Company", ref.get("ref2com")),
+            ("Email Address", ref.get("ref2email")),
+            ("Phone Number", ref.get("ref2phn")),
+        ]),
+        logo="reference-details.png",
+    ))
+    story.extend(_section(styles, "Applicant Declaration",
+        Paragraph("I certify that information contained in this application is true and complete. I understand that false information may be grounds for not hiring me or for immediate termination of the employment at any point in the future if I am hired. I authorize the verification of any or all information listed above.", styles["body"]),
+        _field_grid(styles, [
+            ("Applicant's Name", decl.get("declaration_appname") or decl.get("appname") or (app.candidate.full_name if app.candidate else "")),
+            ("Applicant's Place", decl.get("appplace")),
+            ("Date Applied", decl.get("dateapplied")),
+        ], width=CONTENT_COL),
+        _file_card(styles, "Applicant's Signatory", files.get("applicant_signature")),
+    ))
+    return story
+
+
+def _build_tecforte(styles, app, ctx):
+    """Render TecForte's own submitted fields instead of the Macro Kiosk layout."""
+    data = app.data if isinstance(app.data, dict) else {}
+    fields = data.get("tecforte_application")
+    if not isinstance(fields, dict):
+        fields = data  # legacy submissions saved before the dedicated section existed
+    files = ctx.get("files_by_field") or {}
+
+    labels = {
+        "position_applied_for": "Position Applied For",
+        "date": "Application Date",
+        "employee_referral_employee_name_and_work_location": "Employee Referral",
+        "direct_job_portal_newspaper_e_mail_hr_recruiter": "Direct Source",
+        "third_party_agency_name": "Third Party Agency Name",
+        "others_please_specify": "Other Source",
+        "full_name": "Full Name", "birthdate": "Birthdate",
+        "birthplace_city_state": "Birthplace (City, State)", "age": "Age",
+        "i_c_no_new": "I/C No. (New)", "i_c_no_old": "I/C No. (Old)",
+        "race": "Race", "marital_status": "Marital Status",
+        "name_of_spouse": "Name of Spouse", "no_of_children": "No. of Children",
+        "epf_no": "EPF No.", "socso_no": "SOCSO No.", "income_tax_no": "Income Tax No.",
+        "address": "Contact Address", "permanent_tel_home": "Contact Home Telephone",
+        "tel_office": "Office Telephone", "tel_mobile": "Mobile Telephone",
+        "permanent_fax_number": "Contact Fax", "e_mail": "Email",
+        "home_address": "Permanent Address", "tel_home": "Permanent Home Telephone ",
+        "fax_number": "Permanent Fax",
+        "driving_licence_classes_a_b_b1_b2_c_d_e_e1_e2_f_g_h_i": "Driving Licence Classes",
+        "expected_salary": "Expected Salary", "date_of_commencement": "Date of Commencement",
+        "notice_of_termination": "Notice of Termination",
+        "signature_of_applicant": "Signature of Applicant", "declaration_date": "Declaration Date",
+        "health_job_denied": "Job on Health Grounds", "health_job_denied_details": "Job on Health Grounds - Details & Date",
+        "health_heart": "Heart Conditions / Blood Pressure", "health_heart_details": "Heart Conditions - Details & Date",
+        "health_migraine": "Migraine / Persistent Headaches", "health_migraine_details": "Migraine - Details & Date",
+        "health_eye": "Eye Conditions", "health_eye_details": "Eye Conditions - Details & Date",
+        "health_ear": "Ear Conditions", "health_ear_details": "Ear Conditions - Details & Date",
+        "health_alcohol_drug": "Alcohol / Drug Problems", "health_alcohol_drug_details": "Alcohol / Drug Problems - Details & Date",
+        "health_mental_stress": "Mental Illness / Stress Related Problems", "health_mental_stress_details": "Mental / Stress Problems - Details & Date",
+        "health_specialist_operation": "Specialist / Operations", "health_specialist_operation_details": "Specialist / Operations - Details & Date",
+        "health_hospital": "Hospitalisation", "health_hospital_details": "Hospitalisation - Details & Date",
+        "health_treatment": "Current Medical Treatment", "health_treatment_details": "Current Treatment - Details & Date",
+        "health_medication": "Regular Medication", "health_medication_details": "Regular Medication - Details & Date",
+        "health_covid_vaccine": "2 Covid-19 Vaccine Dosages", "health_covid_vaccine_date": "Covid-19 Vaccine Date",
+        "health_other_issues": "Other Health Issues", "health_other_issues_details": "Other Health Issues - Details & Date",
+        "health_pregnant": "Pregnancy", "health_pregnant_months": "Pregnancy - Months",
+        "health_medical_leave_last_year": "Medical Leave - Last Year (Days)", "health_medical_leave_year_before": "Medical Leave - Year Before Last Year (Days)",
+        "health_declaration_full_name": "Health Declaration Full Name", "health_declaration_signature": "Health Declaration Signature", "health_declaration_date": "Health Declaration Date",
+    }
+
+    def value_for(key):
+        value = fields.get(key)
+        if isinstance(value, (list, tuple)):
+            value = ", ".join(str(item) for item in value if str(item).strip())
+        return value
+
+    def group_items(keys):
+        result = []
+        for key in keys:
+            value = value_for(key)
+            if value is None or not str(value).strip():
+                continue
+            label = labels.get(key, key.replace("___", " / ").replace("_", " ").title())
+            result.append((label, value))
+        return result
+
+    def matching(prefixes):
+        keys = []
+        for key in fields:
+            if any(key.startswith(prefix) for prefix in prefixes):
+                keys.append(key)
+        return sorted(keys, key=lambda item: (
+            int(re.search(r"_(\d+)$", item).group(1))
+            if re.search(r"_(\d+)$", item) else 0,
+            item,
+        ))
+
+    story = []
+
+    story.extend(_section(styles, "Position Applied", _field_grid(styles, group_items([
+        "position_applied_for", "date",
+        "employee_referral_employee_name_and_work_location",
+        "direct_job_portal_newspaper_e_mail_hr_recruiter",
+        "third_party_agency_name", "others_please_specify",
+    ]), columns=2, width=CONTENT_COL), logo="position-applied.png"))
+
+    story.extend(_section(styles, "Personal Information", _field_grid(styles, group_items([
+        "full_name", "birthdate", "birthplace_city_state", "age",
+        "i_c_no_new", "i_c_no_old", "race", "marital_status",
+        "name_of_spouse", "no_of_children", "epf_no", "socso_no",
+        "income_tax_no", "address", "permanent_tel_home", "tel_office",
+        "tel_mobile", "permanent_fax_number", "e_mail", "home_address",
+        "tel_home", "fax_number",
+    ]), columns=3, width=CONTENT_COL), logo="personal-details.png"))
+
+    academic_keys = matching((
+        "tec_name_of_school_", "tec_period_", "tec_certificates_obtained_",
+        "tec_name_of_institute___computer___software_",
+        "tec_degree___diploma___certificate_",
+    ))
+    story.extend(_section(styles, "Academic Qualifications", _field_grid(
+        styles, group_items(academic_keys), columns=2, width=CONTENT_COL
+    ), logo="education.png"))
+
+    language_keys = matching((
+        "tec_language___computer___software_", "tec_good_", "tec_fair_", "tec_medium_",
+        "driving_licence_classes_",
+    ))
+    story.extend(_section(styles, "Language Proficiency and Driving Licence", _field_grid(
+        styles, group_items(language_keys), columns=3, width=CONTENT_COL
+    ), logo="language.png"))
+
+    test_activity_keys = matching((
+        "tec_year_", "tec_exam_", "tec_course_title_", "tec_grade_received_",
+        "tec_activities_", "tec_rank___position_",
+    ))
+    story.extend(_section(styles, "English Tests and Extra-Curricular Activities", _field_grid(
+        styles, group_items(test_activity_keys), columns=3, width=CONTENT_COL
+    ), logo="hobbies.png"))
+
+    technical_keys = matching((
+        "database_", "programming_", "operating_systems_", "security_tools_",
+        "network_components_", "server_brands_", "other_hardware_",
+    ))
+    story.extend(_section(styles, "Technical Skills", _field_grid(
+        styles, group_items(technical_keys), columns=3, width=CONTENT_COL
+    ), logo="computer.png"))
+
+    employment_keys = [
+        "present_position", "present_since", "present_to", "present_organisation",
+        "present_salary", "present_duties", "previous_position", "previous_since",
+        "previous_to", "previous_organisation", "previous_salary", "previous_duties",
+    ]
+    story.extend(_section(styles, "Employment Experience", _field_grid(
+        styles, group_items(employment_keys), columns=2, width=CONTENT_COL
+    ), logo="experience.png"))
+
+    reference_keys = [
+        key for key in ("tec_name_1", "tec_address_1", "tec_tel_no_1",
+                        "tec_name_2", "tec_address_2", "tec_tel_no_2")
+        if key in fields
+    ]
+    story.extend(_section(styles, "References", _field_grid(
+        styles, group_items(reference_keys), columns=3, width=CONTENT_COL
+    ), logo="reference-details.png"))
+
+    story.extend(_section(styles, "Employment Particulars and Declaration", _field_grid(
+        styles, group_items([
+            "expected_salary", "date_of_commencement", "notice_of_termination",
+            "signature_of_applicant", "declaration_date",
+        ]), columns=2, width=CONTENT_COL
+    ), logo="declaration.png"))
+
+    health_keys = [
+        "health_job_denied", "health_job_denied_details", "health_heart", "health_heart_details",
+        "health_migraine", "health_migraine_details", "health_eye", "health_eye_details",
+        "health_ear", "health_ear_details", "health_alcohol_drug", "health_alcohol_drug_details",
+        "health_mental_stress", "health_mental_stress_details", "health_specialist_operation", "health_specialist_operation_details",
+        "health_hospital", "health_hospital_details", "health_treatment", "health_treatment_details",
+        "health_medication", "health_medication_details", "health_covid_vaccine", "health_covid_vaccine_date",
+        "health_other_issues", "health_other_issues_details", "health_pregnant", "health_pregnant_months",
+        "health_medical_leave_last_year", "health_medical_leave_year_before",
+        "health_declaration_full_name", "health_declaration_signature", "health_declaration_date",
+    ]
+    health_items = group_items(health_keys)
+    if health_items:
+        story.extend(_section(
+            styles, "Pre-Employment Health Checkup",
+            _field_grid(styles, health_items, columns=2, width=CONTENT_COL),
+            logo="personal-health-metrics.png",
+        ))
+
+    uploaded_items = []
+    for uploaded in app.files.all().order_by("uploaded_at", "id"):
+        field_name = getattr(uploaded, "field_name", "") or "document"
+        title = labels.get(field_name, field_name.replace("_", " ").title())
+        uploaded_items.append((title, uploaded))
+    if uploaded_items:
+        story.extend(_section(
+            styles, "Documents Submission",
+            _file_grid(styles, uploaded_items, columns=3, width=CONTENT_COL),
+            logo="document-submission.png",
+        ))
+
+    return story
+
+
+
+# ---------------------------------------------------------------------------
+# Raddish / Nevigate PDF renderers
+# ---------------------------------------------------------------------------
+# These two forms are stored in their own application-data sections.  Do not
+# send them through the MacroKiosk renderer: that renderer intentionally uses
+# Macro-specific labels and fields.
+
+RADDISH_ADDRESS = (
+    "1-15-13A, Plaza Bukit Jalil (Aurora SOVO),<br/>"
+    "No. 1 Persiaran Jalil 1, Bandar Bukit Jalil,<br/>"
+    "57000 Kuala Lumpur, Malaysia"
+)
+
+NEVIGATE_ADDRESS = (
+    "A-15-16 Menara UOA,<br/>"
+    "No. 5, Jalan Bangsar Utama 1,<br/>"
+    "59000 Kuala Lumpur, Malaysia"
+)
+
+
+def _company_logo_wordmark(styles, kind):
+    """Render the dedicated Raddish/Nevigate logo asset in the PDF header."""
+    logo_name = (
+        "nevigate_connecting_you_globally_logo.png"
+        if kind == "nevigate"
+        else "raddish_technology_logo.png"
+    )
+    logo_path = IMAGES_DIR / logo_name
+    if logo_path.exists():
+        # Always rasterize and proportionally scale the uploaded logo before
+        # putting it into the header table.  Passing the source image directly
+        # to ReportLab can make the table use the image's intrinsic pixel
+        # height, which causes a huge row and a LayoutError.
+        max_width = 62 * mm if kind == "nevigate" else 68 * mm
+        max_height = 24 * mm
+        return _scaled_image(str(logo_path), max_width, max_height)
+
+    # Fallback if the asset is temporarily missing.
+    if kind == "nevigate":
+        name_style = ParagraphStyle(
+            "NevigateLogoName", parent=styles["brand"], fontName="Helvetica-Bold",
+            fontSize=22, leading=21, textColor=colors.HexColor("#1769aa"),
+            alignment=TA_LEFT, spaceAfter=0,
+        )
+        tagline_style = ParagraphStyle(
+            "NevigateTagline", parent=styles["muted"], fontName="Helvetica-Oblique",
+            fontSize=8.5, leading=10, textColor=colors.HexColor("#6b7280"),
+            alignment=TA_LEFT,
+        )
+        return Table(
+            [[Paragraph("NEVIGATE", name_style)],
+             [Paragraph("Connecting You Globally", tagline_style)]],
+            colWidths=[58 * mm],
+        )
+
+    name_style = ParagraphStyle(
+        "RaddishLogoName", parent=styles["brand"], fontName="Helvetica-Bold",
+        fontSize=15, leading=17, textColor=colors.HexColor("#1f4e79"),
+        alignment=TA_LEFT, spaceAfter=0,
+    )
+    sub_style = ParagraphStyle(
+        "RaddishLogoSub", parent=styles["muted"], fontName="Helvetica-Bold",
+        fontSize=7.5, leading=9, textColor=colors.HexColor("#6b7280"),
+        alignment=TA_LEFT,
+    )
+    return Table(
+        [[Paragraph("RADDISH TECHNOLOGY", name_style)],
+         [Paragraph("SDN BHD", sub_style)]],
+        colWidths=[68 * mm],
+    )
+
+def _brand_header_raddish_nevigate(styles, kind, position_applied=""):
+    if kind == "nevigate":
+        left = _company_logo_wordmark(styles, "nevigate")
+        right = Paragraph(NEVIGATE_ADDRESS, ParagraphStyle(
+            "NevigateAddress", parent=styles["muted"], fontSize=7.5,
+            leading=9.5, alignment=TA_RIGHT, textColor=INK,
+        ))
+        row = Table([[left, right]], colWidths=[75 * mm, 105 * mm])
+        row.setStyle(TableStyle([
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 0),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ("TOPPADDING", (0, 0), (-1, -1), 0),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+        ]))
+        title_style = ParagraphStyle(
+            "NevigatePdfTitle", fontName="Helvetica-Bold", fontSize=13,
+            leading=16, alignment=1, textColor=INK, spaceBefore=5, spaceAfter=2,
+        )
+        confidential_style = ParagraphStyle(
+            "NevigateConfidential", fontName="Helvetica-Bold", fontSize=8.5,
+            leading=11, alignment=1, textColor=MUTED, spaceAfter=8,
+        )
+        header_parts = [
+            row,
+            Paragraph("EMPLOYMENT APPLICATION FORM", title_style),
+            Paragraph("Strictly Private and Confidential", confidential_style),
+        ]
+        if str(position_applied or "").strip():
+            label_style = ParagraphStyle(
+                "NevigatePositionLabel", parent=styles["label"],
+                fontName="Helvetica-Bold", fontSize=8.5, leading=10,
+                textColor=colors.HexColor("#0b7a75"),
+            )
+            value_style = ParagraphStyle(
+                "NevigatePositionValue", parent=styles["value"],
+                fontSize=9, leading=12, textColor=INK,
+            )
+            position_box = Table(
+                [[Paragraph("POSITION APPLIED FOR", label_style),
+                  Paragraph(_escape(position_applied), value_style)]],
+                colWidths=[42 * mm, 128 * mm],
+            )
+            position_box.setStyle(TableStyle([
+                ("BOX", (0, 0), (-1, -1), 0.6, LINE),
+                ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 7),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+            ]))
+            header_parts.append(position_box)
+        return KeepTogether(header_parts)
+
+    left = _company_logo_wordmark(styles, "raddish")
+    right = Paragraph(RADDISH_ADDRESS, ParagraphStyle(
+        "RaddishAddress", parent=styles["muted"], fontSize=7.5,
+        leading=9.5, alignment=TA_RIGHT, textColor=INK,
+    ))
+    row = Table([[left, right]], colWidths=[78 * mm, 102 * mm])
+    row.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+    ]))
+    title_style = ParagraphStyle(
+        "RaddishPdfTitle", fontName="Helvetica-Bold", fontSize=13,
+        leading=16, alignment=1, textColor=INK, spaceBefore=5, spaceAfter=9,
+    )
+    header_parts = [
+        row,
+        Paragraph("EMPLOYMENT APPLICATION FORM", title_style),
+    ]
+    if str(position_applied or "").strip():
+        label_style = ParagraphStyle(
+            "RaddishPositionLabel", parent=styles["label"],
+            fontName="Helvetica-Bold", fontSize=8.5, leading=10,
+            textColor=colors.HexColor("#0b7a75"),
+        )
+        value_style = ParagraphStyle(
+            "RaddishPositionValue", parent=styles["value"],
+            fontSize=9, leading=12, textColor=INK,
+        )
+        position_box = Table(
+            [[Paragraph("POSITION APPLIED FOR", label_style),
+              Paragraph(_escape(position_applied), value_style)]],
+            colWidths=[42 * mm, 128 * mm],
+        )
+        position_box.setStyle(TableStyle([
+            ("BOX", (0, 0), (-1, -1), 0.6, LINE),
+            ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 7),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+            ("TOPPADDING", (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ]))
+        header_parts.append(position_box)
+    return KeepTogether(header_parts)
+
+
+def _human_pdf_label(key):
+    key = str(key or "").strip()
+    # The application forms use DOM-order suffixes for repeated controls.
+    # Keep the original field meaning while making the stored key readable.
+    key = re.sub(r"__(\d+)$", r" (\1)", key)
+    key = re.sub(r"_(\d+)$", r" \1", key)
+    key = key.replace("___", " / ").replace("__", " / ").replace("_", " ")
+    return key.strip().title()
+
+
+def _raddish_nevigate_data(app, slug):
+    raw = app.data if isinstance(app.data, dict) else {}
+    section = raw.get(f"{slug}_application")
+    return section if isinstance(section, dict) else raw
+
+
+def _build_raddish_nevigate(styles, app, ctx, slug):
+    """Render Raddish/Nevigate PDFs in the same section order as their HTML views."""
+    fields = _raddish_nevigate_data(app, slug)
+    story = []
+    section_width = 170 * mm  # Match the full Position Applied For box width
+    field_labels = fields.get("_field_labels", {}) if isinstance(fields.get("_field_labels", {}), dict) else {}
+
+    raddish_sections = [
+        ("Personal Information", "personal-details.png"),
+        ("Family Information (Parents, Brothers. Sisters, Spouse, Children)", "family.png"),
+        ("Education", "college.png"),
+        ("Other Academic or Professional Qualifications (Including training courses attended)", "education.png"),
+        ("Professional Memberships (Technical, Professional or Occupation Training etc...)", "membership.png"),
+        ("Language Proficiency", "language.png"),
+        ("Employment History", "experience.png"),
+        ("Briefly Describe Your Current / Most Recent Job Role & Responsibilities", "project-briefing.png"),
+        ("Leisure Acivities", "jogging.png"),
+        ("Additional Information", "information.png"),
+        ("Other Information", "others.png"),
+        ("Applicant Declaration", "declaration.png"),
+    ]
+    nevigate_sections = [
+        ("Personal Information", "personal-details.png"),
+        ("Family Information (Parents, Brothers. Sisters, Spouse, Children)", "family.png"),
+        ("Education", "college.png"),
+        ("Technical / Professional Qualification", "education.png"),
+        ("Computer / Software Skills", "computer.png"),
+        ("Membership of Professional Bodies, Societies, Clubs, Associations, Resident's and Other Committees.", "membership.png"),
+        ("Activities / Interest / Hobbies", "hobbies.png"),
+        ("Language / Dialects", "language.png"),
+        ("Awards", "trophy.png"),
+        ("Employment History", "experience.png"),
+        ("Notice Period", "calendar.png"),
+        ("Additional Information", "others.png"),
+        ("Applicant Declaration", "declaration.png"),
+        ("Nevigate Personal Data Consent for Job Applicants", "backgroundcheck.png"),
+    ]
+    sections = nevigate_sections if slug == "nevigate" else raddish_sections
+
+
+
+    def norm(value):
+        return re.sub(r"[^a-z0-9]+", " ", str(value or "").lower()).strip()
+
+
+    # HTML form labels commonly contain "Section - Field". Use that prefix first,
+    # then keyword matching for labels whose saved keys don't carry a section prefix.
+    def section_for(label, key):
+        label_norm, key_norm = norm(label), norm(key)
+        combined = label_norm + " " + key_norm
+        if any(x in combined for x in ("declaration", "applicant signature", "applicant name", "declaration date", "declaration nric")):
+            return sections.index(("Applicant Declaration", "declaration.png"))
+        if slug == "nevigate" and any(x in combined for x in ("pdpa", "consent signature", "consent name", "consent date")):
+            return len(sections) - 1
+        if "personal information" in combined or any(x in combined for x in ("nric", "passport", "date of birth", "email address", "nationality", "home address", "residence address")):
+            return 0
+        if "family information" in combined or any(x in combined for x in ("father", "mother", "spouse", "siblings", "brother", "sister", "children")):
+            return 1
+        if slug == "raddish" and any(x in combined for x in ("other academic", "training course", "professional qualification")): return 3
+        if slug == "nevigate" and any(x in combined for x in ("technical professional qualification", "qualification", "training course")): return 3
+        if "education" in combined or any(x in combined for x in ("college", "university", "school", "academic")):
+            return 2
+        if slug == "raddish":
+            if any(x in combined for x in ("professional membership", "membership", "society", "association", "committee")): return 4
+            if any(x in combined for x in ("language", "dialect", "proficiency")): return 5
+            if any(x in combined for x in ("employment history", "employer", "job title", "date joined", "date left", "reason for leaving")): return 6
+            if any(x in combined for x in ("job role", "responsibilities", "current most recent job")): return 7
+            if any(x in combined for x in ("leisure", "hobbies", "interest", "activities")): return 8
+            if any(x in combined for x in ("additional information", "additional info")): return 9
+            if any(x in combined for x in ("other information", "salary expected", "career goal", "transport", "travel", "criminal record", "warning letter", "medical treatment")): return 10
+            if any(x in combined for x in ("other academic", "training course", "professional qualification")): return 3
+        else:
+            if any(x in combined for x in ("technical professional qualification", "qualification", "training course")): return 3
+            if any(x in combined for x in ("computer", "software", "skill")): return 4
+            if any(x in combined for x in ("membership", "society", "association", "committee")): return 5
+            if any(x in combined for x in ("activity", "interest", "hobbies", "leisure")): return 6
+            if any(x in combined for x in ("language", "dialect", "proficiency")): return 7
+            if "award" in combined: return 8
+            if any(x in combined for x in ("employment history", "employer", "job title", "date joined", "date left", "reason for leaving")): return 9
+            if any(x in combined for x in ("notice period", "availability", "notice")): return 10
+            if any(x in combined for x in ("additional information", "other information", "salary expected", "career goal", "transport", "travel", "criminal record", "warning letter", "medical treatment")): return 11
+        # Explicit section prefix is a stronger clue than generic field keywords.
+        for idx, (title, _) in enumerate(sections):
+            title_norm = norm(title)
+            if title_norm and label_norm.startswith(title_norm):
+                return idx
+        return 0
+
+
+    grouped = [[] for _ in sections]
+    for key, value in fields.items():
+        if key in {"documents", "saved_sections", "completed_sections", "action"} or str(key).startswith("_"):
+            continue
+        if isinstance(value, dict):
+            continue
+        if isinstance(value, list):
+            value = ", ".join(str(v) for v in value if str(v).strip())
+        label = field_labels.get(key) or _human_pdf_label(key)
+        idx = section_for(label, key)
+        grouped[idx].append((str(label), str(value) if value is not None and str(value).strip() else "—"))
+
+    def section_header(title, icon_filename):
+        icon = _static_image(icon_filename, 14 * mm, 14 * mm)
+        title_para = Paragraph(_escape(title), styles["section"])
+        if icon:
+            hdr = Table([[icon, title_para]], colWidths=[17 * mm, section_width - 17 * mm])
+        else:
+            hdr = Table([[title_para]], colWidths=[section_width])
+        hdr.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), HEADER_BG),
+            ("BOX", (0, 0), (-1, -1), 0.4, LINE),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ("TOPPADDING", (0, 0), (-1, -1), 7),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+        ]))
+        return hdr
+
+
+    def documents_block():
+        doc_icon = _static_image("document-submission.png", 14 * mm, 14 * mm)
+        doc_title = Paragraph("Documents Submission", styles["section"])
+        doc_header = Table([[doc_icon, doc_title]] if doc_icon else [[doc_title]],
+                          colWidths=[17 * mm, section_width - 17 * mm] if doc_icon else [CONTENT_COL])
+        doc_header.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), HEADER_BG), ("BOX", (0, 0), (-1, -1), 0.4, LINE),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6), ("TOPPADDING", (0, 0), (-1, -1), 7),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+        ]))
+        block = [doc_header]
+        uploaded_items = []
+        for uploaded in app.files.all().order_by("uploaded_at", "id"):
+            field_name = getattr(uploaded, "field_name", "") or "document"
+            uploaded_items.append((_human_pdf_label(field_name), uploaded))
+        block.append(_file_grid(styles, uploaded_items, columns=3, width=section_width) if uploaded_items else Paragraph("No files were uploaded with this application.", styles["muted"]))
+        block.append(Spacer(1, 8))
+        return block
+
+
+    # Follow HTML card order. Insert Documents Submission at the matching point.
+    docs_insert_title = "Other Information" if slug == "raddish" else "Additional Information"
+    docs_inserted = False
+    for idx, (title, icon) in enumerate(sections):
+        if title == docs_insert_title and not docs_inserted:
+            story.extend(documents_block())
+            docs_inserted = True
+        story.append(section_header(title, icon))
+        if grouped[idx]:
+            section_content = _field_grid(styles, grouped[idx], columns=2, width=section_width)
+        else:
+            section_content = Paragraph("—", styles["muted"])
+        if isinstance(section_content, Table):
+            section_content.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
+                ("BOX", (0, 0), (-1, -1), 0.4, LINE),
+                ("LEFTPADDING", (0, 0), (-1, -1), 6),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+            ]))
+        else:
+            section_content = Table([[section_content]], colWidths=[section_width])
+            section_content.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
+                ("BOX", (0, 0), (-1, -1), 0.4, LINE),
+                ("LEFTPADDING", (0, 0), (-1, -1), 6),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+            ]))
+        story.append(section_content)
+        if title == "Applicant Declaration":
+            signature = _first_file(ctx.get("files_by_field") or {}, "applicant_signature")
+            if signature:
+                sig_card = Table([[_file_card(styles, "Applicant Signature", signature, max_width=62 * mm, max_height=32 * mm)]], colWidths=[section_width])
+                sig_card.setStyle(TableStyle([
+                    ("BOX", (0, 0), (-1, -1), 0.5, LINE), ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 8), ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                    ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ]))
+                story.append(sig_card)
+            if slug == "raddish":
+                story.append(Paragraph("I hereby confirm that the information stated above is true and accurate. I understand that false information may be grounds for not hiring me or for immediate termination of employment at any point in the future if I am hired.", styles["body"]))
+            else:
+                story.append(Paragraph("I certify that the above information is correct and can be treated as part of any subsequent contract of my employment made between the employer and me. I understand that should I have willfully suppressed or falsely stated any material information, my application would be disqualified, or if I am employed by the Company, I would be liable to dismissal immediately without any reason assigned. I understand to inform the employer should there be any change in the above information after my employment.", styles["body"]))
+        if title == "Nevigate Personal Data Consent for Job Applicants":
+            story.append(Paragraph(
+                "The purpose of this letter are explicitly inform you and to obtain your express consent to the collection of your personal data including your sensitive personal data (as defined under the Personal Data Protection Act 2010 (\"PDPA\") (\"Personal Data\") by NEVIGATE GLOBAL NETWORK SDN.BHD. from third parties in the course of or in relation to your application for recruitment by employment with us (\"Collection\"). NEVIGATE GLOBAL NETWORK SDN.BHD. may obtain your Personal Data by conducting searches and verification on your background information, which may include employment details and history, civil and criminality records, local language media information, credit records, driving license offence records, driving license verification, education, credential verification, and other background information required for evaluation of your application. You hereby authorize NEVIGATE GLOBAL NETWORK SDN.BHD. and/or agents to contact government agencies, corporations, former employers, educational institutions, consumer credit information agencies, law enforcement agencies, courts and other contributors to obtain such information. The consent form may be released to these contributors for the purpose of performing such searches and verification. In signing this form, you confirm that your consent is given voluntarily and remains valid until withdrawn by written notice. You are advised to obtain independent legal advice on your rights under the PDPA and the legal effect of this letter.",
+                ParagraphStyle("NevigateConsentBody", parent=styles["body"], fontSize=8.5, leading=12, spaceBefore=5, spaceAfter=8),
+            ))
+            pdpa_signature = _first_file(ctx.get("files_by_field") or {}, "pdpa_signature")
+            if pdpa_signature:
+                pdpa_card = Table([[_file_card(styles, "PDPA Consent Signature", pdpa_signature, max_width=62 * mm, max_height=32 * mm)]], colWidths=[section_width])
+                pdpa_card.setStyle(TableStyle([
+                    ("BOX", (0, 0), (-1, -1), 0.5, LINE), ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 8), ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                    ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ]))
+                story.append(pdpa_card)
+        story.append(Spacer(1, 7))
+    if not docs_inserted:
+        story.extend(documents_block())
+    return story
+
+def build_application_pdf(app, ctx):
+    buffer = BytesIO()
+
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        leftMargin=15 * mm,
+        rightMargin=15 * mm,
+        topMargin=14 * mm,
+        bottomMargin=14 * mm,
+        title=f"Employment Application - {app.id}",
+    )
+
+    styles = _styles()
+    company = (app.company.name if app.company else "Application").strip()
+    form_slug = (ctx.get("form_slug") or "").lower()
+
+    pdf_fields = ctx.get("fields") or {}
+    position_applied = (
+        ctx.get("occupation_label")
+        or pdf_fields.get("position_applied")
+        or pdf_fields.get("position")
+        or pdf_fields.get("job_position")
+        or pdf_fields.get("applied_position")
+        or ""
+    )
+    if form_slug == "raddish" or "raddish" in company.casefold():
+        story = [_brand_header_raddish_nevigate(styles, "raddish", position_applied)]
+        story.extend(_build_raddish_nevigate(styles, app, ctx, "raddish"))
+    elif form_slug == "nevigate" or "nevigate" in company.casefold():
+        story = [_brand_header_raddish_nevigate(styles, "nevigate", position_applied)]
+        story.extend(_build_raddish_nevigate(styles, app, ctx, "nevigate"))
+    else:
+        story = [_brand_header(styles, company, form_slug, position_applied)]
+        if form_slug == "tecforte" or "tecforte" in company.casefold():
+            story.extend(_build_tecforte(styles, app, ctx))
+        elif form_slug == "insitemy" or "insite" in company.lower():
+            story.extend(_build_insite(styles, app, ctx))
+        else:
+            story.extend(_build_macro(styles, app, ctx))
+
+    doc.build(
+        story,
+        onFirstPage=_on_page,
+        onLaterPages=_on_page,
+    )
+
+    response = HttpResponse(buffer.getvalue(), content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="application_{app.id}.pdf"'
+    return response
+
+def _build_macro(styles, app, ctx):
+    fields = ctx.get("fields") or {}
+    files = ctx.get("files_by_field") or {}
+    candidate_name = app.candidate.full_name if app.candidate else ""
+    story = []
+    photo = _file_flowable(
+        styles,
+        _first_file(files, "macro_doc_1_1", "passport_photo"),
+        28 * mm,
+        36 * mm,
+    )
+    photo_block = Table(
+        [
+            [Paragraph("PASSPORT SIZE PHOTO", styles["label"])],
+            [photo],
+        ],
+        colWidths=[CONTENT_COL],
+    )
+    photo_block.setStyle(TableStyle([
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("ALIGN", (0, 0), (-1, -1), "LEFT"),
+    ]))
+    story.extend(_section(
+        styles,
+        "Personal Particulars",
+        photo_block,
+        _field_grid(styles, [
+            ("Name", fields.get("name") or candidate_name),
+        ], 1),
+        _field_grid(styles, [
+            ("Permanent Home Address", fields.get("address")),
+        ], 1),
+        _field_grid(styles, [
+            ("Current Home Address", fields.get("address_2")),
+        ], 1),
+        _field_grid(styles, [
+            ("Date of Birth", fields.get("dob")),
+            ("Age", fields.get("age")),
+            ("Gender", fields.get("gender")),
+            ("Place of Birth", fields.get("dob_2")),
+        ], 4),
+        _field_grid(styles, [
+            ("Email Address", fields.get("email") or (app.candidate.email if app.candidate else "")),
+        ], 1),
+        _field_grid(styles, [
+            ("Identity Card No.", fields.get("passportnumber")),
+            ("Marital Status", fields.get("marital")),
+            ("Nationality", fields.get("nationality")),
+        ], 3),
+        _field_grid(styles, [
+            ("House Phone No.", fields.get("nationality_2")),
+            ("Office Phone No.", fields.get("nationality_3")),
+            ("Handphone No.", fields.get("nationality_4")),
+        ], 3),
+        logo="personal-details.png",
+    ))
+    story.extend(_section(styles, "Family Information (Parents, Brothers, Sisters, Spouse, Children)", _field_grid(styles, [
+        ("Father", fields.get("father")),
+        ("Mother", fields.get("mother")),
+        ("Spouse", fields.get("spouse")),
+        ("Children", fields.get("children")),
+        ("Brothers", fields.get("brothers")),
+        ("Sisters", fields.get("sisters")),
+        ("How do you stay?", ctx.get("residence_label")),
+    ]), logo="family.png"))
+    story.extend(_section(styles, "Employment History", _field_grid(styles, [
+        ("Date From", fields.get("datefrom")),
+        ("Date To", fields.get("dateto")),
+        ("Name of Employer", fields.get("height")),
+        ("Location", fields.get("location")),
+        ("Name of Immediate Superior", fields.get("superior")),
+        ("Position", fields.get("position")),
+        ("Start Salary", fields.get("ssalary")),
+        ("End Salary", fields.get("esalary")),
+        ("Reasons For Leaving", fields.get("reasons")),
+        ("Brief Job Description", fields.get("macro_2_text_1") or fields.get("reasons")),
+    ], 2), logo="experience.png"))
+    story.extend(_section(styles, "Education", _field_grid(styles, [
+        ("College / University", fields.get("height_2")),
+        ("Location", fields.get("location_2") or fields.get("location")),
+        ("Year From", fields.get("yearfrom")),
+        ("Year To", fields.get("yearto")),
+        ("Qualification", fields.get("qualification")),
+    ]), logo="college.png"))
+    story.extend(_section(styles, "Continuing education you are currently attending (If any)", _field_grid(styles, [
+        ("College / University", fields.get("height_2")),
+        ("Year Start", fields.get("yearfrom_2")),
+        ("Year End", fields.get("yearto_2")),
+        ("Qualification", fields.get("qualification_2") or fields.get("qualification")),
+    ]), logo="education.png"))
+    story.extend(_section(styles, "Membership", _field_grid(styles, [
+        ("Membership (Professional Bodies, Social, Sport etc)", fields.get("height_3")),
+    ], 1), logo="membership.png"))
+    story.extend(_section(styles, "Courses", _field_grid(styles, [
+        ("Major Courses Attended (with date)", fields.get("height_4")),
+    ], 1), logo="certificate.png"))
+    language_rows = [
+        [
+            Paragraph("Language / Dialect", styles["table_head"]),
+            Paragraph("Speak", styles["table_head"]),
+            Paragraph("Read", styles["table_head"]),
+            Paragraph("Write", styles["table_head"]),
+        ],
+        [Paragraph("English", styles["value"]), Paragraph(_escape(fields.get("lang")), styles["value"]), Paragraph(_escape(fields.get("lang_2")), styles["value"]), Paragraph(_escape(fields.get("lang_3")), styles["value"])],
+        [Paragraph("Malay", styles["value"]), Paragraph(_escape(fields.get("lang_4")), styles["value"]), Paragraph(_escape(fields.get("lang_5")), styles["value"]), Paragraph(_escape(fields.get("lang_6")), styles["value"])],
+        [Paragraph("Chinese", styles["value"]), Paragraph(_escape(fields.get("lang_7")), styles["value"]), Paragraph(_escape(fields.get("lang_8")), styles["value"]), Paragraph(_escape(fields.get("lang_9")), styles["value"])],
+        [Paragraph("Tamil", styles["value"]), Paragraph(_escape(fields.get("lang_10")), styles["value"]), Paragraph(_escape(fields.get("lang_11")), styles["value"]), Paragraph(_escape(fields.get("lang_12")), styles["value"])],
+        [Paragraph(_escape(fields.get("lang_other") or fields.get("others") or "Others"), styles["value"]), Paragraph(_escape(fields.get("lang_13")), styles["value"]), Paragraph(_escape(fields.get("lang_14")), styles["value"]), Paragraph(_escape(fields.get("lang_15")), styles["value"])],
+        [Paragraph(_escape(fields.get("lang_other_2") or "Others"), styles["value"]), Paragraph(_escape(fields.get("lang_16")), styles["value"]), Paragraph(_escape(fields.get("lang_17")), styles["value"]), Paragraph(_escape(fields.get("lang_18")), styles["value"])],
+    ]
+    language_col = CONTENT_COL / 4
+    language_table = Table(language_rows, colWidths=[language_col] * 4)
+    language_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), TEAL),
+        ("BACKGROUND", (0, 1), (-1, -1), colors.white),
+        ("BOX", (0, 0), (-1, -1), 0.3, LINE),
+        ("INNERGRID", (0, 0), (-1, -1), 0.2, LINE),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+    ]))
+    story.extend(_section(styles, "Language / Dialect", language_table, logo="language.png"))
+    story.extend(_section(styles, "Activities / Interest / Hobbies", _field_grid(styles, [
+        ("Activities / Interest / Hobbies", fields.get("height_5")),
+    ], 1), logo="hobbies.png"))
+    story.extend(_section(styles, "General Information", _field_grid(styles, [
+        ("Do you have any physical impairment?", _yes_no(fields.get("macro_4_checkbox_1"), fields.get("macro_4_checkbox_2"))),
+        ("Have you had any serious or contagious illness prior to this application?", _yes_no(fields.get("macro_4_checkbox_3"), fields.get("macro_4_checkbox_4"))),
+        ("Have you ever been in the service of this Company or its subsidiaries?", _yes_no(fields.get("macro_4_checkbox_5"), fields.get("macro_4_checkbox_6"))),
+        ("Are you related to anyone working in this Company or its subsidiaries?", _yes_no(fields.get("macro_4_checkbox_7"), fields.get("macro_4_checkbox_8"))),
+        ("Have you ever been dismissed or suspended from any position?", _yes_no(fields.get("macro_4_checkbox_9"), fields.get("macro_4_checkbox_10"))),
+        ("Have you ever been convicted of criminal offences in the Court of Law?", _yes_no(fields.get("macro_4_checkbox_11"), fields.get("macro_4_checkbox_12"))),
+        ("Have you ever been declared bankrupt?", _yes_no(fields.get("macro_4_checkbox_13"), fields.get("macro_4_checkbox_14"))),
+        ("Are you currently engaged in any private businesses?", _yes_no(fields.get("macro_4_checkbox_15"), fields.get("macro_4_checkbox_16"))),
+        ("Have you ever been involved with the use of any illegal drugs?", _yes_no(fields.get("macro_4_checkbox_17"), fields.get("macro_4_checkbox_18"))),
+        ("Do you have a valid driving licence? What class?", _yes_no(fields.get("macro_4_checkbox_19"), fields.get("macro_4_checkbox_20"))),
+    ], 2), logo="others.png"))
+    story.extend(_section(styles, "Availability", _field_grid(styles, [
+        ("By which date would you be available to take up this new appointment?", fields.get("lastsalary")),
+        ("Expected Salary", fields.get("lastsalary_2")),
+        ("Expected Benefits", fields.get("expectedsalary")),
+    ], 2), logo="interview.png"))
+    story.extend(_section(
+        styles,
+        "References Details",
+        _banner(styles, "Reference 1"),
+        _field_grid(styles, [
+            ("Name of Referee", fields.get("ref1name")),
+            ("Occupation", fields.get("ref1pos")),
+            ("Name of Company", fields.get("ref1com")),
+            ("Email Address", fields.get("ref1email")),
+            ("Phone Number", fields.get("ref1phn")),
+        ]),
+        _banner(styles, "Reference 2"),
+        _field_grid(styles, [
+            ("Name of Referee", fields.get("ref1name_2")),
+            ("Occupation", fields.get("ref1pos_2")),
+            ("Name of Company", fields.get("ref1com_2")),
+            ("Email Address", fields.get("ref1email_2")),
+            ("Phone Number", fields.get("ref1phn_2")),
+        ]),
+        logo="reference-details.png",
+    ))
+    story.extend(_section(styles, "Applicant Declaration",
+        Paragraph("The particulars which I have stated are true and correct to the best of my knowledge and made on my own behalf. Any false or inaccurate information given will render any subsequent employment contract null and void.", styles["body"]),
+        _field_grid(styles, [
+            ("Signature of Applicant", fields.get("appname") or candidate_name),
+            ("Date", fields.get("dateapplied") or fields.get("date")),
+        ], 2, width=CONTENT_COL),
+    ))
+    story.extend(_section(styles, "MACROKIOSK Personal Data Consent for Job Applicants",
+        Paragraph(
+            f'I <b>{_escape(fields.get("macro_5_yourname") or fields.get("name") or candidate_name)}</b>, NRIC/Passport <b>{_escape(fields.get("macro_5_nric") or fields.get("passportnumber"))}</b> hereby grant consent to VENOVOX SDN BHD to conduct background screening as part of the recruitment process.',
+            styles["body"],
+        ),
+        _field_grid(styles, [
+            ("Candidate's Name", fields.get("macro_5_name") or fields.get("name") or candidate_name),
+            ("Date", fields.get("macro_5_date") or fields.get("dateapplied") or fields.get("date")),
+            ("NRIC/Passport No.", fields.get("nric") or fields.get("passportnumber")),
+        ], width=CONTENT_COL),
+        _file_card(
+            styles,
+            "Candidate's Signature",
+            _first_file(files, "macro_doc_5_1", "applicant_signature"),
+        ),
+    ))
+    story.extend(_section(styles, "General Assignment",
+        Paragraph("If you are selected for the applied position, please share with us on what you can contribute to MACROKIOSK.", styles["body"]),
+        Paragraph(_escape(fields.get("macro_6_text_1")), styles["value"]),
+        logo="writing.png",
+    ))
+    story.extend(_section(styles, "HR PDPA Consent Form",
+        Paragraph("The information you provide will be used and processed by MACROKIOSK for purposes related to your registration of interest and the processing of your application for employment. By giving your consent, you agree to your data being used in conjunction with recruitment and employment purposes.", styles["body"]),
+        _field_grid(styles, [
+            ("Name", fields.get("macro_7_name") or fields.get("name") or candidate_name),
+            ("NRIC/ID No.", fields.get("macro_7_nric") or fields.get("nric") or fields.get("passportnumber")),
+            ("Date", fields.get("macro_7_date") or fields.get("dateapplied") or fields.get("date")),
+        ]),
+        logo="contract.png",
+    ))
+    return story
+
+
+
+
+
+

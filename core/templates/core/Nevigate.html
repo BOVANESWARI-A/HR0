@@ -1,0 +1,2024 @@
+{% load static %}
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Stalwart Business Solutions</title>
+<!-- favicons-->
+<link href="{% static 'core/assets/images/favicon.png' %}" rel="icon" type="image/x-icon"/>
+<!-- favicons-->
+<!-- css -->
+<link href="{% static 'core/assets/css/master.css' %}" rel="stylesheet" type="text/css"/>
+<link href="{% static 'core/assets/css/style.css' %}" rel="stylesheet" type="text/css"/>
+<!-- css -->
+<!--[if lt IE 9]>
+<script src="{% static 'core/assets/js/html5shiv.js' %}" type="text/javascript" defer></script>
+<script src="{% static 'core/assets/js/css3-mediaqueries.js' %}" type="text/javascript" defer></script>
+<script src="{% static 'core/assets/js/respond.min.js' %}" type="text/javascript" defer></script>
+<![endif]-->
+<style id="macro-enterprise-validation-style">
+#myTab .macro-step-locked{opacity:.45;cursor:not-allowed;pointer-events:none}
+#myTab .macro-step-locked:after{content:"  🔒";font-size:.78em}
+.macro-invalid{border-color:#dc3545!important;box-shadow:0 0 0 .12rem rgba(220,53,69,.12)!important}
+.macro-field-error{color:#dc3545;font-size:.78rem;margin-top:.25rem}
+.macro-save-done{opacity:.75;pointer-events:none}
+</style><link rel="stylesheet" href="{% static 'core/assets/icons/bootstrap-icons/bootstrap-icons.min.css' %}">
+</head>
+<body><form id="applicationForm" method="post" enctype="multipart/form-data" style="display:none">{% csrf_token %}<input form="applicationForm" type="hidden" name="action" id="formAction" value="submit"></form>
+{% if messages %}<div class="position-fixed top-0 end-0 p-3" style="z-index:9999">{% for message in messages %}<div class="alert alert-info shadow-sm">{{ message }}</div>{% endfor %}</div>{% endif %}
+<div class="wrapper">
+<!-- Sidebar -->
+{% include "core/sidebar.html" %}
+<!-- Main -->
+<div class="flex-grow-1" id="main-content">
+<!-- Header -->
+<header class="header header-light">
+<div class="container-fluid px-4 py-2">
+<div class="d-flex align-items-center justify-content-between">
+<div> <a class="toggle-sidebar-btn" href="javascript:void(0)" onclick="toggleSidebar()"> <i class="bi bi-list toggle-sidebar-btn"></i> </a> </div>
+<div>
+<!-- PROFILE -->
+<div>
+<nav class="header-nav ms-auto">
+<ul class="d-flex align-items-center">
+{% include "core/notification-bell.html" %}
+<li class="nav-item dropdown">
+<a class="nav-link nav-profile d-flex align-items-center pe-0" data-bs-toggle="dropdown" href="javascript:void(0)">
+<img alt="Profile" class="rounded-circle" height="40" src="{% static 'core/assets/images/profile.png' %}" style="width:40px;height:40px;object-fit:cover;" width="40"/>
+<span class="d-none d-md-block dropdown-toggle ps-2">
+
+                                            {{ request.user.first_name|default:request.user.username }}
+
+                                        </span>
+</a>
+<ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow profile">
+<li class="dropdown-header border-bottom">
+<p class="text-extra-small text-dark font-weight-500">
+
+                                                {{ request.user.get_full_name|default:request.user.username }}
+
+                                            </p>
+<small>
+
+                                                {{ request.user.email }}
+
+                                            </small>
+</li>
+<li class="border-bottom">
+<a class="dropdown-item d-flex align-items-center" href="{% url 'myprofile' %}">
+<i class="bi bi-person"></i>
+<span>My Profile</span>
+</a>
+</li>
+<li class="border-bottom">
+<a class="dropdown-item d-flex align-items-center" href="{% url 'security' %}">
+<i class="bi bi-lock"></i>
+<span>Security</span>
+</a>
+</li>
+<li>
+<a class="dropdown-item d-flex align-items-center" href="{% url 'logout' %}">
+<i class="bi bi-box-arrow-right"></i>
+<span>Sign Out</span>
+</a>
+</li>
+</ul>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+</div></header>
+<!-- Header -->
+  <!-- Content Body -->
+    <div class="content-wrapper">
+      <div class="container-fluid px-4">
+        <div class="py-4">
+        <section class="page-container"> 
+          <!-- Title -->
+          <div class="pagetitle pt-2 mb-3">
+            <p class="text-medium font-weight-500">Job Application</p>
+            <p class="text-extra-small font-weight-400 text-muted">Complete this application to showcase your skills and experience for the suitable position. Provide details to help us understand your unique fit for our team!</p>
+          </div>
+          <!-- progress bar -->
+          <div class="MyProgress mb-3">
+            <div class="progress" role="progressbar" aria-label="Success example" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100">
+              <div class="progress-bar bg-green" style="width: 14.5%"></div>
+            </div>
+          </div>
+          <!-- center body -->
+          <div class="content-section">
+            {% if form_errors %}<div class="alert alert-danger" role="alert"><ul class="mb-0">{% for error in form_errors %}<li>{{ error }}</li>{% endfor %}</ul><p class="mb-0 mt-2">Please correct the errors and select any new files again.</p></div>{% endif %}
+            {% for message in messages %}<div class="alert alert-info" role="alert">{{ message }}</div>{% endfor %}
+            {% if uploaded_files %}<div class="alert alert-secondary"><strong>Saved documents:</strong>{% for uploaded in uploaded_files %}<div><a href="{% url 'application_detail' application.pk %}?file={{ uploaded.pk }}" target="_blank" rel="noopener">{{ uploaded.file.name }}</a></div>{% endfor %}</div>{% endif %}
+            <div class="row">
+              <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-4">
+                <div class="custom-horizontal-tabs">
+                  <ul class="nav nav-tabs nav-justified mb-0" id="myTab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                      <button class="nav-link active" id="job-tab-1" data-bs-toggle="tab" data-bs-target="#home-tab-1" type="button" role="tab" aria-controls="home-tab-1" aria-selected="true">Personal<br>
+                      Information</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                      <button class="nav-link" id="job-tab-2" data-bs-toggle="tab" data-bs-target="#home-tab-2" type="button" role="tab" aria-controls="home-tab-2" aria-selected="false">Education<br>
+                      Qualification</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                      <button class="nav-link" id="job-tab-3" data-bs-toggle="tab" data-bs-target="#home-tab-3" type="button" role="tab" aria-controls="home-tab-3" aria-selected="false">Employment<br>
+                      Record</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                      <button class="nav-link" id="job-tab-4" data-bs-toggle="tab" data-bs-target="#home-tab-4" type="button" role="tab" aria-controls="home-tab-4" aria-selected="false">Reference <br>
+                      Details</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                      <button class="nav-link" id="job-tab-5" data-bs-toggle="tab" data-bs-target="#home-tab-5" type="button" role="tab" aria-controls="home-tab-5" aria-selected="false">Document <br>
+                      Submission</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                      <button class="nav-link" id="job-tab-6" data-bs-toggle="tab" data-bs-target="#home-tab-6" type="button" role="tab" aria-controls="home-tab-6" aria-selected="false">Additional <br>
+                      Information</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                      <button class="nav-link" id="job-tab-7" data-bs-toggle="tab" data-bs-target="#home-tab-7" type="button" role="tab" aria-controls="home-tab-7" aria-selected="false">HR PDPA <br>
+                      Consent Form</button>
+                    </li>
+                  </ul>
+                  <div class="tab-content" id="myTabContent">
+                    
+                      <div class="card card-box">
+                        <div class="card-body">
+                          <p class="text-medium font-weight-600">Personal Details</p>
+                          <p class="text-extra-small font-weight-400 text-muted">Please provide your personal details, including your full name, contact information, date of birth, and any other relevant information required for the application process.</p>
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-header">
+                          <p class="text-extra-small font-weight-500">Application for employment as</p>
+                        </div>
+                        <div class="card-body">
+                          
+                            <div class="row">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/position-applied.png' %}" alt="Stalwart Business Solutions" width="120"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="row">
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="payslips" class="form-label mb-0"><sup class="text-danger">*</sup>Position applied for</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="others" name="position_applied" placeholder="Position applied for">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="payslips" class="form-label mb-0"><sup class="text-danger">*</sup>Head Office / Branch </label>
+                                      <input form="applicationForm" type="text" class="form-control" id="others" name="others" placeholder="Head Office / Branch ">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                                    <div>
+                                      <label for="payslips" class="form-label mb-0"><sup class="text-danger">*</sup>Company Name</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="others" name="others" placeholder="Company Name">
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-header">
+                          <p class="text-extra-small font-weight-500">Personal Particulars</p>
+                          <p class="text-extra-small font-weight-400">Please Write in Block Letters:</p>
+                        </div>
+                        <div class="card-body">
+                          
+                            <div class="row">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/personal-details.png' %}" alt="Stalwart Business Solutions" width="120"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="row">
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <label for="payslips" class="form-label mb-0"><sup class="text-danger">*</sup>Upload Passport Size Photo</label>
+                                    <div class="input-group">
+                                      <input form="applicationForm" type="file" class="form-control" id="inputGroupFile04" aria-describedby="inputGroupFileAddon04" aria-label="Upload">
+                                      <button class="brand-button-alt" type="button" id="inputGroupFileAddon04"  data-bs-toggle="modal" data-bs-target="#chooseModal">Saved Files</button>
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="name" class="form-label mb-0"><sup class="text-danger">*</sup>Name as in NRIC</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="name" name="name" placeholder="Name as in NRIC">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="nric" class="form-label mb-0"><sup class="text-danger">*</sup>Identity Card No. </label>
+                                      <input form="applicationForm" type="text" class="form-control" id="nric" name="nric" placeholder="Identity Card No.">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="passportnumber" class="form-label mb-0"><sup class="text-danger">*</sup>Passport No. </label>
+                                      <input form="applicationForm" type="text" class="form-control" id="passportnumber" name="passportnumber" placeholder="Passport No.">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="address" class="form-label mb-0"><sup class="text-danger">*</sup>Residence Address</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="address" name="address" placeholder="Residence Address">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="email" class="form-label mb-0"><sup class="text-danger">*</sup>Email Address </label>
+                                      <input form="applicationForm" type="email" class="form-control" id="email" name="email" placeholder="Email Address">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="address" class="form-label mb-0"><sup class="text-danger">*</sup>Residence Contact No.</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="address" name="address" placeholder="Residence Contact No.">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="telephone" class="form-label mb-0"><sup class="text-danger">*</sup>Mobile Number</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="telephone" name="Telephone" placeholder="Mobile Number">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="dob" class="form-label mb-0"><sup class="text-danger">*</sup>Date of Birth </label>
+                                      <input form="applicationForm" type="date" class="form-control" id="dob" name="dob" placeholder="Date of Birth">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="dob" class="form-label mb-0"><sup class="text-danger">*</sup>Place of Birth </label>
+                                      <input form="applicationForm" type="text" class="form-control" id="dob" name="dob" placeholder="Place of Birth">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="age" class="form-label mb-0"><sup class="text-danger">*</sup>Race </label>
+                                      <input form="applicationForm" type="text" class="form-control" id="age" name="age" placeholder="Race">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="nationality" class="form-label mb-0"><sup class="text-danger">*</sup>Religion </label>
+                                      <input form="applicationForm" type="text" class="form-control" id="nationality" name="nationality" placeholder="Religion">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="marital" class="form-label mb-0"><sup class="text-danger">*</sup>Gender </label>
+                                      <select form="applicationForm" class="form-select" aria-label="marital">
+                                        <option selected>Please Select</option>
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                      </select>
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="marital" class="form-label mb-0"><sup class="text-danger">*</sup>Marital Status </label>
+                                      <select form="applicationForm" class="form-select" aria-label="marital">
+                                        <option selected>Please Select</option>
+                                        <option value="Single">Single</option>
+                                        <option value="Married">Married</option>
+                                        <option value="Widow">Widow</option>
+                                        <option value="Divorsed">Divorsed</option>
+                                      </select>
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="religion" class="form-label mb-0"><sup class="text-danger">*</sup>EPF No.</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="religion" name="religion" placeholder="EPF No.">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="race" class="form-label mb-0"><sup class="text-danger">*</sup>Income Tax No. </label>
+                                      <input form="applicationForm" type="text" class="form-control" id="race" name="race" placeholder="Income Tax No.">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="socsonumber" class="form-label mb-0"><sup class="text-danger">*</sup>SOCSO No. </label>
+                                      <input form="applicationForm" type="text" class="form-control" id="socsonumber" name="socsonumber" placeholder="SOCSO No.">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="epfnumber" class="form-label mb-0"><sup class="text-danger">*</sup>Height (cm) </label>
+                                      <input form="applicationForm" type="text" class="form-control" id="epfnumber" name="epfnumber" placeholder="Heigh (cm)">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="epfnumber" class="form-label mb-0"><sup class="text-danger">*</sup>Weight (kg) </label>
+                                      <input form="applicationForm" type="text" class="form-control" id="epfnumber" name="epfnumber" placeholder="Weight (kg)">
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-header">
+                          <p class="text-extra-small font-weight-500">Family Information</p>
+                        </div>
+                        <div class="card-body">
+                          
+                            <div class="row">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/family.png' %}" alt="Stalwart Business Solutions" width="120"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="row">
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="sister" class="form-label mb-0"><sup class="text-danger">*</sup>Spouse</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="sister" name="sister" placeholder="Spouse">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="agesis" class="form-label mb-0"><sup class="text-danger">*</sup>Age</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="agesis" name="agesis" placeholder="Age">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="sisoccup" class="form-label mb-0"><sup class="text-danger">*</sup>Occupation</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="sisoccup" name="sisoccup" placeholder="Occupation">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="sisoccup" class="form-label mb-0"><sup class="text-danger">*</sup>Contact Number</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="sisoccup" name="sisoccup" placeholder="Contact Number">
+                                    </div>
+                                  </div>
+                                </div>
+                                <div class="row">
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="sister" class="form-label mb-0"><sup class="text-danger">*</sup>Father</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="sister" name="sister" placeholder="Father">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="agesis" class="form-label mb-0"><sup class="text-danger">*</sup>Age</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="agesis" name="agesis" placeholder="Age">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="sisoccup" class="form-label mb-0"><sup class="text-danger">*</sup>Occupation</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="sisoccup" name="sisoccup" placeholder="Occupation">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="sisoccup" class="form-label mb-0"><sup class="text-danger">*</sup>Contact Number</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="sisoccup" name="sisoccup" placeholder="Contact Number">
+                                    </div>
+                                  </div>
+                                </div>
+                                <div class="row">
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="sister" class="form-label mb-0"><sup class="text-danger">*</sup>Mother</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="sister" name="sister" placeholder="Mother">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="agesis" class="form-label mb-0"><sup class="text-danger">*</sup>Age</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="agesis" name="agesis" placeholder="Age">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="sisoccup" class="form-label mb-0"><sup class="text-danger">*</sup>Occupation</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="sisoccup" name="sisoccup" placeholder="Occupation">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="sisoccup" class="form-label mb-0"><sup class="text-danger">*</sup>Contact Number</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="sisoccup" name="sisoccup" placeholder="Contact Number">
+                                    </div>
+                                  </div>
+                                </div>
+                                <div class="row">
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="sister" class="form-label mb-0"><sup class="text-danger">*</sup>Childrens</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="sister" name="sister" placeholder="Childrens">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="agesis" class="form-label mb-0"><sup class="text-danger">*</sup>Age</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="agesis" name="agesis" placeholder="Age">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="sisoccup" class="form-label mb-0"><sup class="text-danger">*</sup>Occupation</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="sisoccup" name="sisoccup" placeholder="Occupation">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="sisoccup" class="form-label mb-0"><sup class="text-danger">*</sup>Contact Number</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="sisoccup" name="sisoccup" placeholder="Contact Number">
+                                    </div>
+                                  </div>
+                                </div>
+                                <div class="row">
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="sister" class="form-label mb-0"><sup class="text-danger">*</sup>Siblings</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="sister" name="sister" placeholder="Siblings">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="agesis" class="form-label mb-0"><sup class="text-danger">*</sup>Age</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="agesis" name="agesis" placeholder="Age">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="sisoccup" class="form-label mb-0"><sup class="text-danger">*</sup>Occupation</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="sisoccup" name="sisoccup" placeholder="Occupation">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="sisoccup" class="form-label mb-0"><sup class="text-danger">*</sup>Contact Number</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="sisoccup" name="sisoccup" placeholder="Contact Number">
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-body">
+                          <div class="row">
+                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                              <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                  <button type="button" class="brand-button-alt"><i class="bi bi-floppy"></i>&nbsp;&nbsp;Save</button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    
+                        <div class="card-body">
+                          <p class="text-medium font-weight-600">Education Qualification</p>
+                          <p class="text-extra-small font-weight-400 text-muted">Please list your degrees, fields of study, institutions attended, and graduation dates for each qualification.</p>
+                        </div>
+                      <div class="card card-box">
+                        <div class="card-header">
+                          <p class="text-extra-small font-weight-500">Education</p>
+                          <p class="text-extra-small font-weight-400">Please list in chronological order and attach copies of the relevant certificates.</p>
+                        </div>
+                        <div class="card-body">
+                          
+                            <div class="row">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/college.png' %}" alt="Stalwart Business Solutions" width="120"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="bg-silver p-4 rounded mb-3">
+                                  <div class="row">
+                                    <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="yearfrom" class="form-label mb-0"><sup class="text-danger">*</sup>Month / Year From</label>
+                                        <input form="applicationForm" type="date" class="form-control" id="yearfrom" name="yearfrom" placeholder="Month / Year From">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="yearto" class="form-label mb-0"><sup class="text-danger">*</sup>Month / Year To</label>
+                                        <input form="applicationForm" type="date" class="form-control" id="yearto" name="yearto" placeholder="Month / Year To">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="height" class="form-label mb-0"><sup class="text-danger">*</sup>School, College, University Attended</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="height" name="height" placeholder="School, College, University Attended">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="qualification" class="form-label mb-0"><sup class="text-danger">*</sup>Highest Qualification</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="qualification" name="qualification" placeholder="Highest Qualification">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="qualification" class="form-label mb-0"><sup class="text-danger">*</sup>Course Studied</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="qualification" name="qualification" placeholder="Course Studied">
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div class="text-end mb-3">
+                                  <button type="button" class="btn btn-sm btn-outline-dark">Add More</button>
+                                </div>
+                                <div class="bg-silver p-4 rounded mb-4">
+                                  <label for="condition" class="form-label mb-0"><sup class="text-danger">*</sup>Are you currently pursuing further education?</label>
+                                  <div class="mb-2">
+                                    <div class="form-check form-check-inline">
+                                      <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox1" value="option1">
+                                      <label class="form-check-label" for="inlineCheckbox1">Yes</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                      <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox2" value="option2">
+                                      <label class="form-check-label" for="inlineCheckbox2">No</label>
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <label for="medical" class="form-label mb-0">If yes, please stated course studying & university:</label>
+                                    <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="If yes, please stated course studying & university:">
+                                  </div>
+                                </div>
+                                <div class="bg-silver p-4 rounded mb-0">
+                                  <label for="condition" class="form-label mb-0"><sup class="text-danger">*</sup>Do you intend to pursue other courses/qualifications in the future?</label>
+                                  <div class="mb-2">
+                                    <div class="form-check form-check-inline">
+                                      <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox1" value="option1">
+                                      <label class="form-check-label" for="inlineCheckbox1">Yes</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                      <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox2" value="option2">
+                                      <label class="form-check-label" for="inlineCheckbox2">No</label>
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <label for="medical" class="form-label mb-0">If yes, please stated course studying & university:</label>
+                                    <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="Please give reasons:">
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-header">
+                          <p class="text-extra-small font-weight-500">Technical / Professional Qualification</p>
+                        </div>
+                        <div class="card-body">
+                          
+                            <div class="row">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/education.png' %}" alt="Stalwart Business Solutions" width="120"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="bg-silver p-4 rounded mb-3">
+                                  <div class="row">
+                                    <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="yearfrom" class="form-label mb-0"><sup class="text-danger">*</sup>Month / Year From</label>
+                                        <input form="applicationForm" type="date" class="form-control" id="yearfrom" name="yearfrom" placeholder="Month / Year From">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="yearto" class="form-label mb-0"><sup class="text-danger">*</sup>Month / Year To</label>
+                                        <input form="applicationForm" type="date" class="form-control" id="yearto" name="yearto" placeholder="Month / Year To">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="height" class="form-label mb-0"><sup class="text-danger">*</sup>Title of Course</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="height" name="height" placeholder="Title of Course">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="height" class="form-label mb-0"><sup class="text-danger">*</sup>College Attended</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="height" name="height" placeholder="College Attended">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="height" class="form-label mb-0"><sup class="text-danger">*</sup>Year of Qualification</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="height" name="height" placeholder="Year of Qualification">
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div class="text-end">
+                                  <button type="button" class="btn btn-sm btn-outline-dark">Add More</button>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-header">
+                          <p class="text-extra-small font-weight-500">Computer / Software Skills</p>
+                          <p class="text-extra-small font-weight-400">Please indicate level of competency in computer usage.</p>
+                        </div>
+                        <div class="card-body">
+                          
+                            <div class="row">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/computer.png' %}" alt="Stalwart Business Solutions" width="120"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="row">
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <table class="table table-borderless table-hover table-striped mb-0">
+                                        <thead>
+                                          <tr>
+                                            <th scope="col">Software</th>
+                                            <th scope="col">Usage Level</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          <tr>
+                                            <th scope="row"> <div>Microsoft Word</div></th>
+                                            <td><div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Good </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Moderate </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Poor </label>
+                                                </div>
+                                              </div></td>
+                                          </tr>
+                                          <tr>
+                                            <th scope="row"> <div>Microsoft Excel</div></th>
+                                            <td><div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Good </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Moderate </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Poor </label>
+                                                </div>
+                                              </div></td>
+                                          </tr>
+                                          <tr>
+                                            <th scope="row"> <div>Microsoft Power Point</div></th>
+                                            <td><div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Good </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Moderate </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Poor </label>
+                                                </div>
+                                              </div></td>
+                                          </tr>
+                                          <tr>
+                                            <th scope="row"> <div>Microsoft Access</div></th>
+                                            <td><div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Good </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Moderate </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Poor </label>
+                                                </div>
+                                              </div></td>
+                                          </tr>
+                                          <tr>
+                                            <th scope="row"> <div>Email / Internet</div></th>
+                                            <td><div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Good </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Moderate </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Poor </label>
+                                                </div>
+                                              </div></td>
+                                          </tr>
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                                    <div>
+                                      <label for="height" class="form-label mb-0"><sup class="text-danger">*</sup>Please stated your software experience: (Especially for Audit/Tax/Secretarial)</label>
+                                      <textarea form="applicationForm" class="form-control" id="message" rows="5" placeholder="Please stated your software experience: (Especially for Audit/Tax/Secretarial)"></textarea>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-header">
+                          <p class="text-extra-small font-weight-500">Membership of Professional Bodies, Societies, Clubs, Associations, Resident's and Other Committees.</p>
+                        </div>
+                        <div class="card-body">
+                          
+                            <div class="row">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/membership.png' %}" alt="Stalwart Business Solutions" width="120"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="bg-silver p-4 rounded mb-3">
+                                  <div class="row">
+                                    <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="height" class="form-label mb-0"><sup class="text-danger">*</sup>Particulars</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="height" name="height" placeholder="Particulars">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="height" class="form-label mb-0"><sup class="text-danger">*</sup>Position Held</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="height" name="height" placeholder="Position Held">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
+                                      <div>
+                                        <label for="yearfrom" class="form-label mb-0"><sup class="text-danger">*</sup>Month / Year From</label>
+                                        <input form="applicationForm" type="date" class="form-control" id="yearfrom" name="yearfrom" placeholder="Month / Year From">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
+                                      <div>
+                                        <label for="yearto" class="form-label mb-0"><sup class="text-danger">*</sup>Month / Year To</label>
+                                        <input form="applicationForm" type="date" class="form-control" id="yearto" name="yearto" placeholder="Month / Year To">
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div class="text-end mb-0">
+                                  <button type="button" class="btn btn-sm btn-outline-dark">Add More</button>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-header">
+                          <p class="text-extra-small font-weight-500">Activities / Interest / Hobbies</p>
+                        </div>
+                        <div class="card-body">
+                          
+                            <div class="row align-items-center">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/hobbies.png' %}" alt="Stalwart Business Solutions" width="120"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="row">
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                                    <div>
+                                      <label for="height" class="form-label mb-0"><sup class="text-danger">*</sup>Activities / Interest / Hobbies</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="height" name="height" placeholder="Activities / Interest / Hobbies">
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-header">
+                          <p class="text-extra-small font-weight-500">Language / Dialects</p>
+                        </div>
+                        <div class="card-body">
+                          
+                            <div class="row">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/language.png' %}" alt="Stalwart Business Solutions" width="120"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="row">
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <table class="table table-borderless table-hover table-striped mb-0">
+                                        <thead>
+                                          <tr>
+                                            <th scope="col">Languages / Dialects</th>
+                                            <th scope="col">Spoken</th>
+                                            <th scope="col">Written</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          <tr>
+                                            <th scope="row"> <input form="applicationForm" type="text" class="form-control form-control-sm" id="others" name="others" placeholder="Enter Language"></th>
+                                            <td><div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Good </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Average </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Limited </label>
+                                                </div>
+                                              </div></td>
+                                            <td><div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Good </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Average </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Limited </label>
+                                                </div>
+                                              </div></td>
+                                          </tr>
+                                          <tr>
+                                            <th scope="row"> <input form="applicationForm" type="text" class="form-control form-control-sm" id="others" name="others" placeholder="Enter Language"></th>
+                                            <td><div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Good </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Average </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Limited </label>
+                                                </div>
+                                              </div></td>
+                                            <td><div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Good </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Average </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Limited </label>
+                                                </div>
+                                              </div></td>
+                                          </tr>
+                                          <tr>
+                                            <th scope="row"> <input form="applicationForm" type="text" class="form-control form-control-sm" id="others" name="others" placeholder="Enter Language"></th>
+                                            <td><div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Good </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Average </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Limited </label>
+                                                </div>
+                                              </div></td>
+                                            <td><div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Good </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Average </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Limited </label>
+                                                </div>
+                                              </div></td>
+                                          </tr>
+                                          <tr>
+                                            <th scope="row"> <input form="applicationForm" type="text" class="form-control form-control-sm" id="others" name="others" placeholder="Enter Language"></th>
+                                            <td><div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Good </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Average </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Limited </label>
+                                                </div>
+                                              </div></td>
+                                            <td><div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Good </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Average </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Limited </label>
+                                                </div>
+                                              </div></td>
+                                          </tr>
+                                          <tr>
+                                            <th scope="row"> <input form="applicationForm" type="text" class="form-control form-control-sm" id="others" name="others" placeholder="Enter Language"></th>
+                                            <td><div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Good </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Average </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Limited </label>
+                                                </div>
+                                              </div></td>
+                                            <td><div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Good </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Average </label>
+                                                </div>
+                                                <div class="form-check form-check-inline">
+                                                  <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                                  <label class="form-check-label" for="flexCheckDefault"> Limited </label>
+                                                </div>
+                                              </div></td>
+                                          </tr>
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-header">
+                          <p class="text-extra-small font-weight-500">Awards</p>
+                          <p class="text-extra-small font-weight-400">Scholarships / Awards / Prizes / Special Recognition / Designations / Sports Achievements etc</p>
+                        </div>
+                        <div class="card-body">
+                          
+                            <div class="row">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/trophy.png' %}" alt="Stalwart Business Solutions" width="120"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="bg-silver p-4 rounded mb-3">
+                                  <div class="row">
+                                    <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="height" class="form-label mb-0"><sup class="text-danger">*</sup>Year</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="height" name="height" placeholder="Year">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="height" class="form-label mb-0"><sup class="text-danger">*</sup>Title / Description / Basis for the Awards</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="height" name="height" placeholder="Title / Description / Basis for the Awards">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="height" class="form-label mb-0"><sup class="text-danger">*</sup>Organization / Country</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="height" name="height" placeholder="Organization / Country">
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div class="text-end">
+                                  <button type="button" class="btn btn-sm btn-outline-dark">Add More</button>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-body">
+                          <div class="row">
+                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                              <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                  <button type="button" class="brand-button-alt"><i class="bi bi-floppy"></i>&nbsp;&nbsp;Save</button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    
+                      <div class="card card-box">
+                        <div class="card-body">
+                          <p class="text-medium font-weight-600">Employment Record</p>
+                          <p class="text-extra-small font-weight-400 text-muted">List employment history in chronological order (including industrial training, vacation work and part-time positions.</p>
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-body">
+                          
+                            <div class="row">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/experience.png' %}" alt="Stalwart Business Solutions" width="120"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="bg-silver p-4 rounded mb-3">
+                                  <div class="row">
+                                    <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="datefrom" class="form-label mb-0"><sup class="text-danger">*</sup>Date From</label>
+                                        <input form="applicationForm" type="date" class="form-control" id="datefrom" name="datefrom" placeholder="Date From">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="dateto" class="form-label mb-0"><sup class="text-danger">*</sup> Date To</label>
+                                        <input form="applicationForm" type="date" class="form-control" id="dateto" name="dateto" placeholder="Date To">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="height" class="form-label mb-0"><sup class="text-danger">*</sup>Company Name / Principal Activities</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="height" name="height" placeholder="Company Name">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="location" class="form-label mb-0"><sup class="text-danger">*</sup>Address</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="location" name="location" placeholder="Address">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="superior" class="form-label mb-0"><sup class="text-danger">*</sup>Designation</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="superior" name="superior" placeholder="Designation">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="ssalary" class="form-label mb-0"><sup class="text-danger">*</sup>Starting Salary</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="ssalary" name="ssalary" placeholder="Starting Salary">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="ssalary" class="form-label mb-0"><sup class="text-danger">*</sup>Last Drawn Salary</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="ssalary" name="ssalary" placeholder="Last Drawn Salary">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="esalary" class="form-label mb-0"><sup class="text-danger">*</sup>Reasons For Leaving</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="esalary" name="esalary" placeholder="Reasons For Leaving">
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div class="text-end">
+                                  <button type="button" class="btn btn-sm btn-outline-dark">Add More</button>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-header">
+                          <p class="text-extra-small font-weight-500">Notice Period</p>
+                        </div>
+                        <div class="card-body">
+                          
+                            <div class="row align-items-center">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/calendar.png' %}" alt="Stalwart Business Solutions" width="100"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="row">
+                                  <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="ssalary" class="form-label mb-0"><sup class="text-danger">*</sup>Resignation Notice Period</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="ssalary" name="ssalary" placeholder="Resignation Notice Period">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="ssalary" class="form-label mb-0"><sup class="text-danger">*</sup>Earliest Commencement Date</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="ssalary" name="ssalary" placeholder="Earliest Commencement Date">
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-body">
+                          <div class="row">
+                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                              <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                  <button type="button" class="brand-button-alt"><i class="bi bi-floppy"></i>&nbsp;&nbsp;Save</button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    
+                      <div class="card card-box">
+                        <div class="card-body">
+                          <p class="text-medium font-weight-600">Referees</p>
+                          <p class="text-extra-small font-weight-400 text-muted">Give names of responsible persons, preferable for those in business or professional of which one referee must be Malaysian. Minimum period of acquaintance must be at least 3 years. Do not list relatives. <br>
+                            <br>
+                            By providing the details of your referees above, we assume you have given us permission to contact them. To protect your confidentiality, we will only contact your present employer when you have taken up our offer.</p>
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-body">
+                          
+                            <div class="row">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/reference-details.png' %}" alt="Stalwart Business Solutions" width="120"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="row">
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div class="bg-light rounded p-2">
+                                      <p class="text-tiny text-secondary font-weight-500 mb-0">&nbsp;&nbsp;Reference 1</p>
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="ref1name" class="form-label mb-0"><sup class="text-danger">*</sup>Name</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="ref1name" name="ref1name" placeholder="Name">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="ref1pos" class="form-label mb-0"><sup class="text-danger">*</sup>Occupation</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="ref1pos" name="ref1pos" placeholder="Occupation">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="ref1com" class="form-label mb-0"><sup class="text-danger">*</sup>Company Name</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="ref1com" name="ref1com" placeholder="Company Name">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="ref1email" class="form-label mb-0"><sup class="text-danger">*</sup>Email Address</label>
+                                      <input form="applicationForm" type="email" class="form-control" id="ref1email" name="ref1email" placeholder="Email Address">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="ref1phn" class="form-label mb-0"><sup class="text-danger">*</sup>Phone Number</label>
+                                      <input form="applicationForm" type="tel" class="form-control" id="ref1phn" name="ref1phn" placeholder="Phone Number">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="ref1phn" class="form-label mb-0"><sup class="text-danger">*</sup>No. of years of Acquaintance</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="ref1phn" name="ref1phn" placeholder="No. of years of Acquaintance">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div class="bg-light rounded p-2">
+                                      <p class="text-tiny text-secondary font-weight-500 mb-0">&nbsp;&nbsp;Reference 2</p>
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="ref1name" class="form-label mb-0"><sup class="text-danger">*</sup>Name</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="ref1name" name="ref1name" placeholder="Name">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="ref1pos" class="form-label mb-0"><sup class="text-danger">*</sup>Occupation</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="ref1pos" name="ref1pos" placeholder="Occupation">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="ref1com" class="form-label mb-0"><sup class="text-danger">*</sup>Company Name</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="ref1com" name="ref1com" placeholder="Company Name">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="ref1email" class="form-label mb-0"><sup class="text-danger">*</sup>Email Address</label>
+                                      <input form="applicationForm" type="email" class="form-control" id="ref1email" name="ref1email" placeholder="Email Address">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="ref1phn" class="form-label mb-0"><sup class="text-danger">*</sup>Phone Number</label>
+                                      <input form="applicationForm" type="tel" class="form-control" id="ref1phn" name="ref1phn" placeholder="Phone Number">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <label for="ref1phn" class="form-label mb-0"><sup class="text-danger">*</sup>No. of years of Acquaintance</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="ref1phn" name="ref1phn" placeholder="No. of years of Acquaintance">
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-body">
+                          <div class="row">
+                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                              <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                  <button type="button" class="brand-button-alt"><i class="bi bi-floppy"></i>&nbsp;&nbsp;Save</button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    
+                      <div class="card card-box">
+                        <div class="card-body">
+                          <p class="text-medium font-weight-600">Documents Submission</p>
+                          <p class="text-extra-small font-weight-400 text-muted">Please ensure all required documents are submitted with your application, including your resume, cover letter, and any relevant certifications. Please upload a file not exceeding 1 MB in size.</p>
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-body">
+                          
+                            <div class="row">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/document-submission.png' %}" alt="Stalwart Business Solutions" width="120"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="mb-3">
+                                  <label for="payslips" class="form-label mb-0">Upload Personality Test Result</label>
+                                  <div class="input-group">
+                                    <input form="applicationForm" type="file" class="form-control" id="inputGroupFile04" aria-describedby="inputGroupFileAddon04" aria-label="Upload">
+                                    <button class="brand-button-alt" type="button" id="inputGroupFileAddon04"  data-bs-toggle="modal" data-bs-target="#chooseModal">Saved Files</button>
+                                  </div>
+                                </div>
+                                <div class="mb-3">
+                                  <label for="resume" class="form-label mb-0">Upload Updated Resume</label>
+                                  <div class="input-group">
+                                    <input form="applicationForm" type="file" class="form-control" id="inputGroupFile04" aria-describedby="inputGroupFileAddon04" aria-label="Upload">
+                                    <button class="brand-button-alt" type="button" id="inputGroupFileAddon04"  data-bs-toggle="modal" data-bs-target="#chooseModal">Saved Files</button>
+                                  </div>
+                                </div>
+                                <div class="mb-3">
+                                  <label for="payslips" class="form-label mb-0">Upload MyKad/NRIC/Passport</label>
+                                  <div class="input-group">
+                                    <input form="applicationForm" type="file" class="form-control" id="inputGroupFile04" aria-describedby="inputGroupFileAddon04" aria-label="Upload">
+                                    <button class="brand-button-alt" type="button" id="inputGroupFileAddon04"  data-bs-toggle="modal" data-bs-target="#chooseModal">Saved Files</button>
+                                  </div>
+                                </div>
+                                <div class="mb-3">
+                                  <div class="mb-3">
+                                    <label for="payslips" class="form-label mb-0">Upload Academic Certificate</label>
+                                    <div class="input-group">
+                                      <input form="applicationForm" type="file" class="form-control" id="inputGroupFile04" aria-describedby="inputGroupFileAddon04" aria-label="Upload">
+                                      <button class="brand-button-alt" type="button" id="inputGroupFileAddon04"  data-bs-toggle="modal" data-bs-target="#chooseModal">Saved Files</button>
+                                    </div>
+                                  </div>
+                                  <div class="text-end">
+                                    <button type="button" class="btn btn-sm btn-outline-dark">Upload More</button>
+                                  </div>
+                                </div>
+                                <div class="mb-3">
+                                  <div class="mb-3">
+                                    <label for="payslips" class="form-label mb-0">Last 3 Months Payslips</label>
+                                    <div class="input-group">
+                                      <input form="applicationForm" type="file" class="form-control" id="inputGroupFile04" aria-describedby="inputGroupFileAddon04" aria-label="Upload">
+                                      <button class="brand-button-alt" type="button" id="inputGroupFileAddon04"  data-bs-toggle="modal" data-bs-target="#chooseModal">Saved Files</button>
+                                    </div>
+                                  </div>
+                                  <div class="text-end">
+                                    <button type="button" class="btn btn-sm btn-outline-dark">Upload More</button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                       <div class="card card-box">
+                        <div class="card-header">
+                          <p class="text-extra-small font-weight-500">Please tick and attached the following:</p>
+                          <p class="text-extra-small font-weight-400 text-muted">Documents attached are non-returnable</p>
+                        </div>
+                        <div class="card-body">
+                          
+                            <div class="row align-items-center">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/checked.png' %}" alt="Stalwart Business Solutions" width="120"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="row">
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                                    <div>
+                                      <div class="form-check form-check-inline">
+                                        <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                        <label class="form-check-label" for="flexCheckDefault"> Recent passport size photograph </label>
+                                      </div>
+                                      <div class="form-check form-check-inline">
+                                        <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                        <label class="form-check-label" for="flexCheckDefault"> Resume </label>
+                                      </div>
+                                      <div class="form-check form-check-inline">
+                                        <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                        <label class="form-check-label" for="flexCheckDefault">Testimonials / References (Photocopy) </label>
+                                      </div>
+                                      <div class="form-check form-check-inline">
+                                        <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                        <label class="form-check-label" for="flexCheckDefault">Degree / Diploma / Certificates </label>
+                                      </div>
+                                      <div class="form-check form-check-inline">
+                                        <input form="applicationForm" class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+                                        <label class="form-check-label" for="flexCheckDefault"> Transcripts of Secondary / University Results </label>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-body">
+                          <div class="row">
+                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                              <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                  <button type="button" class="brand-button-alt"><i class="bi bi-floppy"></i>&nbsp;&nbsp;Save</button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    
+                      <div class="card card-box">
+                        <div class="card-body">
+                          <p class="text-medium font-weight-600">Additional Information</p>
+                          <p class="text-extra-small font-weight-400 text-muted">Please provide any additional information relevant to your job application, including your background, employment history, availability, and salary expectations. 
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-body">
+                          
+                            <div class="row">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/others.png' %}" alt="Stalwart Business Solutions" width="120"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="row align-items-center">
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                                    <div class="bg-silver p-4 rounded mb-4">
+                                      <div>
+                                        <label for="medical" class="form-label mb-0">Remuneation / Salary expected</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="Remuneation / Salary expected">
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                                    <div class="bg-silver p-4 rounded mb-4">
+                                      <div>
+                                        <label for="medical" class="form-label mb-0">Career goals</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="Career goals">
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                                    <div class="bg-silver p-4 rounded mb-4">
+                                      <div>
+                                        <label for="medical" class="form-label mb-0">Names of friends or relatives working in this Company</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="Names of friends or relatives working in this Company">
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                                    <div class="bg-silver p-4 rounded mb-4">
+                                      <div>
+                                        <label for="medical" class="form-label mb-0">Other useful information to support your application</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="Other useful information to support your application">
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                                    <div class="bg-silver p-4 rounded mb-4">
+                                      <label for="condition" class="form-label mb-0"><sup class="text-danger">*</sup>Do you have your own transport?</label>
+                                      <div class="mb-2">
+                                        <div class="form-check form-check-inline">
+                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox1" value="option1">
+                                          <label class="form-check-label" for="inlineCheckbox1">Yes</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox2" value="option2">
+                                          <label class="form-check-label" for="inlineCheckbox2">No</label>
+                                        </div>
+                                      </div>
+                                      <div>
+                                        <label for="medical" class="form-label mb-0">Type: car / motorcycle</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="Type: car / motorcycle">
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                                    <div class="bg-silver p-4 rounded mb-4">
+                                      <label for="condition" class="form-label mb-0"><sup class="text-danger">*</sup>Are you willing to travel outstation or being allocated?</label>
+                                      <div class="mb-2">
+                                        <div class="form-check form-check-inline">
+                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox1" value="option1">
+                                          <label class="form-check-label" for="inlineCheckbox1">Yes</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox2" value="option2">
+                                          <label class="form-check-label" for="inlineCheckbox2">No</label>
+                                        </div>
+                                      </div>
+                                      <div>
+                                        <label for="medical" class="form-label mb-0">If no, please give reasons</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="If YES, please elaborate">
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                                    <div class="bg-silver p-4 rounded mb-4">
+                                      <label for="condition" class="form-label mb-0"><sup class="text-danger">*</sup>Have you have any criminal record and or bankruptcy action?</label>
+                                      <div class="mb-2">
+                                        <div class="form-check form-check-inline">
+                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox1" value="option1">
+                                          <label class="form-check-label" for="inlineCheckbox1">Yes</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox2" value="option2">
+                                          <label class="form-check-label" for="inlineCheckbox2">No</label>
+                                        </div>
+                                      </div>
+                                      <div>
+                                        <label for="medical" class="form-label mb-0">If yes, please give reasons</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="If YES, please elaborate">
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                                    <div class="bg-silver p-4 rounded mb-4">
+                                      <label for="condition" class="form-label mb-0"><sup class="text-danger">*</sup>Have you ever been issued warning letter, suspended & dismissed from work?</label>
+                                      <div class="mb-2">
+                                        <div class="form-check form-check-inline">
+                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox1" value="option1">
+                                          <label class="form-check-label" for="inlineCheckbox1">Yes</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox2" value="option2">
+                                          <label class="form-check-label" for="inlineCheckbox2">No</label>
+                                        </div>
+                                      </div>
+                                      <div>
+                                        <label for="medical" class="form-label mb-0">If yes, please give reasons</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="If YES, please elaborate">
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                                    <div class="bg-silver p-4 rounded mb-0">
+                                      <label for="condition" class="form-label mb-0"><sup class="text-danger">*</sup>Are you currently undergoing long term medical treatment?</label>
+                                      <div class="mb-2">
+                                        <div class="form-check form-check-inline">
+                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox1" value="option1">
+                                          <label class="form-check-label" for="inlineCheckbox1">Yes</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox2" value="option2">
+                                          <label class="form-check-label" for="inlineCheckbox2">No</label>
+                                        </div>
+                                      </div>
+                                      <div>
+                                        <label for="medical" class="form-label mb-0">If yes, please give the detail</label>
+                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="If YES, please elaborate">
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-header">
+                          <p class="text-extra-small font-weight-600">Applicant Declaration</p>
+                        </div>
+                        <div class="card-body p-5">
+                          
+                            <div class="row align-items-center">
+                              <div class="col-xxl-5 col-xl-5 col-lg-5 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="text-center"><img src="{% static 'core/assets/images/declaration.png' %}" alt="Stalwart Business Solutions" width="450"></div>
+                              </div>
+                              <div class="col-xxl-7 col-xl-7 col-lg-7 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="row">
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-4">
+                                    <div class="alert alert-success mb-0" role="alert"> Please review your information and declaration before submitting. Use Save to keep a draft; only Submit sends the completed application for review.</div>
+                                  </div>
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-4">
+                                    <p class="text-extra-small font-weight-400 mb-0">I certify that the above information is correct and can be treated as part of any subsequent contract of my employment made between the employer and me. <br>
+                                      <br>
+                                      I understand that should I have willfully suppressed or falsely stated any material information, my application would be disqualified, or if I am employed by the Company, I would be liable to dismissal immediately without any reason assigned.<br>
+                                      <br>
+                                      I understand to inform the employer should there be any change in the above information after my employment.</p>
+                                  </div>
+                                  <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
+                                    <div class="mb-3">
+                                      <label for="applicant_signature" class="form-label mb-0"><sup class="text-danger">*</sup>Signature of the applicant</label>
+                                      <div class="input-group">
+                                        <input form="applicationForm" type="file" name="applicant_signature" class="form-control" id="applicant_signature" aria-describedby="inputGroupFileAddon04" aria-label="Upload">
+                                        <button class="brand-button-alt" type="button" id="inputGroupFileAddon04" data-bs-toggle="modal" data-bs-target="#chooseModal">Saved Files</button>
+                                      </div>
+                                    </div>
+                                    <div>
+                                      <label for="declaration_name" class="form-label mb-0"><sup class="text-danger">*</sup>Candidate's Name</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="declaration_name" name="declaration_name" placeholder="Candidate's Name">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
+                                    <div class="mb-3">
+                                      <label for="date" class="form-label mb-0"><sup class="text-danger">*</sup>Date</label>
+                                      <input form="applicationForm" type="date" class="form-control" id="declaration_date" name="declaration_date" placeholder="Date">
+                                    </div>
+                                    <div>
+                                      <label for="nric" class="form-label mb-0"><sup class="text-danger">*</sup> NRIC/Passport No.</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="nric" name="declaration_nric" placeholder="NRIC/Passport No.">
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>                     
+                      <div class="card card-box">
+                        <div class="card-body">
+                          <div class="row">
+                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                              <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                  <button type="button" class="brand-button-alt"><i class="bi bi-floppy"></i>&nbsp;&nbsp;Save</button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    
+                      <div class="card card-box">
+                        <div class="card-body">
+                          <p class="text-medium font-weight-600">HR PDPA Consent Form</p>
+                          <p class="text-extra-small font-weight-400 text-muted">Please provide consent for the collection, use, and disclosure of your personal data in accordance with the Personal Data Protection Act (PDPA) for HR purposes, including recruitment, payroll, benefits, and employment-related communications.</p>
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-header">
+                          <p class="text-extra-small font-weight-600">Nevigate Personal Data Consent for Job Applicants</p>
+                        </div>
+                        <div class="card-body">
+                          
+                            <div class="row">
+                              <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div><img src="{% static 'core/assets/images/backgroundcheck.png' %}" alt="Stalwart Business Solutions" width="120"></div>
+                              </div>
+                              <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+                                <div class="row">
+                                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div>
+                                      <p class="text-extra-small font-weight-400 mb-3"> The purpose of this letter are explicitly inform you and to obtain your express consent to the collection of your personal data including your sensitive personal data (as defined under the Personal Data Protection Act 2010 (“PDPA”) (“Personal Data”) by NEVIGATE GLOBAL NETWORK SDN.BHD. from third parties in the course of or in relation to your application for recruitment by employment with us (“Collection”).<br><br>NEVIGATE GLOBAL NETWORK SDN.BHD. may obtain your Personal Data by conducting searches and verification on your background information, which may include information concerning your employment details and your employment history, your civil and criminality records, local language media information, credit records, driving license offence records, driving license verification, education, and credential verification, and any other background information on you as may be required by us (the “Collected Personal Data”) for purposes in relation to the processing and evaluation of your application for recruitment or employment by us.<br><br>You hereby authorize NEVIGATE GLOBAL NETWORK SDN.BHD. and/or agents engaged by NEVIGATE GLOBAL NETWORK SDN.BHD. (the “Agent”) to contact various government agencies, any relevant corporations, former employers, educational institutions, consumer credit information agencies, law enforcement agencies, the courts and other Contributors (the Contributors”) in order to obtain the Collected Personal data for the purposes as set out above.<br><br>NEVIGATE GLOBAL NETWORK SDN.BHD. may release this consent form (as signed by you) to the Contributors and such other persons as may be necessary for the purposes of performing such searches and verification. The Agents may further to their collection of the Collected Information on our behalf, furnish to us a report containing the collected Personal Data (the “Report”). The Report shall be the property of the NEVIGATE GLOBAL NETWORK SDN.BHD.<br><br>In signing this form, you confirm that your consent to the Collection is given voluntarily and shall remain valid and effective until and unless it is withdrawn by you by written notice. You are advised to obtain independent legal advice on your rights under the PDPA and the legal effect of this letter before signing this letter.</p>
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div class="mb-3">
+                                      <label for="pdpa_signature" class="form-label mb-0"><sup class="text-danger">*</sup> Signature</label>
+                                      <div class="input-group">
+                                        <input form="applicationForm" type="file" name="pdpa_signature" class="form-control" id="pdpa_signature" aria-describedby="inputGroupFileAddon04" aria-label="Upload">
+                                        <button class="brand-button-alt" type="button" id="inputGroupFileAddon04" data-bs-toggle="modal" data-bs-target="#chooseModal">Saved Files</button>
+                                      </div>
+                                    </div>
+                                    <div>
+                                      <label for="pdpa_name" class="form-label mb-0"><sup class="text-danger">*</sup>Name</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="pdpa_name" name="pdpa_name" placeholder="Candidate's Name">
+                                    </div>
+                                  </div>
+                                  <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                    <div class="mb-3">
+                                      <label for="date" class="form-label mb-0"><sup class="text-danger">*</sup>Date</label>
+                                      <input form="applicationForm" type="date" class="form-control" id="pdpa_date" name="pdpa_date" placeholder="Date">
+                                    </div>
+                                    <div>
+                                      <label for="pdpa_nric" class="form-label mb-0"><sup class="text-danger">*</sup>NRIC No.</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="pdpa_nric" name="pdpa_nric" placeholder="NRIC/Passport No.">
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          
+                        </div>
+                      </div>
+                      <div class="card card-box">
+                        <div class="card-body">
+                          <div class="row">
+                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+                              <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                  <button type="button" class="brand-button-alt"><i class="bi bi-floppy"></i>&nbsp;&nbsp;Save</button>
+                                </div>
+                                <div>
+                                  <div class="form-check mb-2"><input form="applicationForm" type="checkbox" class="form-check-input" name="declaration_confirmed" id="declaration_confirmed" value="true"><label class="form-check-label" for="declaration_confirmed">I confirm the applicant declaration above.</label></div>
+                                  <div class="form-check mb-3"><input form="applicationForm" type="checkbox" class="form-check-input" name="pdpa_confirmed" id="pdpa_confirmed" value="true"><label class="form-check-label" for="pdpa_confirmed">I agree to the PDPA consent above.</label></div>
+                                  <button type="submit" class="brand-button">Submit</button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- center body --> 
+          <!-- Footer -->
+          <footer id="footer" class="footer">
+            <div class="container-fluid px-4">
+              <div class="row">
+                <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12">
+                  <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                      <p class="text-extra-small font-weight-400"> &copy; <span id="current-year"></span> Stalwart Business Solutions.</p>
+                    </div>
+                    <div>
+                      <p class="text-extra-small font-weight-400 backtotop" id="toTop">To top
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+                          <path fill-rule="evenodd" d="M8 12a.5.5 0 0 0 .5-.5V5.707l2.146 2.147a.5.5 0 0 0 .708-.708l-3-3a.5.5 0 0 0-.708 0l-3 3a.5.5 0 1 0 .708.708L7.5 5.707V11.5a.5.5 0 0 0 .5.5"/>
+                        </svg>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </footer>
+          <!-- Footer --> 
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<!-- Main --> 
+<!-- logout -->
+<div class="custom-modal">
+  <div class="modal fade" id="logoutModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="logoutModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1 class="modal-title fs-5" id="logoutModalLabel">Confirm</h1>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row">
+            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+              <div class="py-3">
+                <p class="text-small font-weight-400">Are you sure you want to log out?</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="brand-button me-1" data-bs-dismiss="modal">Stay Connected</button>
+          <button type="button" class="brand-button-alt">Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- logout --> 
+<!-- choose file -->
+<div class="custom-modal">
+  <div class="modal fade" id="chooseModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="chooseModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1 class="modal-title fs-5" id="chooseModalLabel">Choose File</h1>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row">
+            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+              <div class="table-responsive-lg">
+                <table class="table table-borderless table-striped table-hover text-nowrap w-100 align-middle mb-0" id="data-table-1">
+                  <thead class="table-dark">
+                    <tr>
+                      <th scope="col">Doc #</th>
+                      <th scope="col">Document Name</th>
+                      <th scope="col">Document Type</th>
+                      <th scope="col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for uploaded in uploaded_files %}
+                    <tr><td>{{ uploaded.pk }}</td><td>{{ uploaded.file.name }}</td><td>{{ uploaded.field_name }}</td><td><a href="{% url 'application_detail' application.pk %}?file={{ uploaded.pk }}" target="_blank" rel="noopener">View saved file</a></td></tr>
+                    {% empty %}<tr><td colspan="4">No files saved yet. Choose files from your device and save your draft first.</td></tr>{% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="brand-button me-1" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="brand-button-alt" data-bs-dismiss="modal">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- choose file --> 
+<!-- js --> 
+<script src="{% static 'core/assets/js/bundle.js' %}" type="text/javascript"></script> 
+<script src="{% static 'core/assets/js/scripts.js' %}" type="text/javascript"></script> 
+<!-- js -->
+
+{{ form_saved_data|json_script:"saved-form-data" }}
+<script>
+(function () {
+  const master = document.getElementById('applicationForm');
+  if (!master) return;
+  const repeatCounts = {};
+  const repeatedValues = JSON.parse(document.getElementById('saved-form-data').textContent || '{}');
+  const repeatSaved = repeatedValues._repeat_counts || {};
+  Object.keys(repeatedValues).forEach(key => {
+    const match = key.match(/^(repeat\d+)_row(\d+)_/);
+    if (match) repeatSaved[match[1]] = Math.max(Number(repeatSaved[match[1]]) || 0, Number(match[2]));
+  });
+  const repeatGroups = Array.from(document.querySelectorAll('button')).filter(button => button.textContent.trim() === 'Add More').map((button, index) => {
+    const source = button.parentElement.previousElementSibling;
+    const key = 'repeat' + index;
+    repeatCounts[key] = 0;
+    const addRow = () => {
+      if (!source || repeatCounts[key] >= 20) return [];
+      const clone = source.cloneNode(true);
+      const number = ++repeatCounts[key];
+      const fields = Array.from(clone.querySelectorAll('input, select, textarea'));
+      fields.forEach((el, fieldIndex) => {
+        el.name = key + '_row' + number + '_' + (el.name || 'field' + fieldIndex);
+        el.id = el.name;
+        if (el.type === 'checkbox' || el.type === 'radio') el.checked = false;
+        else el.value = '';
+      });
+      button.parentElement.before(clone);
+      return fields;
+    };
+    for (let row = 0; row < Math.min(Number(repeatSaved[key]) || 0, 20); row++) addRow();
+    return {button, addRow};
+  });
+  const repeatInput = document.createElement('input');
+  repeatInput.type = 'hidden'; repeatInput.name = '_repeat_counts'; repeatInput.value = JSON.stringify(repeatCounts);
+  master.appendChild(repeatInput);
+  const controls = Array.from(document.querySelectorAll('[form="applicationForm"]'));
+  const occurrences = {};
+  const fieldLabels = {};
+  let unnamedUpload = 0;
+  const registerControl = (el) => {
+    if (el.type === 'hidden' && el.name === 'csrfmiddlewaretoken') return;
+    if (!el.name) {
+      const label = el.closest('.mb-3, .form-group, div')?.querySelector('label');
+      const base = (label?.innerText || el.getAttribute('aria-label') || el.id || 'field')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      el.name = (el.type === 'file' ? 'upload_' : 'field_') +
+        (base || 'field') + '_' + (++unnamedUpload);
+    }
+    if (el.type !== 'radio' && el.type !== 'hidden') {
+      const original = el.name;
+      occurrences[original] = (occurrences[original] || 0) + 1;
+      if (occurrences[original] > 1) el.name = original + '__' + occurrences[original];
+    }
+    const container = el.closest('.mb-3, .form-check, .form-group') || el.parentElement;
+    const label = container?.querySelector('label');
+    const row = el.closest('tr');
+    const context = row?.querySelector('th')?.innerText.trim() || el.closest('.card')?.querySelector('.card-header')?.innerText.trim();
+    fieldLabels[el.name] = [context, label?.innerText.trim() || el.placeholder || el.name].filter(Boolean).join(' - ');
+    if (el.type === 'checkbox' && !el.value) el.value = 'true';
+    if (el.type === 'file') {
+      el.multiple = !el.name.includes('signature');
+      el.accept = '.pdf,.doc,.docx,.jpg,.jpeg,.png,.webp';
+    }
+    if (el.name) el.setAttribute('form', 'applicationForm');
+  };
+  controls.forEach(registerControl);
+  const labelInput = document.createElement('input');
+  labelInput.type = 'hidden';
+  labelInput.name = '_field_labels';
+  labelInput.value = JSON.stringify(fieldLabels);
+  master.appendChild(labelInput);
+  repeatGroups.forEach(({button, addRow}) => button.addEventListener('click', () => {
+    const fields = addRow();
+    fields.forEach(registerControl);
+    controls.push(...fields);
+    repeatInput.value = JSON.stringify(repeatCounts);
+    labelInput.value = JSON.stringify(fieldLabels);
+  }));
+
+  // Restore values saved by the server without trying to populate file inputs.
+  let saved = {};
+  try {
+    saved = JSON.parse(document.getElementById('saved-form-data')?.textContent || '{}');
+  } catch (e) { saved = {}; }
+  const byName = {};
+  controls.forEach((el) => {
+    if (!el.name || el.type === 'file' || el.type === 'submit' || el.type === 'button') return;
+    (byName[el.name] ||= []).push(el);
+  });
+  Object.entries(byName).forEach(([name, els]) => {
+    let val = saved[name];
+    if (val === undefined || val === null) return;
+    const vals = Array.isArray(val) ? val : [val];
+    els.forEach((el, idx) => {
+      const v = vals[Math.min(idx, vals.length - 1)];
+      if (el.type === 'checkbox' || el.type === 'radio') {
+        el.checked = vals.map(String).includes(String(el.value)) || String(v) === 'true';
+      } else if (el.tagName === 'SELECT') {
+        const option = Array.from(el.options).find(o => o.value === String(v) || o.text.trim() === String(v));
+        if (option) el.value = option.value;
+      } else {
+        el.value = String(v);
+      }
+    });
+  });
+
+  // The original HTML contains separate form wrappers and tab buttons without
+  // Bootstrap tab panes. Associate every field with the one backend form.
+  const buttons = Array.from(document.querySelectorAll('button'));
+  buttons.forEach((button) => {
+    const label = button.innerText.replace(/\s+/g, ' ').trim().toLowerCase();
+    if (label === 'upload more') {
+      button.textContent = 'Choose Multiple Files';
+      button.addEventListener('click', () => button.parentElement.previousElementSibling?.querySelector('input[type="file"]')?.click());
+    } else if (label === 'save' || label.includes('save draft')) {
+      button.type = 'submit';
+      button.setAttribute('form', 'applicationForm');
+      button.name = 'action';
+      button.value = 'draft';
+      button.addEventListener('click', () => {
+        document.getElementById('formAction').disabled = true;
+      });
+    } else if (label === 'submit' || label === 'submit application') {
+      button.type = 'submit';
+      button.setAttribute('form', 'applicationForm');
+      button.name = 'final_submit';
+      button.value = 'true';
+      button.addEventListener('click', () => {
+        document.getElementById('formAction').disabled = true;
+      });
+    }
+  });
+
+  master.addEventListener('submit', function (event) {
+    master.querySelectorAll('[data-unchecked]').forEach(el => el.remove());
+    controls.filter(el => el.type === 'checkbox' && !el.checked).forEach(el => {
+      const blank = document.createElement('input');
+      blank.type = 'hidden'; blank.name = el.name; blank.value = ''; blank.dataset.unchecked = 'true';
+      master.appendChild(blank);
+    });
+    // Do not send the hidden action field when the final-submit button is used.
+    const active = event.submitter;
+    if (active && active.name === 'final_submit') {
+      document.getElementById('formAction').disabled = true;
+    } else {
+      document.getElementById('formAction').disabled = false;
+      document.getElementById('formAction').value = 'draft';
+    }
+  });
+
+  // Make the section tabs useful even though the supplied HTML has no .tab-pane
+  // elements. Clicking a tab scrolls to that section and updates the progress bar.
+  const tabButtons = Array.from(document.querySelectorAll('#myTab button[data-bs-target]'));
+  const keywords = ['personal details', 'education', 'employment', 'reference', 'document', 'additional information', 'consent form'];
+  tabButtons.forEach((tab, idx) => {
+    tab.addEventListener('click', function (event) {
+      event.preventDefault();
+      const cards = Array.from(document.querySelectorAll('.content-section .card'));
+      let target = null;
+      const tabLabel = tab.innerText.toLowerCase().replace(/\\s+/g, ' ').trim();
+      const key = tabLabel.includes('other information') ? 'other information' :
+        tabLabel.includes('consent') ? 'consent form' :
+        tabLabel.includes('reference') ? 'reference' :
+        tabLabel.includes('document') ? 'document' :
+        tabLabel.includes('employment') ? 'employment' :
+        tabLabel.includes('education') ? 'education' :
+        tabLabel.includes('additional') ? 'additional information' : 'personal details';
+      target = cards.find(card => card.innerText.toLowerCase().includes(key) &&
+        (idx === 0 ? card.innerText.toLowerCase().includes('personal details') :
+         idx === 1 ? card.innerText.toLowerCase().includes('education') :
+         idx === 2 ? card.innerText.toLowerCase().includes('employment') :
+         idx === 3 ? card.innerText.toLowerCase().includes('reference') :
+         idx === 4 ? card.innerText.toLowerCase().includes('document') :
+         idx === 5 ? card.innerText.toLowerCase().includes('additional information') :
+                     card.innerText.toLowerCase().includes('consent form')));
+      if (!target) {
+        const headings = Array.from(document.querySelectorAll('.content-section p, .content-section .card-header'));
+        const heading = headings.find(el => el.innerText.toLowerCase().includes(key));
+        target = heading?.closest('.card');
+      }
+      if (target) target.scrollIntoView({behavior: 'smooth', block: 'start'});
+      tabButtons.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+      tab.classList.add('active');
+      tab.setAttribute('aria-selected', 'true');
+      const bar = document.querySelector('.progress-bar');
+      if (bar) bar.style.width = (((idx + 1) / tabButtons.length) * 100) + '%';
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

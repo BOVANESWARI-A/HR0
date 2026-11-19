@@ -1,0 +1,30 @@
+RADDISH + NEVIGATE BACKEND CONNECTION UPDATE
+
+Implemented:
+1. Raddish and Nevigate added as valid UserProfile application types.
+2. Company-name detection now maps Raddish/Nevigate HR accounts to the correct application type.
+3. HR company scoping now recognizes Raddish/Nevigate company names.
+4. Invitation sending now resolves Raddish/Nevigate companies and no longer rejects them as unsupported.
+5. Administration -> Send an Invite accepts/creates the Raddish Technology and Nevigate Global Network company records when selected.
+6. Agent Send Invite now allows approved HR clients whose company name contains Raddish/Nevigate.
+7. HR Send an Invite is scoped to the registered Raddish/Nevigate company.
+8. Candidate invitation/application routing already present in the project for Raddish/Nevigate is retained and now works through the same backend invitation flow.
+9. Raddish/Nevigate autofill/prefill backend logic is retained and used by the same candidate defaults system:
+   - same-form previous submitted application data is reused;
+   - common identity fields can map across supported application forms;
+   - candidate name/email/phone identity defaults are applied;
+   - declaration/signature/consent/upload fields are not blindly copied;
+   - existing saved values are preserved instead of being overwritten.
+10. Raddish.html and Nevigate.html already consume server-provided form_saved_data, so no redesign was made to those forms.
+
+Files changed:
+- core/views.py
+- core/models.py
+- core/context_processors.py
+- core/templates/core/index.html
+- core/templates/core/sidebar.html
+- core/migrations/0024_raddish_nevigate_application_types.py
+
+Important:
+- .env and the Python virtual environment are intentionally not included in this handoff ZIP.
+- Run `python manage.py migrate` after replacing the project files.
