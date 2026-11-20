@@ -1,6 +1,9 @@
 from io import BytesIO
 from pathlib import Path
 import re
+import shutil
+import subprocess
+import tempfile
 
 import base64
 from xml.sax.saxutils import escape as xml_escape
@@ -11,6 +14,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen import canvas as pdf_canvas
 from reportlab.platypus import (
     Image,
     Paragraph,
@@ -19,6 +23,7 @@ from reportlab.platypus import (
     Table,
     TableStyle,
     KeepTogether,
+    PageBreak,
     Flowable,
 )
 
@@ -423,11 +428,11 @@ def _file_card(styles, title, uploaded, max_width=62 * mm, max_height=36 * mm):
     return inner
 
 
-def _file_grid(styles, items, columns=3, width=CONTENT_COL):
+def _file_grid(styles, items, columns=3, width=CONTENT_COL, max_height=36 * mm):
     if not items:
         return Spacer(1, 1)
     col_width = width / columns
-    cells = [_file_card(styles, title, uploaded, max_width=max(18 * mm, col_width - 10 * mm), max_height=36 * mm) for title, uploaded in items]
+    cells = [_file_card(styles, title, uploaded, max_width=max(18 * mm, col_width - 10 * mm), max_height=max_height) for title, uploaded in items]
     while len(cells) % columns:
         cells.append(_empty())
     rows = [cells[index:index + columns] for index in range(0, len(cells), columns)]
@@ -466,35 +471,93 @@ def _pdf_readers():
             return None, None
 
 
+def _is_inline_only_upload(uploaded):
+    """Keep signature and passport-size photos in their designated form fields."""
+    field = str(getattr(uploaded, "field_name", "") or "").casefold()
+    name = _uploaded_name(uploaded).casefold()
+    return any(token in field or token in name for token in (
+        "signature", "signatory", "passport_photo", "passport photo", "passport size"
+    ))
+
+
+def _image_upload_as_pdf(path):
+    """Render one uploaded image onto one full A4 page without cropping."""
+    from PIL import Image as PILImage, ImageOps
+    output = BytesIO()
+    page_w, page_h = A4
+    margin = 12 * mm
+    with PILImage.open(path) as original:
+        image = ImageOps.exif_transpose(original).convert("RGB")
+        iw, ih = image.size
+        if not iw or not ih:
+            return b""
+        scale = min((page_w - 2 * margin) / iw, (page_h - 2 * margin) / ih)
+        dw, dh = iw * scale, ih * scale
+        x, y = (page_w - dw) / 2, (page_h - dh) / 2
+        pdf = pdf_canvas.Canvas(output, pagesize=A4)
+        pdf.drawImage(ImageReader(image), x, y, width=dw, height=dh,
+                      preserveAspectRatio=True, mask="auto")
+        pdf.showPage()
+        pdf.save()
+    return output.getvalue()
+
+
+def _convert_office_upload(path, output_dir):
+    office = shutil.which("libreoffice") or shutil.which("soffice")
+    if not office:
+        return b""
+    try:
+        result = subprocess.run(
+            [office, "--headless", "--convert-to", "pdf", "--outdir", output_dir, path],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=90, check=False,
+        )
+        converted = Path(output_dir) / (Path(path).stem + ".pdf")
+        if result.returncode == 0 and converted.exists():
+            return converted.read_bytes()
+    except Exception:
+        pass
+    return b""
+
+
 def _append_uploaded_pdfs(form_pdf_bytes, uploaded_files):
+    """Append every supporting upload after the form, with one A4 page per image."""
     PdfReader, PdfWriter = _pdf_readers()
-    if not PdfReader or not uploaded_files:
+    if not PdfReader or not PdfWriter or not uploaded_files:
         return form_pdf_bytes
-
-    extras = []
-    for uploaded in uploaded_files:
-        path = _uploaded_path(uploaded)
-        name = _uploaded_name(uploaded)
-        if path and Path(name).suffix.lower() == ".pdf":
-            extras.append(path)
-    if not extras:
-        return form_pdf_bytes
-
     writer = PdfWriter()
+    temp_root = tempfile.mkdtemp(prefix="candidate_uploads_")
     try:
         for page in PdfReader(BytesIO(form_pdf_bytes)).pages:
             writer.add_page(page)
-        for path in extras:
+        for index, uploaded in enumerate(uploaded_files):
+            if _is_inline_only_upload(uploaded):
+                continue
+            path = _uploaded_path(uploaded)
+            if not path:
+                continue
+            ext = Path(_uploaded_name(uploaded)).suffix.casefold()
+            attachment = b""
             try:
-                for page in PdfReader(path).pages:
-                    writer.add_page(page)
+                if ext == ".pdf":
+                    attachment = Path(path).read_bytes()
+                elif ext in IMAGE_EXTS:
+                    attachment = _image_upload_as_pdf(path)
+                elif ext in {".doc", ".docx", ".odt", ".rtf", ".txt"}:
+                    item_dir = tempfile.mkdtemp(prefix=f"upload_{index}_", dir=temp_root)
+                    attachment = _convert_office_upload(path, item_dir)
+                if attachment:
+                    for page in PdfReader(BytesIO(attachment)).pages:
+                        writer.add_page(page)
             except Exception:
+                # Ignore a corrupt individual upload without failing the application PDF.
                 continue
         output = BytesIO()
         writer.write(output)
         return output.getvalue()
     except Exception:
         return form_pdf_bytes
+    finally:
+        shutil.rmtree(temp_root, ignore_errors=True)
 
 
 def _on_page(canvas, doc):
@@ -1148,10 +1211,10 @@ def _raddish_nevigate_data(app, slug):
 
 
 def _build_raddish_nevigate(styles, app, ctx, slug):
-    """Render Raddish/Nevigate PDFs in the same section order as their HTML views."""
+    """Render Raddish/Nevigate PDFs using the source HTML section structure."""
     fields = _raddish_nevigate_data(app, slug)
     story = []
-    section_width = 170 * mm  # Match the full Position Applied For box width
+    section_width = 170 * mm
     field_labels = fields.get("_field_labels", {}) if isinstance(fields.get("_field_labels", {}), dict) else {}
 
     raddish_sections = [
@@ -1180,81 +1243,189 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
         ("Awards", "trophy.png"),
         ("Employment History", "experience.png"),
         ("Notice Period", "calendar.png"),
+        ("References Details", "reference-details.png"),
         ("Additional Information", "others.png"),
         ("Applicant Declaration", "declaration.png"),
         ("Nevigate Personal Data Consent for Job Applicants", "backgroundcheck.png"),
     ]
     sections = nevigate_sections if slug == "nevigate" else raddish_sections
 
-
-
     def norm(value):
         return re.sub(r"[^a-z0-9]+", " ", str(value or "").lower()).strip()
 
+    def value_for(key):
+        value = fields.get(key)
+        if isinstance(value, (list, tuple)):
+            value = ", ".join(str(item) for item in value if str(item).strip())
+        return value
 
-    # HTML form labels commonly contain "Section - Field". Use that prefix first,
-    # then keyword matching for labels whose saved keys don't carry a section prefix.
+    def label_for(key):
+        return str(field_labels.get(key) or _human_pdf_label(key)).strip()
+
     def section_for(label, key):
         label_norm, key_norm = norm(label), norm(key)
-        combined = label_norm + " " + key_norm
-        if any(x in combined for x in ("declaration", "applicant signature", "applicant name", "declaration date", "declaration nric")):
-            return sections.index(("Applicant Declaration", "declaration.png"))
+        combined = f"{label_norm} {key_norm}"
+
+        # Explicit section prefixes in the saved labels take priority over
+        # generic words such as "qualification", "name", or "address".
+        for idx, (title, _) in enumerate(sections):
+            title_norm = norm(title)
+            if title_norm and (label_norm == title_norm or label_norm.startswith(title_norm + " ")):
+                return idx
+
         if slug == "nevigate" and any(x in combined for x in ("pdpa", "consent signature", "consent name", "consent date")):
             return len(sections) - 1
-        if "personal information" in combined or any(x in combined for x in ("nric", "passport", "date of birth", "email address", "nationality", "home address", "residence address")):
-            return 0
-        if "family information" in combined or any(x in combined for x in ("father", "mother", "spouse", "siblings", "brother", "sister", "children")):
+        if any(x in combined for x in ("applicant declaration", "declaration date", "declaration signature")):
+            return sections.index(("Applicant Declaration", "declaration.png"))
+
+        if any(x in combined for x in ("family information", "father", "mother", "spouse", "siblings", "brother", "sister", "children")):
             return 1
-        if slug == "raddish" and any(x in combined for x in ("other academic", "training course", "professional qualification")): return 3
-        if slug == "nevigate" and any(x in combined for x in ("technical professional qualification", "qualification", "training course")): return 3
-        if "education" in combined or any(x in combined for x in ("college", "university", "school", "academic")):
-            return 2
-        if slug == "raddish":
+        if any(x in combined for x in ("computer", "software", "usage level", "software experience")):
+            return 4 if slug == "nevigate" else 0
+        if slug == "nevigate":
+            if any(x in combined for x in ("membership", "society", "association", "committee")): return 5
+            if any(x in combined for x in ("activity", "interest", "hobbies", "leisure")): return 6
+            if any(x in combined for x in ("language", "dialect", "proficiency")): return 7
+            if "award" in combined or "scholarship" in combined or "prize" in combined: return 8
+            if any(x in combined for x in ("employment history", "employer", "job designation", "date from", "date to", "reasons for leaving")): return 9
+            if any(x in combined for x in ("notice period", "availability", "notice")): return 10
+            if any(x in combined for x in ("reference", "referee", "acquaintance")): return 11
+            if any(x in combined for x in ("additional information", "salary expected", "career goal", "transport", "travel", "criminal record", "warning letter", "medical treatment")): return 12
+            if any(x in combined for x in ("technical professional qualification", "qualification", "training course", "certificate")): return 3
+            if any(x in combined for x in ("education", "college", "university", "school", "academic")): return 2
+        else:
             if any(x in combined for x in ("professional membership", "membership", "society", "association", "committee")): return 4
             if any(x in combined for x in ("language", "dialect", "proficiency")): return 5
-            if any(x in combined for x in ("employment history", "employer", "job title", "date joined", "date left", "reason for leaving")): return 6
+            if any(x in combined for x in ("employment history", "employer", "job designation", "date from", "date to", "reasons for leaving")): return 6
             if any(x in combined for x in ("job role", "responsibilities", "current most recent job")): return 7
             if any(x in combined for x in ("leisure", "hobbies", "interest", "activities")): return 8
             if any(x in combined for x in ("additional information", "additional info")): return 9
             if any(x in combined for x in ("other information", "salary expected", "career goal", "transport", "travel", "criminal record", "warning letter", "medical treatment")): return 10
             if any(x in combined for x in ("other academic", "training course", "professional qualification")): return 3
-        else:
-            if any(x in combined for x in ("technical professional qualification", "qualification", "training course")): return 3
-            if any(x in combined for x in ("computer", "software", "skill")): return 4
-            if any(x in combined for x in ("membership", "society", "association", "committee")): return 5
-            if any(x in combined for x in ("activity", "interest", "hobbies", "leisure")): return 6
-            if any(x in combined for x in ("language", "dialect", "proficiency")): return 7
-            if "award" in combined: return 8
-            if any(x in combined for x in ("employment history", "employer", "job title", "date joined", "date left", "reason for leaving")): return 9
-            if any(x in combined for x in ("notice period", "availability", "notice")): return 10
-            if any(x in combined for x in ("additional information", "other information", "salary expected", "career goal", "transport", "travel", "criminal record", "warning letter", "medical treatment")): return 11
-        # Explicit section prefix is a stronger clue than generic field keywords.
-        for idx, (title, _) in enumerate(sections):
-            title_norm = norm(title)
-            if title_norm and label_norm.startswith(title_norm):
-                return idx
-        return 0
+            if any(x in combined for x in ("education", "college", "university", "school", "academic")): return 2
 
+        if any(x in combined for x in (
+            "personal information", "name as in nric", "nric", "passport",
+            "date of birth", "place of birth", "email address", "nationality",
+            "home address", "residence address", "residence contact", "mobile number",
+            "gender", "religion", "race", "marital status",
+        )):
+            return 0
+        # Do not silently dump an unrecognised field into Personal Information.
+        return None
 
     grouped = [[] for _ in sections]
+    language_table = None
+    language_keys = set()
+
+    if slug == "nevigate":
+        # Reproduce the HTML's five-row Language / Dialects matrix. The source
+        # page stores language names in `others*` keys and Oral/Written levels
+        # in `field_*` keys labelled Good, Average, or Limited.
+        ordered = [
+            (key, str(field_labels.get(key) or ""), value_for(key))
+            for key in fields
+            if not str(key).startswith("_")
+        ]
+        lang_names = [
+            (key, value) for key, label, value in ordered
+            if key.startswith("others") and norm(label).startswith("language dialects")
+        ]
+        levels = ("good", "average", "limited")
+        level_pools = {}
+        for level in levels:
+            level_pools[level] = [
+                (key, value) for key, label, value in ordered
+                if key.startswith("field_") and norm(label) == f"language dialects {level}"
+            ]
+        for key, _, _ in ordered:
+            label = norm(field_labels.get(key) or "")
+            if (key.startswith("others") and label.startswith("language dialects")) or (
+                key.startswith("field_") and label in {f"language dialects {lv}" for lv in levels}
+            ):
+                language_keys.add(key)
+
+        language_rows = [[
+            Paragraph("Language / Dialects", styles["table_head"]),
+            Paragraph("Oral", styles["table_head"]),
+            Paragraph("Written", styles["table_head"]),
+        ]]
+        for row_index in range(5):
+            language_name = lang_names[row_index][1] if row_index < len(lang_names) else ""
+            cells = []
+            for col_index in range(2):
+                chosen = []
+                for level in levels:
+                    pool = level_pools[level]
+                    pool_index = row_index * 2 + col_index
+                    if pool_index < len(pool) and str(pool[pool_index][1] or "").strip():
+                        chosen.append(level.title())
+                cells.append(", ".join(chosen) if chosen else "—")
+            language_rows.append([
+                Paragraph(_escape(language_name), styles["value"]),
+                Paragraph(_escape(cells[0]), styles["value"]),
+                Paragraph(_escape(cells[1]), styles["value"]),
+            ])
+        language_table = Table(language_rows, colWidths=[section_width * 0.46, section_width * 0.27, section_width * 0.27], repeatRows=1)
+        language_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), TEAL),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("BOX", (0, 0), (-1, -1), 0.55, LINE),
+            ("INNERGRID", (0, 0), (-1, -1), 0.4, LINE),
+            ("BACKGROUND", (0, 1), (-1, -1), colors.white),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ("TOPPADDING", (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ]))
+
     for key, value in fields.items():
         if key in {"documents", "saved_sections", "completed_sections", "action"} or str(key).startswith("_"):
             continue
-        if isinstance(value, dict):
+        if key in language_keys or isinstance(value, dict):
             continue
         if isinstance(value, list):
             value = ", ".join(str(v) for v in value if str(v).strip())
-        label = field_labels.get(key) or _human_pdf_label(key)
+        label = label_for(key)
         idx = section_for(label, key)
-        grouped[idx].append((str(label), str(value) if value is not None and str(value).strip() else "—"))
+        if idx is None:
+            continue
+        # Header descriptions/subheadings are presentation text, not applicant
+        # answers. Never let them become Question / Answer table rows.
+        label_norm = norm(label)
+        if slug == "nevigate" and idx == 0 and label_norm.endswith("residence address"):
+            # This is a visual subsection label in the HTML, not an answer field.
+            continue
+        if label_norm in {
+            "computer software skills please indicate level of competency in computer usage",
+            "awards scholarships awards prizes special recognition designations sports achievements etc",
+            "additional information please provide any additional information relevant to your job application including your background employment history availability and salary expectations",
+        }:
+            continue
+        # `_field_labels` stores values as "Section - Field". Show only the
+        # field label in the table; the section heading is already printed.
+        short_label = label.rsplit(" - ", 1)[-1].strip() if " - " in label else label
+        grouped[idx].append((short_label, str(value) if value is not None and str(value).strip() else "—"))
 
-    def section_header(title, icon_filename):
-        icon = _static_image(icon_filename, 14 * mm, 14 * mm)
+    def section_header(title, icon_filename, subtitle=None):
+        icon = _static_image(icon_filename, 18 * mm, 18 * mm)
         title_para = Paragraph(_escape(title), styles["section"])
-        if icon:
-            hdr = Table([[icon, title_para]], colWidths=[17 * mm, section_width - 17 * mm])
-        else:
-            hdr = Table([[title_para]], colWidths=[section_width])
+        header_text = [title_para]
+        if subtitle:
+            sub_style = ParagraphStyle(
+                f"{re.sub(r'[^A-Za-z0-9]', '', title)[:24]}Subheading",
+                parent=styles["muted"], fontSize=8, leading=10,
+                textColor=MUTED, spaceBefore=2, spaceAfter=0,
+            )
+            header_text.append(Paragraph(_escape(subtitle), sub_style))
+        title_cell = Table([[item] for item in header_text], colWidths=[section_width - (21 * mm if icon else 0)])
+        title_cell.setStyle(TableStyle([
+            ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+        ]))
+        hdr = Table([[icon, title_cell]] if icon else [[title_cell]],
+                    colWidths=[21 * mm, section_width - 21 * mm] if icon else [section_width])
         hdr.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, -1), HEADER_BG),
             ("BOX", (0, 0), (-1, -1), 0.4, LINE),
@@ -1266,12 +1437,38 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
         ]))
         return hdr
 
+    def qa_table(items, width=section_width):
+        """Uniform two-column Question / Answer table for every standard section."""
+        rows = [[
+            Paragraph("Question", styles["table_head"]),
+            Paragraph("Answer", styles["table_head"]),
+        ]]
+        for question, answer in items:
+            rows.append([
+                Paragraph(_escape(question), styles["label"]),
+                Paragraph(_escape(answer), styles["value"]),
+            ])
+        table = Table(rows, colWidths=[width * 0.46, width * 0.54], repeatRows=1, hAlign="LEFT")
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), TEAL),
+            ("BOX", (0, 0), (-1, -1), 0.55, LINE),
+            ("INNERGRID", (0, 0), (-1, -1), 0.4, LINE),
+            ("BACKGROUND", (0, 1), (-1, -1), colors.white),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 7),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+            ("TOPPADDING", (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ]))
+        return table
 
     def documents_block():
-        doc_icon = _static_image("document-submission.png", 14 * mm, 14 * mm)
+        # Supporting files are appended after the form as separate full-page attachments.
+        return []
+        doc_icon = _static_image("document-submission.png", 18 * mm, 18 * mm)
         doc_title = Paragraph("Documents Submission", styles["section"])
         doc_header = Table([[doc_icon, doc_title]] if doc_icon else [[doc_title]],
-                          colWidths=[17 * mm, section_width - 17 * mm] if doc_icon else [CONTENT_COL])
+                           colWidths=[21 * mm, section_width - 21 * mm] if doc_icon else [section_width])
         doc_header.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, -1), HEADER_BG), ("BOX", (0, 0), (-1, -1), 0.4, LINE),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 6),
@@ -1283,43 +1480,125 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
         for uploaded in app.files.all().order_by("uploaded_at", "id"):
             field_name = getattr(uploaded, "field_name", "") or "document"
             uploaded_items.append((_human_pdf_label(field_name), uploaded))
-        block.append(_file_grid(styles, uploaded_items, columns=3, width=section_width) if uploaded_items else Paragraph("No files were uploaded with this application.", styles["muted"]))
+        block.append(_file_grid(styles, uploaded_items, columns=2, width=section_width, max_height=65 * mm) if uploaded_items else Paragraph("No files were uploaded with this application.", styles["muted"]))
         block.append(Spacer(1, 8))
         return block
 
+    subtitles = {}
+    if slug == "nevigate":
+        subtitles = {
+            "Computer / Software Skills": "Please indicate level of competency in computer usage.",
+            "Awards": "Scholarships / Awards / Prizes / Special Recognition / Designations / Sports Achievements etc",
+            "Additional Information": "Please provide any additional information relevant to your job application, including your background, employment history, availability, and salary expectations.",
+        }
 
-    # Follow HTML card order. Insert Documents Submission at the matching point.
     docs_insert_title = "Other Information" if slug == "raddish" else "Additional Information"
     docs_inserted = False
+    # Nevigate's eight-page HR layout. The brand header (including Position
+    # Applied For) is already the first flowable, so Personal Information
+    # naturally follows it on page 1.
+    nevigate_page_starts = {
+        "Family Information (Parents, Brothers. Sisters, Spouse, Children)": 2,
+        "Technical / Professional Qualification": 3,
+        "Activities / Interest / Hobbies": 4,
+        "Language / Dialects": 5,
+        "References Details": 6,
+        "Applicant Declaration": 7,
+        "Nevigate Personal Data Consent for Job Applicants": 8,
+    }
     for idx, (title, icon) in enumerate(sections):
+        if slug == "nevigate" and title in nevigate_page_starts:
+            story.append(PageBreak())
         if title == docs_insert_title and not docs_inserted:
             story.extend(documents_block())
             docs_inserted = True
-        story.append(section_header(title, icon))
-        if grouped[idx]:
-            section_content = _field_grid(styles, grouped[idx], columns=2, width=section_width)
+
+        story.append(section_header(title, icon, subtitles.get(title)))
+        if slug == "nevigate" and title == "Language / Dialects":
+            section_content = language_table or qa_table([])
+        elif slug == "nevigate" and title == "Personal Information":
+            # In the Nevigate HTML, "Residence Address" is a standalone
+            # subsection between identity details and the address fields.
+            items = grouped[idx]
+            address_at = next((i for i, (label, _) in enumerate(items) if "address" in norm(label)), None)
+            if address_at is not None:
+                section_parts = []
+                if address_at:
+                    section_parts.append(qa_table(items[:address_at], width=section_width))
+                sub_style = ParagraphStyle("NevigateResidenceAddress", parent=styles["muted"], fontSize=8, leading=10, textColor=MUTED)
+                subhead = Table([[Paragraph("Residence Address", sub_style)]], colWidths=[section_width])
+                subhead.setStyle(TableStyle([
+                    ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#edf1f3")),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 7), ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+                    ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                ]))
+                section_parts.extend([subhead, qa_table(items[address_at:], width=section_width)])
+                section_content = Table([[part] for part in section_parts], colWidths=[section_width])
+                section_content.setStyle(TableStyle([
+                    ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                    ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                ]))
+            else:
+                section_content = qa_table(items, width=section_width) if items else Paragraph("—", styles["muted"])
+        elif slug == "nevigate" and title == "References Details":
+            # Keep Reference 1 / Reference 2 as subsection labels above their
+            # respective Q&A tables, never as question rows.
+            items = grouped[idx]
+            ref_groups = {1: [], 2: []}
+            other_items = []
+            for question, answer in items:
+                match = re.search(r"reference\s*([12])\s*[-:/]\s*(.+)$", question, re.I)
+                if match:
+                    ref_groups[int(match.group(1))].append((match.group(2).strip(), answer))
+                else:
+                    other_items.append((question, answer))
+            # The HTML repeats the same six field labels for Reference 1 and
+            # Reference 2. If the saved labels omit the reference number,
+            # split the ordered values into the two matching six-field groups.
+            if not ref_groups[1] and not ref_groups[2] and len(other_items) >= 2 and len(other_items) % 2 == 0:
+                half = len(other_items) // 2
+                first_labels = [norm(item[0]) for item in other_items[:half]]
+                second_labels = [norm(item[0]) for item in other_items[half:]]
+                if first_labels == second_labels:
+                    ref_groups[1] = other_items[:half]
+                    ref_groups[2] = other_items[half:]
+                    other_items = []
+            parts = []
+            if other_items:
+                parts.append(qa_table(other_items, width=section_width))
+            for ref_no in (1, 2):
+                if ref_groups[ref_no]:
+                    sub_style = ParagraphStyle(f"NevigateReference{ref_no}", parent=styles["muted"], fontSize=8, leading=10, textColor=MUTED)
+                    subhead = Table([[Paragraph(f"Reference {ref_no}", sub_style)]], colWidths=[section_width])
+                    subhead.setStyle(TableStyle([
+                        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#edf1f3")),
+                        ("LEFTPADDING", (0, 0), (-1, -1), 7), ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+                        ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                    ]))
+                    parts.extend([subhead, qa_table(ref_groups[ref_no], width=section_width)])
+            section_content = Table([[part] for part in parts], colWidths=[section_width]) if parts else Paragraph("—", styles["muted"])
+            if isinstance(section_content, Table):
+                section_content.setStyle(TableStyle([
+                    ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                    ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                ]))
         else:
-            section_content = Paragraph("—", styles["muted"])
-        if isinstance(section_content, Table):
-            section_content.setStyle(TableStyle([
-                ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
-                ("BOX", (0, 0), (-1, -1), 0.4, LINE),
-                ("LEFTPADDING", (0, 0), (-1, -1), 6),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-                ("TOPPADDING", (0, 0), (-1, -1), 8),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
-            ]))
-        else:
-            section_content = Table([[section_content]], colWidths=[section_width])
-            section_content.setStyle(TableStyle([
-                ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
-                ("BOX", (0, 0), (-1, -1), 0.4, LINE),
-                ("LEFTPADDING", (0, 0), (-1, -1), 6),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-                ("TOPPADDING", (0, 0), (-1, -1), 8),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
-            ]))
-        story.append(section_content)
+            section_content = qa_table(grouped[idx], width=section_width) if grouped[idx] else Paragraph("—", styles["muted"])
+        # One exact-width outer frame for every section. Keep padding at zero
+        # so the inner Question/Answer grid and the heading borders line up.
+        content_box = Table([[section_content]], colWidths=[section_width])
+        content_box.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), colors.white),
+            ("BOX", (0, 0), (-1, -1), 0.55, LINE),
+            ("LEFTPADDING", (0, 0), (-1, -1), 0),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ("TOPPADDING", (0, 0), (-1, -1), 0),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+        ]))
+        # The heading and its table travel together; a heading is never left
+        # alone at the foot of a page.
+        story.append(KeepTogether([story.pop(), content_box]))
+
         if title == "Applicant Declaration":
             signature = _first_file(ctx.get("files_by_field") or {}, "applicant_signature")
             if signature:
@@ -1334,9 +1613,10 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
                 story.append(Paragraph("I hereby confirm that the information stated above is true and accurate. I understand that false information may be grounds for not hiring me or for immediate termination of employment at any point in the future if I am hired.", styles["body"]))
             else:
                 story.append(Paragraph("I certify that the above information is correct and can be treated as part of any subsequent contract of my employment made between the employer and me. I understand that should I have willfully suppressed or falsely stated any material information, my application would be disqualified, or if I am employed by the Company, I would be liable to dismissal immediately without any reason assigned. I understand to inform the employer should there be any change in the above information after my employment.", styles["body"]))
+
         if title == "Nevigate Personal Data Consent for Job Applicants":
             story.append(Paragraph(
-                "The purpose of this letter are explicitly inform you and to obtain your express consent to the collection of your personal data including your sensitive personal data (as defined under the Personal Data Protection Act 2010 (\"PDPA\") (\"Personal Data\") by NEVIGATE GLOBAL NETWORK SDN.BHD. from third parties in the course of or in relation to your application for recruitment by employment with us (\"Collection\"). NEVIGATE GLOBAL NETWORK SDN.BHD. may obtain your Personal Data by conducting searches and verification on your background information, which may include employment details and history, civil and criminality records, local language media information, credit records, driving license offence records, driving license verification, education, credential verification, and other background information required for evaluation of your application. You hereby authorize NEVIGATE GLOBAL NETWORK SDN.BHD. and/or agents to contact government agencies, corporations, former employers, educational institutions, consumer credit information agencies, law enforcement agencies, courts and other contributors to obtain such information. The consent form may be released to these contributors for the purpose of performing such searches and verification. In signing this form, you confirm that your consent is given voluntarily and remains valid until withdrawn by written notice. You are advised to obtain independent legal advice on your rights under the PDPA and the legal effect of this letter.",
+                'The purpose of this letter are explicitly inform you and to obtain your express consent to the collection of your personal data including your sensitive personal data (as defined under the Personal Data Protection Act 2010 ("PDPA") ("Personal Data") by NEVIGATE GLOBAL NETWORK SDN.BHD. from third parties in the course of or in relation to your application for recruitment by employment with us ("Collection"). NEVIGATE GLOBAL NETWORK SDN.BHD. may obtain your Personal Data by conducting searches and verification on your background information, which may include employment details and history, civil and criminality records, local language media information, credit records, driving license offence records, driving license verification, education, credential verification, and other background information required for evaluation of your application. You hereby authorize NEVIGATE GLOBAL NETWORK SDN.BHD. and/or agents to contact government agencies, corporations, former employers, educational institutions, consumer credit information agencies, law enforcement agencies, courts and other contributors to obtain such information. The consent form may be released to these contributors for the purpose of performing such searches and verification. In signing this form, you confirm that your consent is given voluntarily and remains valid until withdrawn by written notice. You are advised to obtain independent legal advice on your rights under the PDPA and the legal effect of this letter.',
                 ParagraphStyle("NevigateConsentBody", parent=styles["body"], fontSize=8.5, leading=12, spaceBefore=5, spaceAfter=8),
             ))
             pdpa_signature = _first_file(ctx.get("files_by_field") or {}, "pdpa_signature")
@@ -1349,9 +1629,11 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
                 ]))
                 story.append(pdpa_card)
         story.append(Spacer(1, 7))
+
     if not docs_inserted:
         story.extend(documents_block())
     return story
+
 
 def build_application_pdf(app, ctx):
     buffer = BytesIO()
@@ -1400,7 +1682,13 @@ def build_application_pdf(app, ctx):
         onLaterPages=_on_page,
     )
 
-    response = HttpResponse(buffer.getvalue(), content_type="application/pdf")
+    try:
+        uploaded_files = list(app.files.all().order_by("uploaded_at", "id"))
+    except Exception:
+        uploaded_files = list(ctx.get("uploaded_files") or [])
+    final_pdf = _append_uploaded_pdfs(buffer.getvalue(), uploaded_files)
+
+    response = HttpResponse(final_pdf, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="application_{app.id}.pdf"'
     return response
 
@@ -1611,9 +1899,3 @@ def _build_macro(styles, app, ctx):
         logo="contract.png",
     ))
     return story
-
-
-
-
-
-
