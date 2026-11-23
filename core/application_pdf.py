@@ -670,10 +670,10 @@ def _brand_header(styles, company, form_slug, position_applied=""):
             ("BOX", (0, 0), (-1, -1), 0.6, LINE),
             ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 7),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 7),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ("TOPPADDING", (0, 0), (-1, -1), 3.5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5),
         ]))
         elements.append(position_box)
     elements.append(Spacer(1, 4))
@@ -1380,6 +1380,173 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
             ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
         ]))
 
+
+    def family_matrix(items):
+        """Build the four-column Family Information grid used by the web form."""
+        relations = {"spouse", "father", "mother", "children", "child", "siblings", "sibling", "brother", "sister"}
+        rows = []
+        current = None
+        for label, answer in items:
+            label_n = norm(label)
+            # A relation starts a new family-member row.
+            relation = next((r for r in relations if re.search(rf"\b{r}\b", label_n)), None)
+            if relation:
+                if current:
+                    rows.append(current)
+                display = "Children" if relation in {"child", "children"} else (
+                    "Siblings" if relation in {"sibling", "siblings", "brother", "sister"} else relation.title())
+                current = [display, "—", "—", "—"]
+                # A field can itself be a relation value or a named family member.
+                if label_n in relations:
+                    current[0] = str(answer) if answer and str(answer).strip() else display
+                continue
+            if current:
+                if "age" in label_n:
+                    current[1] = str(answer)
+                elif "occupation" in label_n or "profession" in label_n:
+                    current[2] = str(answer)
+                elif any(x in label_n for x in ("contact", "phone", "mobile", "telephone")):
+                    current[3] = str(answer)
+                elif current[1] == "—":
+                    current[1] = str(answer)
+                elif current[2] == "—":
+                    current[2] = str(answer)
+                elif current[3] == "—":
+                    current[3] = str(answer)
+        if current:
+            rows.append(current)
+
+        # If the labels are not the expected form labels, retain all data rather
+        # than silently dropping any applicant answers.
+        if not rows:
+            return qa_table(items, width=section_width)
+
+        header = [
+            Paragraph("Family Member", styles["table_head"]),
+            Paragraph("Age", styles["table_head"]),
+            Paragraph("Occupation", styles["table_head"]),
+            Paragraph("Contact Number", styles["table_head"]),
+        ]
+        data = [header] + [[Paragraph(_escape(v), styles["value"]) for v in row] for row in rows]
+        table = Table(data, colWidths=[section_width * .22, section_width * .12,
+                                      section_width * .27, section_width * .39],
+                      repeatRows=1, hAlign="LEFT")
+        commands = [
+            ("BACKGROUND", (0, 0), (-1, 0), TEAL),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("BOX", (0, 0), (-1, -1), .55, LINE),
+            ("INNERGRID", (0, 0), (-1, -1), .4, LINE),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ("TOPPADDING", (0, 0), (-1, -1), 2),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+        ]
+        for row_no in range(2, len(data), 2):
+            commands.append(("BACKGROUND", (0, row_no), (-1, row_no), colors.HexColor("#f1f1f1")))
+        table.setStyle(TableStyle(commands))
+        return table
+
+    def raddish_language_matrix(items):
+        """Render Raddish language proficiency as Language / Oral / Written."""
+        rows = []
+        current = None
+        for label, answer in items:
+            ln = norm(label)
+            if any(token in ln for token in ("language", "dialect")) and not any(
+                token in ln for token in ("proficiency", "language proficiency")
+            ):
+                if current:
+                    rows.append(current)
+                current = [str(answer), "—", "—"]
+            elif current and any(token in ln for token in ("oral", "spoken", "speaking")):
+                current[1] = str(answer)
+            elif current and any(token in ln for token in ("written", "writing")):
+                current[2] = str(answer)
+            elif current:
+                if current[1] == "—":
+                    current[1] = str(answer)
+                elif current[2] == "—":
+                    current[2] = str(answer)
+        if current:
+            rows.append(current)
+        if not rows:
+            # Fallback: preserve the submitted language values in a clean
+            # three-column table when source labels are generic.
+            for i in range(0, len(items), 3):
+                chunk = items[i:i + 3]
+                if chunk:
+                    rows.append([
+                        str(chunk[0][1]),
+                        str(chunk[1][1]) if len(chunk) > 1 else "—",
+                        str(chunk[2][1]) if len(chunk) > 2 else "—",
+                    ])
+        header = [
+            Paragraph("Languages", styles["table_head"]),
+            Paragraph("Oral", styles["table_head"]),
+            Paragraph("Written", styles["table_head"]),
+        ]
+        data = [header] + [[Paragraph(_escape(v), styles["value"]) for v in row] for row in rows]
+        table = Table(data, colWidths=[section_width * .34, section_width * .33, section_width * .33],
+                      repeatRows=1, hAlign="LEFT")
+        commands = [
+            ("BACKGROUND", (0, 0), (-1, 0), TEAL),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("BOX", (0, 0), (-1, -1), .55, LINE),
+            ("INNERGRID", (0, 0), (-1, -1), .4, LINE),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ("TOPPADDING", (0, 0), (-1, -1), 7),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+        ]
+        for row_no in range(2, len(data), 2):
+            commands.append(("BACKGROUND", (0, row_no), (-1, row_no), colors.HexColor("#f1f1f1")))
+        table.setStyle(TableStyle(commands))
+        return table
+
+    def nevigate_language_matrix():
+        """Render Nevigate Language / Dialects with the form's Spoken/Written columns."""
+        header = [
+            Paragraph("Languages / Dialects", styles["table_head"]),
+            Paragraph("Spoken", styles["table_head"]),
+            Paragraph("Written", styles["table_head"]),
+        ]
+        rows = [header]
+        for row_index in range(5):
+            language_name = lang_names[row_index][1] if row_index < len(lang_names) else ""
+            ratings = []
+            for col_index in range(2):
+                pool_index = row_index * 2 + col_index
+                selected = []
+                for level in levels:
+                    pool = level_pools[level]
+                    if pool_index < len(pool) and str(pool[pool_index][1] or "").strip().casefold() not in {"", "0", "false", "no", "none"}:
+                        selected.append(level.title())
+                ratings.append(" / ".join(selected) if selected else "—")
+            rows.append([
+                Paragraph(_escape(language_name), styles["value"]),
+                Paragraph(_escape(ratings[0]), styles["value"]),
+                Paragraph(_escape(ratings[1]), styles["value"]),
+            ])
+        table = Table(rows, colWidths=[section_width * .34, section_width * .33, section_width * .33],
+                      repeatRows=1, hAlign="LEFT")
+        commands = [
+            ("BACKGROUND", (0, 0), (-1, 0), TEAL),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("BOX", (0, 0), (-1, -1), .55, LINE),
+            ("INNERGRID", (0, 0), (-1, -1), .4, LINE),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ("TOPPADDING", (0, 0), (-1, -1), 7),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+        ]
+        for row_no in range(2, len(rows), 2):
+            commands.append(("BACKGROUND", (0, row_no), (-1, row_no), colors.HexColor("#f1f1f1")))
+        table.setStyle(TableStyle(commands))
+        return table
+
     for key, value in fields.items():
         if key in {"documents", "saved_sections", "completed_sections", "action"} or str(key).startswith("_"):
             continue
@@ -1437,8 +1604,8 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
         ]))
         return hdr
 
-    def qa_table(items, width=section_width):
-        """Uniform two-column Question / Answer table for every standard section."""
+    def qa_table(items, width=section_width, min_body_height=None, compact=False):
+        """Uniform Q&A table; optionally expand sparse page rows to use the A4 page."""
         rows = [[
             Paragraph("Question", styles["table_head"]),
             Paragraph("Answer", styles["table_head"]),
@@ -1448,17 +1615,27 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
                 Paragraph(_escape(question), styles["label"]),
                 Paragraph(_escape(answer), styles["value"]),
             ])
-        table = Table(rows, colWidths=[width * 0.46, width * 0.54], repeatRows=1, hAlign="LEFT")
+        row_heights = None
+        if min_body_height and items:
+            # A standalone section (for example Activities with one short answer)
+            # should not occupy only a small strip at the top of an otherwise empty page.
+            # Keep all rows equal so the table remains balanced and professional.
+            each = float(min_body_height) / len(items)
+            row_heights = [26] + [each] * len(items)
+        table = Table(rows, colWidths=[width * 0.46, width * 0.54],
+                      rowHeights=row_heights, repeatRows=1, hAlign="LEFT")
+        # Nevigate table padding is tuned for compact page grouping; other forms
+        # retain their original table styling and spacing.
         table.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, 0), TEAL),
             ("BOX", (0, 0), (-1, -1), 0.55, LINE),
             ("INNERGRID", (0, 0), (-1, -1), 0.4, LINE),
             ("BACKGROUND", (0, 1), (-1, -1), colors.white),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 7),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 7),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE" if min_body_height else "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 4 if compact else 7),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 4 if compact else 7),
+            ("TOPPADDING", (0, 0), (-1, -1), 2 if compact else (4 if slug == "nevigate" else 6)),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 2 if compact else (4 if slug == "nevigate" else 6)),
         ]))
         return table
 
@@ -1494,28 +1671,23 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
 
     docs_insert_title = "Other Information" if slug == "raddish" else "Additional Information"
     docs_inserted = False
-    # Nevigate's eight-page HR layout. The brand header (including Position
-    # Applied For) is already the first flowable, so Personal Information
-    # naturally follows it on page 1.
-    nevigate_page_starts = {
-        "Family Information (Parents, Brothers. Sisters, Spouse, Children)": 2,
-        "Technical / Professional Qualification": 3,
-        "Activities / Interest / Hobbies": 4,
-        "Language / Dialects": 5,
-        "References Details": 6,
-        "Applicant Declaration": 7,
-        "Nevigate Personal Data Consent for Job Applicants": 8,
-    }
+    # Nevigate uses the requested five-page section grouping. Raddish remains
+    # naturally flowing and is not affected by these explicit page boundaries.
     for idx, (title, icon) in enumerate(sections):
-        if slug == "nevigate" and title in nevigate_page_starts:
+        if slug == "nevigate" and idx in {2, 5}:
             story.append(PageBreak())
         if title == docs_insert_title and not docs_inserted:
             story.extend(documents_block())
             docs_inserted = True
 
-        story.append(section_header(title, icon, subtitles.get(title)))
-        if slug == "nevigate" and title == "Language / Dialects":
-            section_content = language_table or qa_table([])
+        if not (slug == "raddish" and title == "Language Proficiency") and not (slug == "nevigate" and title == "Personal Information"):
+            story.append(section_header(title, icon, subtitles.get(title)))
+        if title == "Family Information (Parents, Brothers. Sisters, Spouse, Children)":
+            section_content = family_matrix(grouped[idx])
+        elif slug == "nevigate" and title == "Language / Dialects":
+            section_content = nevigate_language_matrix()
+        elif slug == "raddish" and title == "Language Proficiency":
+            section_content = raddish_language_matrix(grouped[idx])
         elif slug == "nevigate" and title == "Personal Information":
             # In the Nevigate HTML, "Residence Address" is a standalone
             # subsection between identity details and the address fields.
@@ -1524,7 +1696,7 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
             if address_at is not None:
                 section_parts = []
                 if address_at:
-                    section_parts.append(qa_table(items[:address_at], width=section_width))
+                    section_parts.append(qa_table(items[:address_at], width=section_width, compact=True))
                 sub_style = ParagraphStyle("NevigateResidenceAddress", parent=styles["muted"], fontSize=8, leading=10, textColor=MUTED)
                 subhead = Table([[Paragraph("Residence Address", sub_style)]], colWidths=[section_width])
                 subhead.setStyle(TableStyle([
@@ -1532,14 +1704,14 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
                     ("LEFTPADDING", (0, 0), (-1, -1), 7), ("RIGHTPADDING", (0, 0), (-1, -1), 7),
                     ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
                 ]))
-                section_parts.extend([subhead, qa_table(items[address_at:], width=section_width)])
+                section_parts.extend([subhead, qa_table(items[address_at:], width=section_width, compact=True)])
                 section_content = Table([[part] for part in section_parts], colWidths=[section_width])
                 section_content.setStyle(TableStyle([
                     ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
                     ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
                 ]))
             else:
-                section_content = qa_table(items, width=section_width) if items else Paragraph("—", styles["muted"])
+                section_content = qa_table(items, width=section_width, compact=True) if items else Paragraph("—", styles["muted"])
         elif slug == "nevigate" and title == "References Details":
             # Keep Reference 1 / Reference 2 as subsection labels above their
             # respective Q&A tables, never as question rows.
@@ -1583,6 +1755,9 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
                     ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
                 ]))
         else:
+            # Keep section tables compact so multiple related Nevigate
+            # sections can fit together on their assigned page without large
+            # artificial blank rows or forced page overflow.
             section_content = qa_table(grouped[idx], width=section_width) if grouped[idx] else Paragraph("—", styles["muted"])
         # One exact-width outer frame for every section. Keep padding at zero
         # so the inner Question/Answer grid and the heading borders line up.
@@ -1595,9 +1770,17 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
             ("TOPPADDING", (0, 0), (-1, -1), 0),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
         ]))
-        # The heading and its table travel together; a heading is never left
-        # alone at the foot of a page.
-        story.append(KeepTogether([story.pop(), content_box]))
+        # Do not KeepTogether the whole section. Large tables are allowed
+        # to flow/split naturally, preventing artificial blank areas at the
+        # bottom of pages while preserving every question and answer.
+        if slug == "raddish" and title == "Language Proficiency":
+            # Keep the Language Proficiency heading and table together.
+            story.append(KeepTogether([section_header(title, icon, subtitles.get(title)), content_box]))
+        elif slug == "nevigate" and title == "Personal Information":
+            # Page 1 must contain the complete Personal Information table.
+            story.append(KeepTogether([section_header(title, icon, subtitles.get(title)), content_box]))
+        else:
+            story.append(content_box)
 
         if title == "Applicant Declaration":
             signature = _first_file(ctx.get("files_by_field") or {}, "applicant_signature")
@@ -1628,7 +1811,7 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
                     ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
                 ]))
                 story.append(pdpa_card)
-        story.append(Spacer(1, 7))
+        story.append(Spacer(1, 2))
 
     if not docs_inserted:
         story.extend(documents_block())
