@@ -950,9 +950,37 @@
 </div>
 </div>
 </div>
+
 </div>
 </div>
 </div>
+
+
+{% if role == "hr" or role == "administration" %}
+<div class="card card-box mb-4 tecforte-office-use-details">
+<div class="card-header">
+<p class="text-extra-small font-weight-500 mb-0">FOR OFFICE USE ONLY</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-md-6 mb-3"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Interviewed By</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_use_interviewed_by|default:"—" }}</p></div>
+<div class="col-md-6 mb-3"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Probationary Period</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_use_probationary_period|default:"—" }}</p></div>
+<div class="col-md-6 mb-3"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Interview Date</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_use_interview_date|default:"—" }}</p></div>
+<div class="col-md-6 mb-3"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Salary Awarded (RM)</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_use_salary_awarded|default:"—" }}</p></div>
+<div class="col-md-6 mb-3"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Job Grade</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_use_job_grade|default:"—" }}</p></div>
+<div class="col-md-6 mb-3"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Allowance (RM)</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_use_allowance|default:"—" }}</p></div>
+<div class="col-md-6 mb-3"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Job Title</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_use_job_title|default:"—" }}</p></div>
+<div class="col-md-6 mb-3"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Department / Section</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_use_department_section|default:"—" }}</p></div>
+<div class="col-md-6 mb-3"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date of Employment Commences</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_use_employment_commencement_date|default:"—" }}</p></div>
+<div class="col-md-6 mb-3"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Approved by Head of Department</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_use_approved_by_head_of_department|default:"—" }}</p></div>
+<div class="col-12 mb-3"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Remarks</p><p class="text-extra-small font-weight-600 text-muted" style="white-space:pre-wrap;">{{ fields.office_use_remarks|default:"—" }}</p></div>
+<div class="col-md-4 mb-3"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Approved By</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_use_approved_by|default:"—" }}</p></div>
+<div class="col-md-4 mb-3"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Verified By</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_use_verified_by|default:"—" }}</p></div>
+<div class="col-md-4 mb-3"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Assessed By</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_use_assessed_by|default:"—" }}</p></div>
+</div>
+</div>
+</div>
+{% endif %}
 
 {% if tecforte_all_fields %}
 <div class="card card-box mb-4">

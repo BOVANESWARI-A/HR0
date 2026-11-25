@@ -653,7 +653,26 @@ def _brand_header(styles, company, form_slug, position_applied=""):
         spaceBefore=5, spaceAfter=9,
     )
     title = Paragraph("EMPLOYMENT APPLICATION FORM", title_style)
-    elements = [header_row, title]
+    elements = []
+    is_macro = not is_tecforte and not (slug == "insitemy" or "insite" in company_lower)
+    if is_macro:
+        confidential_style = ParagraphStyle(
+            "MacroKioskConfidential", fontName="Helvetica-Bold",
+            fontSize=8, leading=10, alignment=TA_RIGHT, textColor=MUTED,
+        )
+        confidential_row = Table(
+            [[Paragraph("Private &amp; Confidential", confidential_style)]],
+            colWidths=[PAGE_WIDTH],
+        )
+        confidential_row.setStyle(TableStyle([
+            ("ALIGN", (0, 0), (-1, -1), "RIGHT"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 0),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ("TOPPADDING", (0, 0), (-1, -1), 0),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+        ]))
+        elements.append(confidential_row)
+    elements.extend([header_row, title])
 
     if not is_tecforte and str(position_applied or "").strip():
         position_style = ParagraphStyle(
@@ -665,7 +684,7 @@ def _brand_header(styles, company, form_slug, position_applied=""):
             styles["label"],
         )
         position_value = Paragraph(_escape(position_applied), position_style)
-        position_box = Table([[position_label, position_value]], colWidths=[42 * mm, 128 * mm])
+        position_box = Table([[position_label, position_value]], colWidths=[PAGE_WIDTH / 2, PAGE_WIDTH / 2])
         position_box.setStyle(TableStyle([
             ("BOX", (0, 0), (-1, -1), 0.6, LINE),
             ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
@@ -2005,7 +2024,7 @@ def _build_macro(styles, app, ctx):
     story.extend(_section(styles, "Language / Dialect", language_table, logo="language.png"))
     story.extend(_section(styles, "Activities / Interest / Hobbies", _field_grid(styles, [
         ("Activities / Interest / Hobbies", fields.get("height_5")),
-    ], 1), logo="hobbies.png"))
+    ], 1), logo="hobbies.png", logo_width=22 * mm, logo_height=22 * mm))
     story.extend(_section(styles, "General Information", _field_grid(styles, [
         ("Do you have any physical impairment?", _yes_no(fields.get("macro_4_checkbox_1"), fields.get("macro_4_checkbox_2"))),
         ("Have you had any serious or contagious illness prior to this application?", _yes_no(fields.get("macro_4_checkbox_3"), fields.get("macro_4_checkbox_4"))),
@@ -2081,4 +2100,146 @@ def _build_macro(styles, app, ctx):
         ]),
         logo="contract.png",
     ))
+
+    # MacroKiosk HR-only fields from the HTML "OFFICE USE ONLY" panel.
+    office_heading_style = ParagraphStyle(
+        "MacroOfficeHeading", parent=styles["section"],
+        fontName="Helvetica-Bold", fontSize=11, leading=14,
+    )
+    story.append(PageBreak())
+    story.append(Paragraph("OFFICE USE ONLY", office_heading_style))
+    story.append(Spacer(1, 4))
+
+    # The outer office box is 164 mm wide with 6 mm padding on each side;
+    # nested content must therefore be 152 mm wide to keep every border aligned.
+    office_content_width = INNER_WIDTH - 12 * mm
+
+    def office_subheading(label):
+        story.append(_banner(styles, label, width=INNER_WIDTH))
+        story.append(Spacer(1, 3))
+
+    def office_box(flowable):
+        boxed = Table([[flowable]], colWidths=[INNER_WIDTH], splitByRow=1)
+        boxed.setStyle(TableStyle([
+            ("BOX", (0, 0), (-1, -1), 0.5, LINE),
+            ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ]))
+        return boxed
+
+    office_subheading("PERSONAL PARTICULARS")
+    story.append(office_box(_field_grid(styles, [
+        ("Full Name (as in Identity Card)", fields.get("office_full_name")),
+        ("Permanent Home Address", fields.get("office_permanent_address")),
+        ("Current Home Address", fields.get("office_current_address")),
+        ("Date of Birth", fields.get("office_dob")),
+        ("Age", fields.get("office_age")),
+        ("Sex", fields.get("office_sex")),
+        ("Place of Birth", fields.get("office_place_of_birth")),
+        ("Email", fields.get("office_email")),
+        ("Identity Card No.", fields.get("office_identity_card")),
+        ("Marital Status", fields.get("office_marital_status")),
+        ("Nationality", fields.get("office_nationality")),
+        ("House Phone No.", fields.get("office_house_phone")),
+        ("Office Phone No.", fields.get("office_office_phone")),
+        ("Handphone No.", fields.get("office_handphone")),
+    ], 2, width=office_content_width)))
+
+    office_subheading("FAMILY INFORMATION (PARENTS, BROTHERS, SISTERS, SPOUSE, CHILDREN)")
+    family_rows = [[Paragraph(x, styles["label"]) for x in
+                    ["Name", "Relationship", "Age", "Occupation", "Place of Work"]]]
+    for i, relation in enumerate(["Father", "Mother", "Spouse", "", "", "", ""], 1):
+        family_rows.append([
+            Paragraph(_escape(fields.get(f"office_family_name_{i}") or "—"), styles["value"]),
+            Paragraph(_escape(relation or fields.get(f"office_family_relationship_{i}") or "—"), styles["value"]),
+            Paragraph(_escape(fields.get(f"office_family_age_{i}") or "—"), styles["value"]),
+            Paragraph(_escape(fields.get(f"office_family_occupation_{i}") or "—"), styles["value"]),
+            Paragraph(_escape(fields.get(f"office_family_work_{i}") or "—"), styles["value"]),
+        ])
+    family_table = Table(family_rows, colWidths=[30*mm, 24*mm, 12*mm, 40*mm, 46*mm],
+                         repeatRows=1, splitByRow=1)
+    family_table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.4, LINE),
+        ("BACKGROUND", (0, 0), (-1, 0), HEADER_BG),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    story.append(office_box(family_table))
+
+    office_subheading("INTERVIEW ASSESSMENT")
+    interview_rows = [[Paragraph(x, styles["label"]) for x in ["Criteria", "Rating", "Remarks"]]]
+    criteria = ["General Appearance & Impression", "Personality & Attitude",
+                "Language Proficiency", "Qualifications", "Working Experience",
+                "Overall Assessment"]
+    for i, criterion in enumerate(criteria, 1):
+        interview_rows.append([
+            Paragraph(f"{i}. {_escape(criterion)}", styles["value"]),
+            Paragraph(_escape(fields.get(f"office_interview_{i}_rating") or "—"), styles["value"]),
+            Paragraph(_escape(fields.get(f"office_interview_{i}_remarks") or "—"), styles["value"]),
+        ])
+    interview_table = Table(interview_rows, colWidths=[68*mm, 25*mm, 59*mm],
+                            repeatRows=1, splitByRow=1)
+    interview_table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.4, LINE),
+        ("BACKGROUND", (0, 0), (-1, 0), HEADER_BG),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    story.append(office_box(interview_table))
+    story.append(office_box(_field_grid(styles, [
+        ("Additional Comments", fields.get("office_additional_comments")),
+        ("Major Shortcomings", fields.get("office_major_shortcomings")),
+    ], 2, width=office_content_width)))
+
+    office_subheading("1ST INTERVIEW")
+    story.append(office_box(_field_grid(styles, [
+        ("Interviewed By", fields.get("office_first_interviewed_by")),
+        ("Comments", fields.get("office_first_comments")),
+        ("Result", fields.get("office_first_result")),
+    ], 2, width=office_content_width)))
+
+    office_subheading("2ND INTERVIEW")
+    story.append(office_box(_field_grid(styles, [
+        ("Interviewed By", fields.get("office_second_interviewed_by")),
+        ("Comments", fields.get("office_second_comments")),
+        ("Result", fields.get("office_second_result")),
+    ], 2, width=office_content_width)))
+
+    office_subheading("REFERENCE CHECK")
+    story.append(office_box(_field_grid(styles, [
+        ("Spoken to By", fields.get("office_reference_spoken_to")),
+        ("Company", fields.get("office_reference_company")),
+        ("Relationship", fields.get("office_reference_relationship")),
+        ("Date", fields.get("office_reference_date")),
+        ("Verbal Police Vetting", fields.get("office_verbal_police_vetting")),
+        ("Comments", fields.get("office_reference_comments")),
+        ("Conducted By", fields.get("office_vetting_conducted_by")),
+        ("Date", fields.get("office_vetting_date")),
+    ], 2, width=office_content_width)))
+
+    office_subheading("APPOINTMENT")
+    story.append(office_box(_field_grid(styles, [
+        ("Date of Commencement", fields.get("office_appointment_start_date")),
+        ("Company", fields.get("office_appointment_company")),
+        ("Department", fields.get("office_appointment_department")),
+        ("Designation", fields.get("office_appointment_designation")),
+        ("Grade", fields.get("office_appointment_grade")),
+        ("Basic Salary", fields.get("office_appointment_salary")),
+        ("Other Benefits / Allowance", fields.get("office_appointment_benefits")),
+        ("Approved By", fields.get("office_approved_by")),
+        ("Affirmed By", fields.get("office_affirmed_by")),
+        ("HOC / HOD / CEO / COO", fields.get("office_executive_approval")),
+        ("Human Capital Department", fields.get("office_human_capital")),
+    ], 2, width=office_content_width)))
+
     return story

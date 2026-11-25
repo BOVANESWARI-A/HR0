@@ -1948,6 +1948,7 @@ def _section_field_names(section, request):
     elif section.startswith("macro_section_"):
         macro_fields = {
             "macro_section_1": {
+                "position_applied",
                 "macro_1_checkbox_1","macro_1_checkbox_2","macro_1_checkbox_3","macro_1_checkbox_4",
                 "macro_1_checkbox_5","macro_1_checkbox_6","macro_1_checkbox_7","macro_1_checkbox_8",
                 "macro_1_checkbox_9","macro_1_checkbox_10","macro_1_checkbox_11","macro_1_checkbox_12",
@@ -1979,14 +1980,41 @@ def _section_field_names(section, request):
             },
             "macro_section_5": {"macro_5_yourname","macro_5_nric","macro_5_name","macro_5_date","macro_doc_5_1","name","date","nric","macro_5_consent"},
             "macro_section_6": {"macro_6_text_1"},
-            "macro_section_7": {"macro_7_name","macro_7_nric","macro_7_date","name","nric","date","macro_7_consent"},
+            "macro_section_7": {"macro_7_name","macro_7_nric","macro_7_date","name","nric","date","macro_7_consent",
+                "office_full_name","office_permanent_address","office_current_address","office_dob","office_age","office_sex",
+                "office_place_of_birth","office_email","office_identity_card","office_marital_status","office_nationality",
+                "office_house_phone","office_office_phone","office_handphone","office_family_name_1","office_family_age_1",
+                "office_family_occupation_1","office_family_work_1","office_family_name_2","office_family_age_2","office_family_occupation_2",
+                "office_family_work_2","office_family_name_3","office_family_age_3","office_family_occupation_3","office_family_work_3",
+                "office_family_name_4","office_family_relationship_4","office_family_age_4","office_family_occupation_4","office_family_work_4",
+                "office_family_name_5","office_family_relationship_5","office_family_age_5","office_family_occupation_5","office_family_work_5",
+                "office_family_name_6","office_family_relationship_6","office_family_age_6","office_family_occupation_6","office_family_work_6",
+                "office_family_name_7","office_family_relationship_7","office_family_age_7","office_family_occupation_7","office_family_work_7",
+                "office_interview_1_rating","office_interview_1_remarks","office_interview_2_rating","office_interview_2_remarks",
+                "office_interview_3_rating","office_interview_3_remarks","office_interview_4_rating","office_interview_4_remarks",
+                "office_interview_5_rating","office_interview_5_remarks","office_interview_6_rating","office_interview_6_remarks",
+                "office_additional_comments","office_major_shortcomings","office_first_interviewed_by","office_first_comments","office_first_result",
+                "office_second_interviewed_by","office_second_comments","office_second_result","office_reference_spoken_to","office_reference_company",
+                "office_reference_relationship","office_reference_date","office_verbal_police_vetting","office_reference_comments","office_vetting_conducted_by",
+                "office_vetting_date","office_appointment_start_date","office_appointment_company","office_appointment_department",
+                "office_appointment_designation","office_appointment_grade","office_appointment_salary","office_appointment_benefits",
+                "office_approved_by","office_affirmed_by","office_executive_approval","office_human_capital"},
         }
         exact, prefixes = macro_fields.get(section, set()), ()
     else:
         exact, prefixes = keys, ()
+    def _is_macro_repeat_key(key):
+        if not section.startswith("macro_section_"):
+            return False
+        match = re.match(r"^repeat\d+_row\d+_(.+)$", key)
+        if not match:
+            return False
+        base = match.group(1)
+        return base in exact or any(base.startswith(prefix) for prefix in prefixes)
+
     return {
         key for key in keys
-        if key in exact or any(key.startswith(prefix) for prefix in prefixes)
+        if key in exact or any(key.startswith(prefix) for prefix in prefixes) or _is_macro_repeat_key(key)
     }
 
 
@@ -6132,4 +6160,3 @@ def simple_page(request, page):
             messages.success(request, "Feedback submitted successfully.")
             return redirect("feedback")
     return render(request, "core/" + allowed[page], {"role": get_role(request.user)})
-

@@ -113,10 +113,6 @@
 <div class="pagetitle pt-2 mb-3">
 <p class="text-medium font-weight-500">View Application</p>
 </div>
-<!-- center body -->
-<div class="content-section">
-<div class="row">
-<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
 <div class="card card-box">
 <div class="card-body">
 <div class="d-flex align-items-center justify-content-between">
@@ -1119,6 +1115,66 @@
 </div>
 </div>
 <!-- center body -->
+<div class="card card-box mt-3">
+<div class="card-header">
+<p class="text-extra-small font-weight-600 mb-0">OFFICE USE ONLY</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img src="{% static "core/assets/images/interview.png" %}" alt="Office Use Only" width="120"></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">PERSONAL PARTICULARS</div>
+<div class="row g-2">
+<div class="col-md-12"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Full Name (as in Identity Card)</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_full_name|default:"—" }}</p></div>
+<div class="col-md-12"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Permanent Home Address</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_permanent_address|default:"—" }}</p></div>
+<div class="col-md-12"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Current Home Address</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_current_address|default:"—" }}</p></div>
+<div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date of Birth</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_dob|default:"—" }}</p></div>
+<div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Age</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_age|default:"—" }}</p></div>
+<div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Sex</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_sex|default:"—" }}</p></div>
+<div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Place of Birth</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_place_of_birth|default:"—" }}</p></div>
+<div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Email</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_email|default:"—" }}</p></div>
+<div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Identity Card No.</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_identity_card|default:"—" }}</p></div>
+<div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Marital Status</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_marital_status|default:"—" }}</p></div>
+<div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Nationality</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_nationality|default:"—" }}</p></div>
+<div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">House Phone No.</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_house_phone|default:"—" }}</p></div>
+<div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Office Phone No.</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_office_phone|default:"—" }}</p></div>
+<div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Handphone No.</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_handphone|default:"—" }}</p></div>
+</div></div>
+
+<div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">FAMILY INFORMATION (PARENTS, BROTHERS, SISTERS, SPOUSE, CHILDREN)</div><div class="table-responsive"><table class="table table-bordered table-sm mb-0"><thead><tr><th>Name</th><th>Relationship</th><th>Age</th><th>Occupation</th><th>Place of Work</th></tr></thead><tbody>
+<tr><td>{{ fields.office_family_name_1|default:"—" }}</td><td>Father</td><td>{{ fields.office_family_age_1|default:"—" }}</td><td>{{ fields.office_family_occupation_1|default:"—" }}</td><td>{{ fields.office_family_work_1|default:"—" }}</td></tr>
+<tr><td>{{ fields.office_family_name_2|default:"—" }}</td><td>Mother</td><td>{{ fields.office_family_age_2|default:"—" }}</td><td>{{ fields.office_family_occupation_2|default:"—" }}</td><td>{{ fields.office_family_work_2|default:"—" }}</td></tr>
+<tr><td>{{ fields.office_family_name_3|default:"—" }}</td><td>Spouse</td><td>{{ fields.office_family_age_3|default:"—" }}</td><td>{{ fields.office_family_occupation_3|default:"—" }}</td><td>{{ fields.office_family_work_3|default:"—" }}</td></tr>
+<tr><td>{{ fields.office_family_name_4|default:"—" }}</td><td>{{ fields.office_family_relationship_4|default:"—" }}</td><td>{{ fields.office_family_age_4|default:"—" }}</td><td>{{ fields.office_family_occupation_4|default:"—" }}</td><td>{{ fields.office_family_work_4|default:"—" }}</td></tr>
+<tr><td>{{ fields.office_family_name_5|default:"—" }}</td><td>{{ fields.office_family_relationship_5|default:"—" }}</td><td>{{ fields.office_family_age_5|default:"—" }}</td><td>{{ fields.office_family_occupation_5|default:"—" }}</td><td>{{ fields.office_family_work_5|default:"—" }}</td></tr>
+<tr><td>{{ fields.office_family_name_6|default:"—" }}</td><td>{{ fields.office_family_relationship_6|default:"—" }}</td><td>{{ fields.office_family_age_6|default:"—" }}</td><td>{{ fields.office_family_occupation_6|default:"—" }}</td><td>{{ fields.office_family_work_6|default:"—" }}</td></tr>
+<tr><td>{{ fields.office_family_name_7|default:"—" }}</td><td>{{ fields.office_family_relationship_7|default:"—" }}</td><td>{{ fields.office_family_age_7|default:"—" }}</td><td>{{ fields.office_family_occupation_7|default:"—" }}</td><td>{{ fields.office_family_work_7|default:"—" }}</td></tr>
+</tbody></table></div></div>
+
+<div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">INTERVIEW ASSESSMENT</div><div class="table-responsive"><table class="table table-bordered table-sm mb-0"><thead><tr><th>Criteria</th><th>Rating</th><th>Remarks</th></tr></thead><tbody>
+<tr><td>1. General Appearance &amp; Impression</td><td>{{ fields.office_interview_1_rating|default:"—" }}</td><td>{{ fields.office_interview_1_remarks|default:"—" }}</td></tr>
+<tr><td>2. Personality &amp; Attitude</td><td>{{ fields.office_interview_2_rating|default:"—" }}</td><td>{{ fields.office_interview_2_remarks|default:"—" }}</td></tr>
+<tr><td>3. Language Proficiency</td><td>{{ fields.office_interview_3_rating|default:"—" }}</td><td>{{ fields.office_interview_3_remarks|default:"—" }}</td></tr>
+<tr><td>4. Qualifications</td><td>{{ fields.office_interview_4_rating|default:"—" }}</td><td>{{ fields.office_interview_4_remarks|default:"—" }}</td></tr>
+<tr><td>5. Working Experience</td><td>{{ fields.office_interview_5_rating|default:"—" }}</td><td>{{ fields.office_interview_5_remarks|default:"—" }}</td></tr>
+<tr><td>6. Overall Assessment</td><td>{{ fields.office_interview_6_rating|default:"—" }}</td><td>{{ fields.office_interview_6_remarks|default:"—" }}</td></tr>
+</tbody></table></div><div class="row mt-2"><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Additional Comments</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_additional_comments|default:"—" }}</p></div><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Major Shortcomings</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_major_shortcomings|default:"—" }}</p></div></div></div>
+
+<div class="row"><div class="col-lg-6"><div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">1ST INTERVIEW</div><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Interviewed By</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_first_interviewed_by|default:"—" }}</p><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Comments</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_first_comments|default:"—" }}</p><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Result</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_first_result|default:"—" }}</p></div></div><div class="col-lg-6"><div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">2ND INTERVIEW</div><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Interviewed By</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_second_interviewed_by|default:"—" }}</p><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Comments</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_second_comments|default:"—" }}</p><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Result</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_second_result|default:"—" }}</p></div></div></div>
+
+<div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">REFERENCE CHECK</div><div class="row g-2"><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Spoken to By</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_reference_spoken_to|default:"—" }}</p></div><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Company</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_reference_company|default:"—" }}</p></div><div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Relationship</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_reference_relationship|default:"—" }}</p></div><div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_reference_date|default:"—" }}</p></div><div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Verbal Police Vetting</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_verbal_police_vetting|default:"—" }}</p></div><div class="col-12"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Comments</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_reference_comments|default:"—" }}</p></div><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Conducted By</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_vetting_conducted_by|default:"—" }}</p></div><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_vetting_date|default:"—" }}</p></div></div></div>
+
+<div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">APPOINTMENT</div><div class="table-responsive"><table class="table table-bordered table-sm mb-0"><thead><tr><th>Date of Commencement</th><th>Company</th><th>Department</th><th>Designation</th><th>Grade</th><th>Basic Salary</th><th>Other Benefits / Allowance</th></tr></thead><tbody><tr><td>{{ fields.office_appointment_start_date|default:"—" }}</td><td>{{ fields.office_appointment_company|default:"—" }}</td><td>{{ fields.office_appointment_department|default:"—" }}</td><td>{{ fields.office_appointment_designation|default:"—" }}</td><td>{{ fields.office_appointment_grade|default:"—" }}</td><td>{{ fields.office_appointment_salary|default:"—" }}</td><td>{{ fields.office_appointment_benefits|default:"—" }}</td></tr></tbody></table></div><div class="row mt-2"><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Approved By</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_approved_by|default:"—" }}</p></div><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Affirmed By</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_affirmed_by|default:"—" }}</p></div><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">HOC / HOD / CEO / COO</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_executive_approval|default:"—" }}</p></div><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Human Capital Department</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.office_human_capital|default:"—" }}</p></div></div></div>
+</div>
+</div>
+</div>
+</div>
+<!-- center body -->
+<div class="content-section">
+<div class="row">
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
 <!-- Footer -->
 <footer class="footer" id="footer">
 <div class="container-fluid px-4">

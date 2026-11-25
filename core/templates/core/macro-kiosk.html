@@ -1548,7 +1548,93 @@
 </div>
 </div>
 </div>
-<div class="form-check mt-3"><input class="form-check-input" id="macro_7_consent" name="macro_7_consent" required="required" type="checkbox" value="Yes"/><label class="form-check-label" for="macro_7_consent">I have read and consent to the personal data processing terms.</label></div><div class="card card-box">
+<div class="form-check mt-3"><input class="form-check-input" id="macro_7_consent" name="macro_7_consent" required="required" type="checkbox" value="Yes"/><label class="form-check-label" for="macro_7_consent">I have read and consent to the personal data processing terms.</label></div>
+
+<!-- OFFICE USE ONLY -->
+<div class="card card-box mt-3">
+<div class="card-header">
+<p class="text-extra-small font-weight-600 mb-0">OFFICE USE ONLY</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img alt="Office Use Only" src="{% static 'core/assets/images/interview.png' %}" width="120"/></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="border rounded p-3 mb-3">
+<div class="text-extra-small font-weight-600 mb-2">PERSONAL PARTICULARS</div>
+<div class="row g-2">
+<div class="col-12"><label class="form-label mb-0">Full Name (as in Identity Card)</label><input class="form-control form-control-sm" name="office_full_name" type="text"/></div>
+<div class="col-12"><label class="form-label mb-0">Permanent Home Address</label><textarea class="form-control form-control-sm" name="office_permanent_address" rows="2"></textarea></div>
+<div class="col-12"><label class="form-label mb-0">Current Home Address</label><textarea class="form-control form-control-sm" name="office_current_address" rows="2"></textarea></div>
+<div class="col-md-4"><label class="form-label mb-0">Date of Birth</label><input class="form-control form-control-sm" name="office_dob" type="date"/></div>
+<div class="col-md-4"><label class="form-label mb-0">Age</label><input class="form-control form-control-sm" name="office_age" type="number"/></div>
+<div class="col-md-4"><label class="form-label mb-0">Sex</label><input class="form-control form-control-sm" name="office_sex" type="text"/></div>
+<div class="col-md-6"><label class="form-label mb-0">Place of Birth</label><input class="form-control form-control-sm" name="office_place_of_birth" type="text"/></div>
+<div class="col-md-6"><label class="form-label mb-0">Email</label><input class="form-control form-control-sm" name="office_email" type="email"/></div>
+<div class="col-md-4"><label class="form-label mb-0">Identity Card No.</label><input class="form-control form-control-sm" name="office_identity_card" type="text"/></div>
+<div class="col-md-4"><label class="form-label mb-0">Marital Status</label><input class="form-control form-control-sm" name="office_marital_status" type="text"/></div>
+<div class="col-md-4"><label class="form-label mb-0">Nationality</label><input class="form-control form-control-sm" name="office_nationality" type="text"/></div>
+<div class="col-md-4"><label class="form-label mb-0">House Phone No.</label><input class="form-control form-control-sm" name="office_house_phone" type="text"/></div>
+<div class="col-md-4"><label class="form-label mb-0">Office Phone No.</label><input class="form-control form-control-sm" name="office_office_phone" type="text"/></div>
+<div class="col-md-4"><label class="form-label mb-0">Handphone No.</label><input class="form-control form-control-sm" name="office_handphone" type="text"/></div>
+</div>
+</div>
+
+<div class="border rounded p-3 mb-3">
+<div class="text-extra-small font-weight-600 mb-2">FAMILY INFORMATION (PARENTS, BROTHERS, SISTERS, SPOUSE, CHILDREN)</div>
+<div class="table-responsive"><table class="table table-bordered table-sm mb-0"><thead><tr><th>Name</th><th>Relationship</th><th>Age</th><th>Occupation</th><th>Place of Work</th></tr></thead><tbody>
+<tr><td><input class="form-control form-control-sm" name="office_family_name_1" type="text"/></td><td>Father</td><td><input class="form-control form-control-sm" name="office_family_age_1" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_occupation_1" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_work_1" type="text"/></td></tr>
+<tr><td><input class="form-control form-control-sm" name="office_family_name_2" type="text"/></td><td>Mother</td><td><input class="form-control form-control-sm" name="office_family_age_2" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_occupation_2" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_work_2" type="text"/></td></tr>
+<tr><td><input class="form-control form-control-sm" name="office_family_name_3" type="text"/></td><td>Spouse</td><td><input class="form-control form-control-sm" name="office_family_age_3" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_occupation_3" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_work_3" type="text"/></td></tr>
+<tr><td><input class="form-control form-control-sm" name="office_family_name_4" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_relationship_4" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_age_4" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_occupation_4" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_work_4" type="text"/></td></tr>
+<tr><td><input class="form-control form-control-sm" name="office_family_name_5" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_relationship_5" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_age_5" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_occupation_5" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_work_5" type="text"/></td></tr>
+<tr><td><input class="form-control form-control-sm" name="office_family_name_6" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_relationship_6" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_age_6" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_occupation_6" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_work_6" type="text"/></td></tr>
+<tr><td><input class="form-control form-control-sm" name="office_family_name_7" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_relationship_7" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_age_7" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_occupation_7" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_work_7" type="text"/></td></tr>
+</tbody></table></div>
+</div>
+
+<div class="border rounded p-3 mb-3">
+<div class="text-extra-small font-weight-600 mb-2">INTERVIEW ASSESSMENT</div>
+<div class="table-responsive"><table class="table table-bordered table-sm mb-0"><thead><tr><th>Criteria</th><th>Poor</th><th>Below Average</th><th>Average</th><th>Good</th><th>Excellent</th><th>Remarks</th></tr></thead><tbody>
+<tr><td>1. General Appearance &amp; Impression</td><td class="text-center"><input type="radio" name="office_interview_1_rating" value="Poor"/></td><td class="text-center"><input type="radio" name="office_interview_1_rating" value="Below Average"/></td><td class="text-center"><input type="radio" name="office_interview_1_rating" value="Average"/></td><td class="text-center"><input type="radio" name="office_interview_1_rating" value="Good"/></td><td class="text-center"><input type="radio" name="office_interview_1_rating" value="Excellent"/></td><td><input class="form-control form-control-sm" name="office_interview_1_remarks" type="text"/></td></tr>
+<tr><td>2. Personality &amp; Attitude</td><td class="text-center"><input type="radio" name="office_interview_2_rating" value="Poor"/></td><td class="text-center"><input type="radio" name="office_interview_2_rating" value="Below Average"/></td><td class="text-center"><input type="radio" name="office_interview_2_rating" value="Average"/></td><td class="text-center"><input type="radio" name="office_interview_2_rating" value="Good"/></td><td class="text-center"><input type="radio" name="office_interview_2_rating" value="Excellent"/></td><td><input class="form-control form-control-sm" name="office_interview_2_remarks" type="text"/></td></tr>
+<tr><td>3. Language Proficiency</td><td class="text-center"><input type="radio" name="office_interview_3_rating" value="Poor"/></td><td class="text-center"><input type="radio" name="office_interview_3_rating" value="Below Average"/></td><td class="text-center"><input type="radio" name="office_interview_3_rating" value="Average"/></td><td class="text-center"><input type="radio" name="office_interview_3_rating" value="Good"/></td><td class="text-center"><input type="radio" name="office_interview_3_rating" value="Excellent"/></td><td><input class="form-control form-control-sm" name="office_interview_3_remarks" type="text"/></td></tr>
+<tr><td>4. Qualifications</td><td class="text-center"><input type="radio" name="office_interview_4_rating" value="Poor"/></td><td class="text-center"><input type="radio" name="office_interview_4_rating" value="Below Average"/></td><td class="text-center"><input type="radio" name="office_interview_4_rating" value="Average"/></td><td class="text-center"><input type="radio" name="office_interview_4_rating" value="Good"/></td><td class="text-center"><input type="radio" name="office_interview_4_rating" value="Excellent"/></td><td><input class="form-control form-control-sm" name="office_interview_4_remarks" type="text"/></td></tr>
+<tr><td>5. Working Experience</td><td class="text-center"><input type="radio" name="office_interview_5_rating" value="Poor"/></td><td class="text-center"><input type="radio" name="office_interview_5_rating" value="Below Average"/></td><td class="text-center"><input type="radio" name="office_interview_5_rating" value="Average"/></td><td class="text-center"><input type="radio" name="office_interview_5_rating" value="Good"/></td><td class="text-center"><input type="radio" name="office_interview_5_rating" value="Excellent"/></td><td><input class="form-control form-control-sm" name="office_interview_5_remarks" type="text"/></td></tr>
+<tr><td>6. Overall Assessment</td><td class="text-center"><input type="radio" name="office_interview_6_rating" value="Poor"/></td><td class="text-center"><input type="radio" name="office_interview_6_rating" value="Below Average"/></td><td class="text-center"><input type="radio" name="office_interview_6_rating" value="Average"/></td><td class="text-center"><input type="radio" name="office_interview_6_rating" value="Good"/></td><td class="text-center"><input type="radio" name="office_interview_6_rating" value="Excellent"/></td><td><input class="form-control form-control-sm" name="office_interview_6_remarks" type="text"/></td></tr>
+</tbody></table></div>
+<div class="row mt-2"><div class="col-md-6"><label class="form-label mb-0">Additional Comments</label><textarea class="form-control form-control-sm" name="office_additional_comments" rows="2"></textarea></div><div class="col-md-6"><label class="form-label mb-0">Major Shortcomings</label><textarea class="form-control form-control-sm" name="office_major_shortcomings" rows="2"></textarea></div></div>
+</div>
+
+<div class="row">
+<div class="col-lg-6">
+<div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">1ST INTERVIEW</div><div class="row g-2"><div class="col-12"><label class="form-label mb-0">Interviewed By</label><input class="form-control form-control-sm" name="office_first_interviewed_by" type="text"/></div><div class="col-12"><label class="form-label mb-0">Comments</label><textarea class="form-control form-control-sm" name="office_first_comments" rows="2"></textarea></div><div class="col-12"><div class="form-check form-check-inline"><input class="form-check-input" name="office_first_result" value="Rejected" type="radio"/><label class="form-check-label">Rejected</label></div><div class="form-check form-check-inline"><input class="form-check-input" name="office_first_result" value="KIV" type="radio"/><label class="form-check-label">K.I.V</label></div><div class="form-check form-check-inline"><input class="form-check-input" name="office_first_result" value="2nd Interview" type="radio"/><label class="form-check-label">2nd Interview</label></div><div class="form-check form-check-inline"><input class="form-check-input" name="office_first_result" value="Accepted" type="radio"/><label class="form-check-label">Accepted</label></div></div></div></div>
+</div>
+<div class="col-lg-6">
+<div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">2ND INTERVIEW</div><div class="row g-2"><div class="col-12"><label class="form-label mb-0">Interviewed By</label><input class="form-control form-control-sm" name="office_second_interviewed_by" type="text"/></div><div class="col-12"><label class="form-label mb-0">Comments</label><textarea class="form-control form-control-sm" name="office_second_comments" rows="2"></textarea></div><div class="col-12"><div class="form-check form-check-inline"><input class="form-check-input" name="office_second_result" value="Rejected" type="radio"/><label class="form-check-label">Rejected</label></div><div class="form-check form-check-inline"><input class="form-check-input" name="office_second_result" value="KIV" type="radio"/><label class="form-check-label">K.I.V</label></div><div class="form-check form-check-inline"><input class="form-check-input" name="office_second_result" value="Accepted" type="radio"/><label class="form-check-label">Accepted</label></div></div></div></div>
+</div>
+</div>
+
+<div class="border rounded p-3 mb-3">
+<div class="text-extra-small font-weight-600 mb-2">REFERENCE CHECK</div>
+<div class="row g-2"><div class="col-md-6"><label class="form-label mb-0">Spoken to By</label><input class="form-control form-control-sm" name="office_reference_spoken_to" type="text"/></div><div class="col-md-6"><label class="form-label mb-0">Company</label><input class="form-control form-control-sm" name="office_reference_company" type="text"/></div><div class="col-md-4"><label class="form-label mb-0">Relationship</label><input class="form-control form-control-sm" name="office_reference_relationship" type="text"/></div><div class="col-md-4"><label class="form-label mb-0">Date</label><input class="form-control form-control-sm" name="office_reference_date" type="date"/></div><div class="col-md-4"><label class="form-label mb-0">Verbal Police Vetting</label><select class="form-select form-select-sm" name="office_verbal_police_vetting"><option value="">Select</option><option value="Done">Done</option><option value="Not Done">Not Done</option></select></div><div class="col-12"><label class="form-label mb-0">Comments</label><textarea class="form-control form-control-sm" name="office_reference_comments" rows="2"></textarea></div><div class="col-md-6"><label class="form-label mb-0">Conducted By</label><input class="form-control form-control-sm" name="office_vetting_conducted_by" type="text"/></div><div class="col-md-6"><label class="form-label mb-0">Date</label><input class="form-control form-control-sm" name="office_vetting_date" type="date"/></div></div>
+</div>
+
+<div class="border rounded p-3 mb-3">
+<div class="text-extra-small font-weight-600 mb-2">APPOINTMENT</div>
+<div class="table-responsive"><table class="table table-bordered table-sm mb-0"><thead><tr><th>Date of Commencement</th><th>Company</th><th>Department</th><th>Designation</th><th>Grade</th><th>Basic Salary</th><th>Other Benefits / Allowance</th></tr></thead><tbody><tr>
+<td><input class="form-control form-control-sm" name="office_appointment_start_date" type="date"/></td><td><input class="form-control form-control-sm" name="office_appointment_company" type="text"/></td><td><input class="form-control form-control-sm" name="office_appointment_department" type="text"/></td><td><input class="form-control form-control-sm" name="office_appointment_designation" type="text"/></td><td><input class="form-control form-control-sm" name="office_appointment_grade" type="text"/></td><td><input class="form-control form-control-sm" name="office_appointment_salary" type="text"/></td><td><input class="form-control form-control-sm" name="office_appointment_benefits" type="text"/></td>
+</tr></tbody></table></div>
+<div class="row mt-2"><div class="col-md-6"><label class="form-label mb-0">Approved By</label><input class="form-control form-control-sm" name="office_approved_by" type="text"/></div><div class="col-md-6"><label class="form-label mb-0">Affirmed By</label><input class="form-control form-control-sm" name="office_affirmed_by" type="text"/></div></div>
+<div class="row mt-2"><div class="col-md-6"><label class="form-label mb-0">HOC / HOD / CEO / COO</label><input class="form-control form-control-sm" name="office_executive_approval" type="text"/></div><div class="col-md-6"><label class="form-label mb-0">Human Capital Department</label><input class="form-control form-control-sm" name="office_human_capital" type="text"/></div></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="card card-box">
 <div class="card-body">
 <div class="row">
 <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
@@ -1698,6 +1784,64 @@
 (function () {
   const node = document.getElementById("saved-application-data");
 
+  function setupRepeatGroups() {
+    const buttons = Array.from(document.querySelectorAll('button')).filter(function (button) {
+      return button.textContent.trim() === 'Add More';
+    });
+    const state = {};
+    buttons.forEach(function (button, index) {
+      const source = button.parentElement ? button.parentElement.previousElementSibling : null;
+      const key = 'repeat' + index;
+      state[key] = 0;
+      if (!source) return;
+      function addRow(number) {
+        const clone = source.cloneNode(true);
+        const fields = Array.from(clone.querySelectorAll('input,select,textarea'));
+        fields.forEach(function (el, fieldIndex) {
+          const original = el.name || ('field' + fieldIndex);
+          el.name = key + '_row' + number + '_' + original;
+          el.id = el.name;
+          if (el.type === 'checkbox' || el.type === 'radio') el.checked = false;
+          else if (el.type !== 'file') el.value = '';
+        });
+        button.parentElement.before(clone);
+      }
+      state[key] = 0;
+      button.addEventListener('click', function () {
+        if (state[key] >= 20) return;
+        state[key] += 1;
+        addRow(state[key]);
+      });
+      button._macroRepeatAddRow = addRow;
+      button._macroRepeatKey = key;
+    });
+    return state;
+  }
+
+  function restoreRepeatRows(pane, data) {
+    const allButtons = Array.from(document.querySelectorAll('button')).filter(function (button) {
+      return button.textContent.trim() === 'Add More';
+    });
+    const buttons = allButtons.filter(function (button) {
+      return pane.contains(button);
+    });
+    const counts = {};
+    Object.keys(data || {}).forEach(function (name) {
+      const match = String(name).match(/^repeat(\d+)_row(\d+)_/);
+      if (match) counts['repeat' + match[1]] = Math.max(counts['repeat' + match[1]] || 0, Number(match[2]));
+    });
+    buttons.forEach(function (button) {
+      const index = allButtons.indexOf(button);
+      const key = 'repeat' + index;
+      const count = Math.min(counts[key] || 0, 20);
+      if (button._macroRepeatAddRow) {
+        for (let row = 1; row <= count; row++) button._macroRepeatAddRow(row);
+      }
+    });
+  }
+
+  const repeatState = setupRepeatGroups();
+
   function restoreInPane(pane, data) {
     Object.keys(data || {}).forEach(function (name) {
       pane.querySelectorAll('[name="' + CSS.escape(name) + '"]').forEach(function (field) {
@@ -1736,7 +1880,10 @@
         const paneId = sectionMap[section];
         if (!paneId || !saved[section] || typeof saved[section] !== "object") return;
         const pane = document.getElementById(paneId);
-        if (pane) restoreInPane(pane, saved[section]);
+        if (pane) {
+          restoreRepeatRows(pane, saved[section]);
+          restoreInPane(pane, saved[section]);
+        }
       });
 
       // Backward compatibility for data saved by the older duplicate field names.

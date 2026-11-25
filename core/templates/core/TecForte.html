@@ -89,6 +89,10 @@
 .tecforte-upload-item:last-child { margin-bottom: 0; }
 .tecforte-upload-item input[type="file"] { flex: 1; min-width: 0; }
 .tecforte-office-use .form-label { font-weight: 500; }
+
+/* Section icons copied from the TecForte application details layout. */
+#tecforteApplicationForm .card-header img { display:block; }
+#tecforteApplicationForm .tecforte-office-use .card-header { display:block !important; }
 </style></head>
 <body>{% if messages %}<div class="position-fixed top-0 end-0 p-3" style="z-index:9999">{% for message in messages %}<div class="alert alert-info shadow-sm">{{ message }}</div>{% endfor %}</div>{% endif %}
 <div class="wrapper">
@@ -201,7 +205,7 @@
                                 </div><div class="card-body">
                                     <p class="mb-1"> </p><p class="mb-1"></p>
                                 </div></div><div class="card card-box mb-4">
-                                    <div class="card-header">
+                                    <div class="card-header d-flex align-items-center gap-3"><img src="{% static 'core/assets/images/writing.png' %}" alt="Employment application" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex:0 0 54px;">
                                         <p class="text-extra-small font-weight-500 mb-0">Employment Application Form</p>
                                     </div><div class="card-body">
                                         <p class="text-extra-small text-muted"> </p><div class="row"><div class="col-md-6 col-lg-6 mb-3">
@@ -215,7 +219,7 @@
                                             </div><div class="col-md-6 col-lg-6 mb-3">
                                                 <label class="form-label mb-1">Third Party Agency Name</label>
                                                 <input class="form-control" name="third_party_agency_name" placeholder="Third Party Agency Name" type="text"/></div><div class="col-md-6 col-lg-6 mb-3"><label class="form-label mb-1">Others – Please Specify</label>
-                                                    <input class="form-control" name="others_please_specify" placeholder="Others – Please Specify" type="text"/></div></div></div></div><div class="card card-box mb-4"><div class="card-header">
+                                                    <input class="form-control" name="others_please_specify" placeholder="Others – Please Specify" type="text"/></div></div></div></div><div class="card card-box mb-4"><div class="card-header d-flex align-items-center gap-3"><img src="{% static 'core/assets/images/personal-details.png' %}" alt="Personal information" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex:0 0 54px;">
                                                         <p class="text-extra-small font-weight-500 mb-0">A. Personal Information</p></div><div class="card-body"><div class="row"><div class="col-md-6 col-lg-6 mb-3"><label class="form-label mb-1">Full Name</label>
                                                             <input class="form-control" name="full_name" placeholder="Full Name" type="text"/></div><div class="col-md-6 col-lg-6 mb-3"><label class="form-label mb-1">Birthdate</label><input class="form-control" name="birthdate" placeholder="Birthdate" type="date"/>
                                                             </div>
@@ -249,7 +253,7 @@
                                                                         </div><div class="col-md-6 col-lg-6 mb-3"><label class="form-label mb-1">Income Tax No.</label>
                                                                             <input class="form-control" name="income_tax_no" placeholder="Income Tax No." type="text"/>
                                                                         </div></div></div></div><div class="card card-box mb-4">
-                                                                            <div class="card-header">
+                                                                            <div class="card-header d-flex align-items-center gap-3"><img src="{% static 'core/assets/images/contact-information.png' %}" alt="Contact information" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex:0 0 54px;">
                                                                                 <p class="text-extra-small font-weight-500 mb-0">B. Contact Information</p>
                                                                             </div><div class="card-body"><div class="row"><div class="col-12 mb-3">
                                                                                 <label class="form-label mb-1">Address</label>
@@ -268,7 +272,7 @@
                                                                             <div class="col-md-6 col-lg-6 mb-3">
                                                                                 <label class="form-label mb-1">E-Mail</label>
                                                                                 <input class="form-control" name="e_mail" placeholder="E-Mail" type="email"/>
-                                                                            </div></div></div></div><div class="card card-box mb-4"><div class="card-header">
+                                                                            </div></div></div></div><div class="card card-box mb-4"><div class="card-header d-flex align-items-center gap-3"><img src="{% static 'core/assets/images/address.png' %}" alt="Permanent address" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex:0 0 54px;">
                                                                                 <p class="text-extra-small font-weight-500 mb-0">C. Permanent Address</p>
                                                                             </div><div class="card-body">
                                                                                 <div class="row">
@@ -293,7 +297,7 @@
                                                                                                 </div>
                                                                                             </div>
                                                                                         </div>
-                                                                                        <div class="card-header"><p class="text-extra-small font-weight-500 mb-0">Upload CV, Academic Certificates and Testimonials</p></div>
+                                                                                        <div class="card-header d-flex align-items-center gap-3"><img src="{% static 'core/assets/images/document-submission.png' %}" alt="Documents submission" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex:0 0 54px;"><p class="text-extra-small font-weight-500 mb-0">Upload CV, Academic Certificates and Testimonials</p></div>
 <div class="card-body"><div class="row">
  <div class="col-12 mb-3"><label class="form-label mb-1">Upload CV / Resume (Image)</label><input class="form-control" id="tecforte_cv" name="tecforte_cv" type="file" accept="image/*"/><small class="text-muted" id="tecforte_cv_name">Upload CV image (JPG, JPEG or PNG).</small></div>
  <div class="col-12 mb-3"><label class="form-label mb-1">Upload Academic Certificates</label><div class="tecforte-upload-group" id="tecforte_certificates_uploads"><div class="tecforte-upload-item"><input class="form-control" type="file" name="tecforte_academic_certificates" accept="image/*" aria-label="Academic certificate image"/></div></div><div class="text-end"><button class="btn btn-sm btn-outline-dark" type="button" data-add-upload="tecforte_certificates_uploads" data-field-name="tecforte_academic_certificates" data-label="Academic certificate">Add More</button></div></div>
@@ -305,7 +309,7 @@
                                                                                 </div>
                                                                                 <div aria-labelledby="job-tab-2" class="tab-pane fade" id="home-tab-2" role="tabpanel" tabindex="0">
                                                                                     <div class="card card-box mb-4">
-                                                                                        <div class="card-header">
+                                                                                        <div class="card-header d-flex align-items-center gap-3"><img src="{% static 'core/assets/images/college.png' %}" alt="Academic qualifications" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex:0 0 54px;">
                                                                                             <p class="text-extra-small font-weight-500 mb-0">D. Academic Qualifications – Secondary / Vocational / Polytechnic</p></div><div class="card-body"><p class="text-extra-small text-muted">Please provide details in chronological order.</p>
                                                                                                 <div class="table-responsive"><table class="table table-bordered align-middle">
                                                                                                     <thead>
@@ -441,7 +445,7 @@
                                                                                     </div>
                                                                                     <div aria-labelledby="job-tab-3" class="tab-pane fade" id="home-tab-3" role="tabpanel" tabindex="0">
                                                                                         <div class="card card-box mb-4">
-                                                                                            <div class="card-header">
+                                                                                            <div class="card-header d-flex align-items-center gap-3"><img src="{% static 'core/assets/images/language.png' %}" alt="Skills and language" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex:0 0 54px;">
                                                                                                 <p class="text-extra-small font-weight-500 mb-0">E. Skills / Language</p>
                                                                                             </div>
                                                                                             <div class="card-body">
@@ -584,7 +588,7 @@
                                                                                                         </div>
                                                                                                     </div>
                                                                                                     <div class="card card-box mb-4">
-                                                                                                        <div class="card-header">
+                                                                                                        <div class="card-header d-flex align-items-center gap-3"><img src="{% static 'core/assets/images/hobbies.png' %}" alt="Activities" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex:0 0 54px;">
                                                                                                             <p class="text-extra-small font-weight-500 mb-0">F. Extra Curricular Activities in College / University</p>
                                                                                                         </div>
                                                                                                         <div class="card-body">
@@ -637,7 +641,7 @@
                                                                                                                     </div>
                                                                                                                 </div>
                                                                                                                 <div class="card card-box mb-4">
-                                                                                                                    <div class="card-header">
+                                                                                                                    <div class="card-header d-flex align-items-center gap-3"><img src="{% static 'core/assets/images/certificate.png' %}" alt="Technical skills" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex:0 0 54px;">
                                                                                                                         <p class="text-extra-small font-weight-500 mb-0">G. Skills – Database</p>
                                                                                                                     </div>
                                                                                                                     <div class="card-body">
@@ -722,7 +726,7 @@
                                                                                                                                                                                                                     <label class="form-label mb-1">Other Hardware 3</label>
                                                                                                                                                                                                                     <input class="form-control" name="other_hardware_3" placeholder="Other Hardware 3" type="text"/></div></div></div></div></div>
                                                                                                                                                                                                                     <div aria-labelledby="job-tab-4" class="tab-pane fade" id="home-tab-4" role="tabpanel" tabindex="0">
-                                                                                                                                                                                                                        <div class="card card-box mb-4"><div class="card-header">
+                                                                                                                                                                                                                        <div class="card card-box mb-4"><div class="card-header d-flex align-items-center gap-3"><img src="{% static 'core/assets/images/experience.png' %}" alt="Employment experience" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex:0 0 54px;">
                                                                                                                                                                                                                             <p class="text-extra-small font-weight-500 mb-0">H. Employment Experience – Present Employment</p></div>
                                                                                                                                                                                                                             <div class="card-body"><div class="row"><div class="col-md-6 col-lg-6 mb-3">
                                                                                                                                                                                                                                 <label class="form-label mb-1">Position</label>
@@ -760,7 +764,7 @@
                                                                                                                                                                                                                                                                                 <label class="form-label mb-1">Brief Description of Duties and Responsibilities</label>
                                                                                                                                                                                                                                                                                 <textarea class="form-control" name="previous_duties" placeholder="Brief Description of Duties and Responsibilities" rows="4"></textarea></div></div></div></div></div><div aria-labelledby="job-tab-5" class="tab-pane fade" id="home-tab-5" role="tabpanel" tabindex="0">
                                                                                                                                                                                                                                                                                     <div class="card card-box mb-4">
-                                                                                                                                                                                                                                                                                        <div class="card-header">
+                                                                                                                                                                                                                                                                                        <div class="card-header d-flex align-items-center gap-3"><img src="{% static 'core/assets/images/reference-details.png' %}" alt="References" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex:0 0 54px;">
                                                                                                                                                                                                                                                                                             <p class="text-extra-small font-weight-500 mb-0">I. References</p>
                                                                                                                                                                                                                                                                                         </div>
                                                                                                                                                                                                                                                                                         <div class="card-body">
@@ -786,7 +790,7 @@
                                                                                                                                                                                                                                                                                                 <div class="text-end">
                                                                                                                                                                                                                                                                                                     <button class="btn btn-sm btn-outline-dark" type="button">Add More</button>
                                                                                                                                                                                                                                                                                                 </div></div></div></div>
-                                                                                                                                                                                                                                                                                                <div aria-labelledby="job-tab-6" class="tab-pane fade" id="home-tab-6" role="tabpanel" tabindex="0"><div class="card card-box mb-4"><div class="card-header"><p class="text-extra-small font-weight-500 mb-0">J. Employment Particulars</p></div>
+                                                                                                                                                                                                                                                                                                <div aria-labelledby="job-tab-6" class="tab-pane fade" id="home-tab-6" role="tabpanel" tabindex="0"><div class="card card-box mb-4"><div class="card-header d-flex align-items-center gap-3"><img src="{% static 'core/assets/images/contract.png' %}" alt="Employment particulars" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex:0 0 54px;"><p class="text-extra-small font-weight-500 mb-0">J. Employment Particulars</p></div>
                                                                                                                                                                                                                                                                                                 <div class="card-body"><div class="row"><div class="col-md-6 col-lg-6 mb-3">
                                                                                                                                                                                                                                                                                                     <label class="form-label mb-1">Expected Salary</label>
                                                                                                                                                                                                                                                                                                     <input class="form-control" name="expected_salary" placeholder="Expected Salary" type="text"/>
@@ -831,7 +835,7 @@
 
 <div aria-labelledby="job-tab-7" class="tab-pane fade" id="home-tab-7" role="tabpanel" tabindex="0">
     <div class="card card-box mb-4">
-        <div class="card-header">
+        <div class="card-header d-flex align-items-center gap-3"><img src="{% static 'core/assets/images/personal-health-metrics.png' %}" alt="Pre-employment health checkup" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex:0 0 54px;">
             <p class="text-extra-small font-weight-500 mb-0">Pre-Employment Health Declaration Form</p>
         </div>
         <div class="card-body">
@@ -874,7 +878,12 @@
 </div>
 
 <div class="text-end mt-3 mb-4">
-    <button class="btn btn-primary tecforte-submit-btn" type="submit" name="final_submit" value="true">
+    <button
+        class="btn btn-primary tecforte-submit-btn"
+        type="submit"
+        name="final_submit"
+        value="true"
+        formnovalidate>
         Submit Application
     </button>
 </div>
