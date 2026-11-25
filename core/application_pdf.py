@@ -945,38 +945,120 @@ def _build_tecforte(styles, app, ctx):
         "tel_home", "fax_number",
     ]), columns=3, width=CONTENT_COL), logo="personal-details.png"))
 
-    academic_keys = matching((
-        "tec_name_of_school_", "tec_period_", "tec_certificates_obtained_",
+    # TecForte PDF tables: follow the application's tabular layout instead of
+    # flattening repeated rows into generic field cards.  This is TecForte-only.
+    def _cell(value, style="value"):
+        return Paragraph(_escape(value), styles[style])
+
+    tec_table_head_style = ParagraphStyle(
+        "TecForteTableHeadDark", parent=styles["table_head"],
+        textColor=INK, fontName="Helvetica-Bold", fontSize=8, leading=11,
+    )
+
+    def _tec_table(headers, rows, widths=None):
+        data = [[_cell(h, "value") for h in headers]]
+        data[0] = [Paragraph(_escape(h), tec_table_head_style) for h in headers]
+        for row in rows:
+            data.append([_cell(v) for v in row])
+        if len(data) == 1:
+            data.append([_cell("—") for _ in headers])
+        if widths is None:
+            widths = [CONTENT_COL / len(headers)] * len(headers)
+        table = Table(data, colWidths=widths, repeatRows=1, hAlign="LEFT")
+        table.setStyle(TableStyle([
+            ("GRID", (0, 0), (-1, -1), 0.45, LINE),
+            ("BACKGROUND", (0, 0), (-1, 0), HEADER_BG),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 5),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ]))
+        return table
+
+    def _indexed_rows(prefixes, columns):
+        # Build repeated-row records by suffix index, preserving blank cells.
+        keys = list(fields.keys())
+        indices = set()
+        for prefix in prefixes:
+            for key in keys:
+                if key.startswith(prefix):
+                    match = re.search(r"_(\d+)$", key)
+                    if match:
+                        indices.add(int(match.group(1)))
+        rows = []
+        for idx in sorted(indices):
+            row = []
+            for prefix in prefixes:
+                key = f"{prefix}{idx}"
+                val = value_for(key)
+                row.append(_text(val, "") if val is not None else "")
+            if any(cell.strip() for cell in row):
+                rows.append(row)
+        return rows
+
+    academic_school_rows = _indexed_rows([
+        "tec_name_of_school_", "tec_period_", "tec_certificates_obtained_"
+    ], 3)
+    academic_uni_rows = _indexed_rows([
         "tec_name_of_institute___computer___software_",
+        "tec_period_of_institute___computer___software_",
         "tec_degree___diploma___certificate_",
-    ))
-    story.extend(_section(styles, "Academic Qualifications", _field_grid(
-        styles, group_items(academic_keys), columns=2, width=CONTENT_COL
-    ), logo="education.png"))
+    ], 3)
+    academic_content = [
+        _banner(styles, "SECONDARY / VOCATIONAL / POLYTECHNIC"),
+        _tec_table(["Name of School", "Period", "Certificates Obtained"], academic_school_rows,
+                  [CONTENT_COL * .46, CONTENT_COL * .22, CONTENT_COL * .32]),
+        Spacer(1, 5),
+        _banner(styles, "UNIVERSITY / PROFESSIONAL / TECHNICAL QUALIFICATIONS"),
+        _tec_table(["Name of Institute / Computer / Software", "Period", "Degree / Diploma / Certificate"], academic_uni_rows,
+                  [CONTENT_COL * .46, CONTENT_COL * .22, CONTENT_COL * .32]),
+    ]
+    story.extend(_section(styles, "Academic Qualifications", *academic_content, logo="education.png"))
 
-    language_keys = matching((
-        "tec_language___computer___software_", "tec_good_", "tec_fair_", "tec_medium_",
-        "driving_licence_classes_",
-    ))
-    story.extend(_section(styles, "Language Proficiency and Driving Licence", _field_grid(
-        styles, group_items(language_keys), columns=3, width=CONTENT_COL
-    ), logo="language.png"))
+    language_rows = _indexed_rows([
+        "tec_language___computer___software_", "tec_good_", "tec_fair_", "tec_medium_"
+    ], 4)
+    story.extend(_section(styles, "Skills / Language", 
+        Paragraph("Includes Bahasa Malaysia, English and other languages / software.", styles["meta"]),
+        _tec_table(["Language / Computer / Software", "Good", "Fair", "Medium"], language_rows,
+                  [CONTENT_COL * .31, CONTENT_COL * .23, CONTENT_COL * .23, CONTENT_COL * .23]),
+        logo="language.png"))
 
-    test_activity_keys = matching((
-        "tec_year_", "tec_exam_", "tec_course_title_", "tec_grade_received_",
-        "tec_activities_", "tec_rank___position_",
-    ))
-    story.extend(_section(styles, "English Tests and Extra-Curricular Activities", _field_grid(
-        styles, group_items(test_activity_keys), columns=3, width=CONTENT_COL
-    ), logo="hobbies.png"))
+    driving_items = group_items(matching(("driving_licence_classes_",)))
+    if driving_items:
+        story.extend(_section(styles, "Driving Licence", _field_grid(styles, driving_items, columns=1, width=CONTENT_COL), logo="driving-license.png"))
 
-    technical_keys = matching((
-        "database_", "programming_", "operating_systems_", "security_tools_",
-        "network_components_", "server_brands_", "other_hardware_",
-    ))
-    story.extend(_section(styles, "Technical Skills", _field_grid(
-        styles, group_items(technical_keys), columns=3, width=CONTENT_COL
-    ), logo="computer.png"))
+    english_rows = _indexed_rows(["tec_year_", "tec_exam_", "tec_course_title_", "tec_grade_received_"], 4)
+    story.extend(_section(styles, "Highest Level English Language Test",
+        _tec_table(["Year", "Exam", "Course Title", "Grade Received"], english_rows,
+                  [CONTENT_COL * .20, CONTENT_COL * .23, CONTENT_COL * .34, CONTENT_COL * .23]),
+        logo="language.png"))
+
+    activity_rows = _indexed_rows(["tec_activities_", "tec_rank___position_", "tec_year_activities_"], 3)
+    # If activity years are stored in the shared tec_year_ fields, use those
+    # only when there are no dedicated activity-year keys.
+    if not any(row[0] for row in activity_rows):
+        activity_rows = _indexed_rows(["tec_year_", "tec_activities_", "tec_rank___position_"], 3)
+    story.extend(_section(styles, "Extra Curricular Activities in College / University",
+        _tec_table(["Year", "Activities", "Rank / Position"], activity_rows,
+                  [CONTENT_COL * .24, CONTENT_COL * .46, CONTENT_COL * .30]),
+        logo="hobbies.png"))
+
+    technical_groups = [
+        ("Skills – Database", "database_", "driving-license.png"),
+        ("Skills – Programming", "programming_", "computer.png"),
+        ("Skills – Operating Systems", "operating_systems_", "computer.png"),
+        ("Skills – Security Tools", "security_tools_", "security.png"),
+        ("Skills – Network Components", "network_components_", "network.png"),
+        ("Skills – Server Brands", "server_brands_", "server.png"),
+        ("Skills – Other Hardware", "other_hardware_", "computer.png"),
+    ]
+    for section_title, prefix, section_icon in technical_groups:
+        keys = matching((prefix,))
+        values = group_items(keys)
+        if values:
+            story.extend(_section(styles, section_title, _field_grid(styles, values, columns=2, width=CONTENT_COL), logo=section_icon))
 
     employment_keys = [
         "present_position", "present_since", "present_to", "present_organisation",
@@ -987,40 +1069,117 @@ def _build_tecforte(styles, app, ctx):
         styles, group_items(employment_keys), columns=2, width=CONTENT_COL
     ), logo="experience.png"))
 
-    reference_keys = [
-        key for key in ("tec_name_1", "tec_address_1", "tec_tel_no_1",
-                        "tec_name_2", "tec_address_2", "tec_tel_no_2")
-        if key in fields
-    ]
-    story.extend(_section(styles, "References", _field_grid(
-        styles, group_items(reference_keys), columns=3, width=CONTENT_COL
-    ), logo="reference-details.png"))
+    reference_rows = []
+    for ref_no in (1, 2):
+        row = [value_for(f"tec_name_{ref_no}"), value_for(f"tec_address_{ref_no}"), value_for(f"tec_tel_no_{ref_no}")]
+        if any(v is not None and str(v).strip() for v in row):
+            reference_rows.append([_text(v, "") for v in row])
+    story.extend(_section(styles, "References", 
+        Paragraph("At least two persons not related to you.", styles["meta"]),
+        _tec_table(["Name", "Address", "Tel No."], reference_rows,
+                  [CONTENT_COL * .36, CONTENT_COL * .40, CONTENT_COL * .24]),
+        logo="reference-details.png"))
 
-    story.extend(_section(styles, "Employment Particulars and Declaration", _field_grid(
-        styles, group_items([
-            "expected_salary", "date_of_commencement", "notice_of_termination",
-            "signature_of_applicant", "declaration_date",
-        ]), columns=2, width=CONTENT_COL
-    ), logo="declaration.png"))
+    story.extend(_section(styles, "Employment Particulars and Declaration", _field_grid(styles, group_items([
+        "expected_salary", "date_of_commencement", "notice_of_termination",
+        "signature_of_applicant", "declaration_date",
+    ]), columns=2, width=CONTENT_COL), logo="declaration.png"))
 
-    health_keys = [
-        "health_job_denied", "health_job_denied_details", "health_heart", "health_heart_details",
-        "health_migraine", "health_migraine_details", "health_eye", "health_eye_details",
-        "health_ear", "health_ear_details", "health_alcohol_drug", "health_alcohol_drug_details",
-        "health_mental_stress", "health_mental_stress_details", "health_specialist_operation", "health_specialist_operation_details",
-        "health_hospital", "health_hospital_details", "health_treatment", "health_treatment_details",
-        "health_medication", "health_medication_details", "health_covid_vaccine", "health_covid_vaccine_date",
-        "health_other_issues", "health_other_issues_details", "health_pregnant", "health_pregnant_months",
-        "health_medical_leave_last_year", "health_medical_leave_year_before",
-        "health_declaration_full_name", "health_declaration_signature", "health_declaration_date",
+    # HR-only TecForte office-use fields are stored alongside the applicant's
+    # TecForte application JSON and are included in the PDF for office review.
+    office_use_fields = data.get("tecforte_application")
+    if not isinstance(office_use_fields, dict):
+        office_use_fields = data
+    office_use_labels = [
+        ("Interviewed By", "office_use_interviewed_by"),
+        ("Probationary Period", "office_use_probationary_period"),
+        ("Interview Date", "office_use_interview_date"),
+        ("Salary Awarded (RM)", "office_use_salary_awarded"),
+        ("Job Grade", "office_use_job_grade"),
+        ("Allowance (RM)", "office_use_allowance"),
+        ("Job Title", "office_use_job_title"),
+        ("Department / Section", "office_use_department_section"),
+        ("Date of Employment Commences", "office_use_employment_commencement_date"),
+        ("Approved by Head of Department", "office_use_approved_by_head_of_department"),
+        ("Remarks", "office_use_remarks"),
+        ("Approved By", "office_use_approved_by"),
+        ("Verified By", "office_use_verified_by"),
+        ("Assessed By", "office_use_assessed_by"),
     ]
-    health_items = group_items(health_keys)
-    if health_items:
-        story.extend(_section(
-            styles, "Pre-Employment Health Checkup",
-            _field_grid(styles, health_items, columns=2, width=CONTENT_COL),
-            logo="personal-health-metrics.png",
-        ))
+    office_use_items = []
+    for office_label, office_key in office_use_labels:
+        office_value = office_use_fields.get(office_key)
+        if isinstance(office_value, (list, tuple)):
+            office_value = ", ".join(str(item) for item in office_value if str(item).strip())
+        office_use_items.append((office_label, office_value if office_value is not None and str(office_value).strip() else "—"))
+    # Compact, clean Office Use layout: 3 columns for the short fields,
+    # with Remarks given a full-width row to avoid wasted white space.
+    office_compact_items = [(label, value) for label, value in office_use_items if label != "Remarks"]
+    office_remarks = next((value for label, value in office_use_items if label == "Remarks"), "—")
+    office_cells = [_field(styles, label, value) for label, value in office_compact_items]
+    office_col_width = CONTENT_COL / 3
+    while len(office_cells) % 3:
+        office_cells.append(_empty())
+    office_rows = [office_cells[i:i + 3] for i in range(0, len(office_cells), 3)]
+    office_grid = Table(office_rows, colWidths=[office_col_width] * 3, splitByRow=1)
+    office_grid.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 3),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+        ("TOPPADDING", (0, 0), (-1, -1), 2),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    office_remarks_block = Table([[ _field(styles, "Remarks", office_remarks) ]], colWidths=[CONTENT_COL])
+    office_remarks_block.setStyle(TableStyle([
+        ("LEFTPADDING", (0, 0), (-1, -1), 3),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 3),
+        ("TOPPADDING", (0, 0), (-1, -1), 1),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+    story.extend(_section(
+        styles, "FOR OFFICE USE ONLY",
+        office_grid, office_remarks_block,
+        logo="interview.png",
+        logo_width=20 * mm, logo_height=20 * mm,
+    ))
+
+    health_questions = [
+        ("health_job_denied", "health_job_denied_details", "Have you ever left, or been denied a job on health grounds?"),
+        ("health_heart", "health_heart_details", "Conditions of the heart? High blood pressure? Heart attacks? Angina?"),
+        ("health_migraine", "health_migraine_details", "Migraine or persistent headaches?"),
+        ("health_eye", "health_eye_details", "Eye conditions? Restricted vision? Glaucoma? Iritis? Others?"),
+        ("health_ear", "health_ear_details", "Ear conditions? Restricted hearing? Tinnitus? Ear infections?"),
+        ("health_alcohol_drug", "health_alcohol_drug_details", "Alcohol or drug problems?"),
+        ("health_mental_stress", "health_mental_stress_details", "Mental illness and/or stress-related problems?"),
+        ("health_specialist_operation", "health_specialist_operation_details", "Consulted a specialist or needed operations?"),
+        ("health_hospital", "health_hospital_details", "Spent time in hospital?"),
+        ("health_treatment", "health_treatment_details", "Receiving medical treatment at present?"),
+        ("health_medication", "health_medication_details", "Do you take regular medication?"),
+        (("health_covid_vaccine", "health_covid_vaccine_date"), "", "Have you taken 2 dosages of Covid-19 vaccine?"),
+        ("health_other_issues", "health_other_issues_details", "Any other health issues not mentioned above?"),
+        ("health_pregnant", "health_pregnant_months", "Are you pregnant? If yes, how many months?"),
+    ]
+    health_rows = []
+    for answer_key, detail_key, question in health_questions:
+        if isinstance(answer_key, tuple):
+            answer_val = value_for(answer_key[0])
+            detail_val = value_for(answer_key[1])
+        else:
+            answer_val = value_for(answer_key)
+            detail_val = value_for(detail_key) if detail_key else None
+        if (answer_val is not None and str(answer_val).strip()) or (detail_val is not None and str(detail_val).strip()):
+            health_rows.append([question, _text(answer_val, "—"), _text(detail_val, "")])
+    leave_values = [value_for("health_medical_leave_last_year"), value_for("health_medical_leave_year_before")]
+    if any(v is not None and str(v).strip() for v in leave_values):
+        health_rows.append(["Medical leave days (last year / year before)", _text(leave_values[0], "—"), _text(leave_values[1], "")])
+    story.extend(_section(styles, "Pre-Employment Health Checkup",
+        Paragraph("Please circle/select your answers. If you answer Yes, provide details and date where requested.", styles["meta"]),
+        _tec_table(["Health History", "Answer", "Details & Date"], health_rows,
+                  [CONTENT_COL * .52, CONTENT_COL * .18, CONTENT_COL * .30]),
+        _banner(styles, "Declaration - To be completed by applicant"),
+        _field_grid(styles, group_items(["health_declaration_full_name", "health_declaration_signature", "health_declaration_date"]), columns=3, width=CONTENT_COL),
+        logo="personal-health-metrics.png"))
 
     uploaded_items = []
     for uploaded in app.files.all().order_by("uploaded_at", "id"):

@@ -4256,13 +4256,15 @@ def _application_display_context(app):
     section3 = _section_values(data, "macro_section_3")
     fields["lang_other"] = (
         section3.get("lang_other")
-        or _last_nonempty_part(section3.get("others"))
+        or section3.get("others")
         or fields.get("lang_other")
+        or fields.get("others")
     )
     fields["lang_other_2"] = (
         section3.get("lang_other_2")
-        or _last_nonempty_part(section3.get("others_2"))
+        or section3.get("others_2")
         or fields.get("lang_other_2")
+        or fields.get("others_2")
     )
     personal = _section_values(data, "personal_information")
     personal["medical_display"] = _yes_no_details(
@@ -4508,7 +4510,56 @@ def application_detail(request, pk):
     if request.GET.get("download", "").lower() == "pdf":
         return _application_pdf_response(app)
 
+    if is_macro_kiosk_application(app) and request.method == "POST" and request.POST.get("save_macro_kiosk_office_use") == "1":
+        if role != "hr" or not is_macro_kiosk_application(app):
+            raise Http404
+        macro_office_keys = ('office_additional_comments', 'office_affirmed_by', 'office_age', 'office_appointment_benefits', 'office_appointment_company', 'office_appointment_department', 'office_appointment_designation', 'office_appointment_grade', 'office_appointment_salary', 'office_appointment_start_date', 'office_approved_by', 'office_current_address', 'office_dob', 'office_email', 'office_executive_approval', 'office_family_age_1', 'office_family_age_2', 'office_family_age_3', 'office_family_age_4', 'office_family_age_5', 'office_family_age_6', 'office_family_age_7', 'office_family_name_1', 'office_family_name_2', 'office_family_name_3', 'office_family_name_4', 'office_family_name_5', 'office_family_name_6', 'office_family_name_7', 'office_family_occupation_1', 'office_family_occupation_2', 'office_family_occupation_3', 'office_family_occupation_4', 'office_family_occupation_5', 'office_family_occupation_6', 'office_family_occupation_7', 'office_family_relationship_4', 'office_family_relationship_5', 'office_family_relationship_6', 'office_family_relationship_7', 'office_family_work_1', 'office_family_work_2', 'office_family_work_3', 'office_family_work_4', 'office_family_work_5', 'office_family_work_6', 'office_family_work_7', 'office_first_comments', 'office_first_interviewed_by', 'office_first_result', 'office_full_name', 'office_handphone', 'office_house_phone', 'office_human_capital', 'office_identity_card', 'office_interview_1_rating', 'office_interview_1_remarks', 'office_interview_2_rating', 'office_interview_2_remarks', 'office_interview_3_rating', 'office_interview_3_remarks', 'office_interview_4_rating', 'office_interview_4_remarks', 'office_interview_5_rating', 'office_interview_5_remarks', 'office_interview_6_rating', 'office_interview_6_remarks', 'office_major_shortcomings', 'office_marital_status', 'office_nationality', 'office_office_phone', 'office_permanent_address', 'office_place_of_birth', 'office_reference_comments', 'office_reference_company', 'office_reference_date', 'office_reference_relationship', 'office_reference_spoken_to', 'office_second_comments', 'office_second_interviewed_by', 'office_second_result', 'office_sex', 'office_verbal_police_vetting', 'office_vetting_conducted_by', 'office_vetting_date')
+        data = app.data if isinstance(app.data, dict) else {}
+        updated = dict(data)
+        for office_key in macro_office_keys:
+            updated[office_key] = request.POST.get(office_key, "").strip()
+        app.data = updated
+        app.save(update_fields=["data"])
+        messages.success(request, "MacroKiosk Office Use Only details saved.")
+        return redirect("application_detail", pk=app.pk)
+
     if application_form_slug(app) == "tecforte":
+        # HR/admin can update the TecForte "For Office Use Only" fields on
+        # the received application. Candidate-submitted form data is preserved.
+        office_use_fields = (
+            "office_use_interviewed_by",
+            "office_use_probationary_period",
+            "office_use_interview_date",
+            "office_use_salary_awarded",
+            "office_use_job_grade",
+            "office_use_allowance",
+            "office_use_job_title",
+            "office_use_department_section",
+            "office_use_employment_commencement_date",
+            "office_use_approved_by_head_of_department",
+            "office_use_remarks",
+            "office_use_approved_by",
+            "office_use_verified_by",
+            "office_use_assessed_by",
+        )
+        if request.method == "POST" and request.POST.get("save_tecforte_office_use") == "1":
+            if role not in {"hr", "administration"}:
+                raise Http404
+            raw_existing = app.data if isinstance(app.data, dict) else {}
+            stored_section = raw_existing.get("tecforte_application")
+            if not isinstance(stored_section, dict):
+                stored_section = dict(raw_existing)
+            else:
+                stored_section = dict(stored_section)
+            for office_key in office_use_fields:
+                stored_section[office_key] = request.POST.get(office_key, "").strip()
+            updated_data = dict(raw_existing)
+            updated_data["tecforte_application"] = stored_section
+            app.data = updated_data
+            app.save(update_fields=["data"])
+            messages.success(request, "TecForte Office Use Only details saved.")
+            return redirect("application_detail", pk=app.pk)
+
         raw_data = app.data if isinstance(app.data, dict) else {}
         tecforte_data = raw_data.get("tecforte_application")
         if not isinstance(tecforte_data, dict):
@@ -4720,52 +4771,115 @@ def application_detail(request, pk):
         if not key.startswith("macro_section_")
     })
     
+    language_rows = []
+
     if is_macro_kiosk_application(app):
-        # MacroKiosk only: preserve the custom language names from section 3.
-        # "others" is reused by other sections, so flattening all sections can overwrite it.
+        # Language / Dialect answers belong to MacroKiosk section 3.
+        # Do not read the flattened `fields` first: other MacroKiosk sections
+        # reuse names such as "others", and root-level legacy keys can be stale.
         macro_language_section = saved_data.get("macro_section_3", {})
         if not isinstance(macro_language_section, dict):
             macro_language_section = {}
-    
-        def _macro_language_text(value):
+
+        def _language_items(value):
+            """Return every non-empty submitted value without replacing its text."""
             if value is None:
-                return ""
-            if isinstance(value, (list, tuple)):
-                return next((text for item in reversed(value) if (text := _macro_language_text(item))), "")
+                return []
             if isinstance(value, dict):
-                return next((text for item in reversed(list(value.values())) if (text := _macro_language_text(item))), "")
-            text = str(value).strip()
-            if text.startswith("[") and text.endswith("]"):
-                try:
-                    import ast
-                    parsed = ast.literal_eval(text)
-                except (ValueError, SyntaxError):
-                    parsed = None
-                if isinstance(parsed, (list, tuple, dict)):
-                    return _macro_language_text(parsed)
-            return text
-    
-        language_other = next((
-            value for candidate in (
-                macro_language_section.get("others"),
-                macro_language_section.get("lang_other"),
-                fields.get("lang_other"),
-                fields.get("others"),
-            ) if (value := _macro_language_text(candidate))
-        ), "")
-        language_other_2 = next((
-            value for candidate in (
-                macro_language_section.get("others_2"),
-                macro_language_section.get("lang_other_2"),
-                fields.get("lang_other_2"),
-                fields.get("others_2"),
-            ) if (value := _macro_language_text(candidate))
-        ), "")
-        fields["lang_other"] = language_other
-        fields["others"] = language_other
-        fields["lang_other_2"] = language_other_2
-        fields["others_2"] = language_other_2
-    
+                source_items = list(value.values())
+            elif isinstance(value, (list, tuple, set)):
+                source_items = list(value)
+            else:
+                raw = str(value).strip()
+                if not raw:
+                    return []
+                if raw.startswith("[") and raw.endswith("]"):
+                    try:
+                        parsed = ast.literal_eval(raw)
+                    except (ValueError, SyntaxError):
+                        parsed = None
+                    if isinstance(parsed, (dict, list, tuple, set)):
+                        return _language_items(parsed)
+                return [raw]
+
+            result = []
+            for item in source_items:
+                result.extend(_language_items(item))
+            return result
+
+        def _language_value(key):
+            # Section 3 is authoritative. Root-level values are only a
+            # compatibility fallback for older applications saved flat.
+            value = macro_language_section.get(key)
+            if value in (None, ""):
+                value = saved_data.get(key, fields.get(key, ""))
+            if isinstance(value, (list, tuple)):
+                return ", ".join(str(item).strip() for item in value if str(item or "").strip())
+            if isinstance(value, dict):
+                return ", ".join(str(item).strip() for item in value.values() if str(item or "").strip())
+            return str(value).strip() if value is not None else ""
+
+        fixed_languages = (
+            ("English", "lang", "lang_2", "lang_3"),
+            ("Malay", "lang_4", "lang_5", "lang_6"),
+            ("Chinese", "lang_7", "lang_8", "lang_9"),
+            ("Tamil", "lang_10", "lang_11", "lang_12"),
+        )
+
+        for language_name, speak_key, read_key, write_key in fixed_languages:
+            speak = _language_value(speak_key)
+            read = _language_value(read_key)
+            write = _language_value(write_key)
+            # Keep standard rows visible, but display the actual submitted
+            # values (never substitute a hard-coded proficiency such as Fair).
+            if speak or read or write:
+                language_rows.append({
+                    "name": language_name,
+                    "speak": speak,
+                    "read": read,
+                    "write": write,
+                })
+
+        # `others` and `others_2` are the actual custom language-name fields
+        # from section 3. Add as many submitted names as the saved form holds.
+        custom_names = []
+        for name_key in ("others", "others_2", "lang_other", "lang_other_2"):
+            for custom_name in _language_items(macro_language_section.get(name_key)):
+                if custom_name.casefold() not in {name.casefold() for name in custom_names}:
+                    custom_names.append(custom_name)
+
+        # Existing MacroKiosk form provides two custom proficiency triplets.
+        custom_slots = (
+            ("lang_13", "lang_14", "lang_15"),
+            ("lang_16", "lang_17", "lang_18"),
+        )
+        for index, (speak_key, read_key, write_key) in enumerate(custom_slots):
+            speak = _language_value(speak_key)
+            read = _language_value(read_key)
+            write = _language_value(write_key)
+            name = custom_names[index] if index < len(custom_names) else ""
+            if name or speak or read or write:
+                language_rows.append({
+                    "name": name or "Others",
+                    "speak": speak,
+                    "read": read,
+                    "write": write,
+                })
+
+        # If the candidate entered additional names beyond the two proficiency
+        # rows, still show each exact name rather than dropping it.
+        for name in custom_names[len(custom_slots):]:
+            language_rows.append({
+                "name": name,
+                "speak": "",
+                "read": "",
+                "write": "",
+            })
+
+        # Preserve the submitted custom names for any other template uses.
+        fields["lang_other"] = custom_names[0] if custom_names else ""
+        fields["lang_other_2"] = custom_names[1] if len(custom_names) > 1 else ""
+
     # Map common template fields to existing saved values.
     fields.setdefault("date", fields.get("macro_5_date") or fields.get("macro_7_date") or fields.get("dateapplied", ""))
     
@@ -4809,6 +4923,8 @@ def application_detail(request, pk):
             "saved_data": saved_data,
             "form_saved_data": form_saved_data,
             "fields": fields,
+            "language_rows": language_rows if is_macro_kiosk_application(app) else [],
+            "can_edit_macro_office": role == "hr" and is_macro_kiosk_application(app),
             "occupation_label": occupation_label,
             "pi": pi,
             "decl": decl,
