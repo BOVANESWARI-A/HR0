@@ -942,6 +942,66 @@
 </div>
 
 
+{% if can_edit_insitemy_office %}
+<div class="card card-box mt-4" id="insitemy-office-use">
+  <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <p class="text-extra-small font-weight-600 mb-0">
+      <i class="bi bi-clipboard2-check me-2 theme-color-1" aria-hidden="true"></i>
+      FOR OFFICE USE
+    </p>
+    <small class="text-muted">HR / Administration only</small>
+  </div>
+  <div class="card-body">
+    <form method="post" action="{% url 'application_detail' application.id %}">
+      {% csrf_token %}
+      <input type="hidden" name="save_insitemy_office_use" value="1">
+      <div class="table-responsive mb-4">
+        <table class="table table-bordered align-middle mb-0">
+          <tbody>
+            <tr class="table-light"><th colspan="4">Company / Assessment</th></tr>
+            <tr><th style="width:25%">Company</th><td colspan="3">
+              <div class="d-flex flex-wrap gap-3">
+                <label class="form-check"><input class="form-check-input" type="checkbox" name="company_insite_my_com" {% if insitemy_office_data.company_insite_my_com %}checked{% endif %}> Insite MY.Com Sdn Bhd</label>
+                <label class="form-check"><input class="form-check-input" type="checkbox" name="company_insite_my_innovations" {% if insitemy_office_data.company_insite_my_innovations %}checked{% endif %}> Insite MY Innovations Sdn Bhd</label>
+                <label class="form-check"><input class="form-check-input" type="checkbox" name="company_insite_my_systems" {% if insitemy_office_data.company_insite_my_systems %}checked{% endif %}> Insite MY Systems Sdn Bhd</label>
+                <label class="form-check"><input class="form-check-input" type="checkbox" name="company_orangefin_asia" {% if insitemy_office_data.company_orangefin_asia %}checked{% endif %}> OrangeFIN Asia Sdn Bhd</label>
+              </div>
+            </td></tr>
+            <tr><th>IQ / IT Test Score (%)</th><td><input class="form-control" type="text" name="iq_it_test_score" value="{{ insitemy_office_data.iq_it_test_score|default:'' }}"></td>
+              <th>DISC Personality Test</th><td><div class="d-flex gap-2 flex-wrap">
+                <label class="d-flex align-items-center gap-1">D <input class="form-control form-control-sm" style="width:65px" name="disc_d" value="{{ insitemy_office_data.disc_d|default:'' }}"></label>
+                <label class="d-flex align-items-center gap-1">I <input class="form-control form-control-sm" style="width:65px" name="disc_i" value="{{ insitemy_office_data.disc_i|default:'' }}"></label>
+                <label class="d-flex align-items-center gap-1">S <input class="form-control form-control-sm" style="width:65px" name="disc_s" value="{{ insitemy_office_data.disc_s|default:'' }}"></label>
+                <label class="d-flex align-items-center gap-1">C <input class="form-control form-control-sm" style="width:65px" name="disc_c" value="{{ insitemy_office_data.disc_c|default:'' }}"></label>
+              </div></td></tr>
+            <tr class="table-light"><th colspan="4">Interview / Hiring Decision</th></tr>
+            <tr><th>Interviewer</th><td><input class="form-control" name="interviewer_1" placeholder="1)" value="{{ insitemy_office_data.interviewer_1|default:'' }}"></td><td colspan="2"><input class="form-control" name="interviewer_2" placeholder="2)" value="{{ insitemy_office_data.interviewer_2|default:'' }}"></td></tr>
+            <tr><th>To Hire?</th><td><select class="form-select" name="to_hire"><option value="">Select</option><option value="YES" {% if insitemy_office_data.to_hire == 'YES' %}selected{% endif %}>YES</option><option value="KIV" {% if insitemy_office_data.to_hire == 'KIV' %}selected{% endif %}>KIV</option><option value="NO" {% if insitemy_office_data.to_hire == 'NO' %}selected{% endif %}>NO</option></select></td><th>Position Offered</th><td><input class="form-control" name="position_offered" value="{{ insitemy_office_data.position_offered|default:'' }}"></td></tr>
+            <tr><th>Salary Offered (RM)</th><td><input class="form-control" name="salary_offered" value="{{ insitemy_office_data.salary_offered|default:'' }}"></td><th>Reporting to / Team</th><td><input class="form-control" name="reporting_to_team" value="{{ insitemy_office_data.reporting_to_team|default:'' }}"></td></tr>
+            <tr><th>Basic</th><td><input class="form-control" name="basic_salary" value="{{ insitemy_office_data.basic_salary|default:'' }}"></td><th>Start Date</th><td><input class="form-control" type="date" name="start_date" value="{{ insitemy_office_data.start_date|default:'' }}"></td></tr>
+            <tr><th>Others</th><td colspan="3"><input class="form-control" name="salary_others" value="{{ insitemy_office_data.salary_others|default:'' }}"></td></tr>
+            <tr class="table-light"><th colspan="4">Evaluation from Hiring Manager</th></tr>
+            <tr><th>Interviewer #1 – Name</th><td><input class="form-control" name="hiring_manager_interviewer_1_name" value="{{ insitemy_office_data.hiring_manager_interviewer_1_name|default:'' }}"></td><th>Date</th><td><input class="form-control" type="date" name="hiring_manager_interviewer_1_date" value="{{ insitemy_office_data.hiring_manager_interviewer_1_date|default:'' }}"></td></tr>
+            <tr><th>Interviewer #2 – Name</th><td><input class="form-control" name="hiring_manager_interviewer_2_name" value="{{ insitemy_office_data.hiring_manager_interviewer_2_name|default:'' }}"></td><th>Date</th><td><input class="form-control" type="date" name="hiring_manager_interviewer_2_date" value="{{ insitemy_office_data.hiring_manager_interviewer_2_date|default:'' }}"></td></tr>
+            <tr class="table-light"><th colspan="4">CEO / COO's Approval</th></tr>
+            <tr><th>CEO / COO's Signature</th><td><input class="form-control" name="ceo_coo_signature" value="{{ insitemy_office_data.ceo_coo_signature|default:'' }}"></td><th>CEO / COO's Name</th><td><input class="form-control" name="ceo_coo_name" value="{{ insitemy_office_data.ceo_coo_name|default:'' }}"></td></tr>
+            <tr><th>Date</th><td colspan="3"><input class="form-control" type="date" name="ceo_coo_date" value="{{ insitemy_office_data.ceo_coo_date|default:'' }}"></td></tr>
+            <tr class="table-light"><th colspan="4">For Human Resources Use</th></tr>
+            <tr><th>Salary comparison with current staff</th><td><textarea class="form-control" name="salary_comparison_current_staff" rows="2">{{ insitemy_office_data.salary_comparison_current_staff|default:'' }}</textarea></td><th>HR suggestion</th><td><textarea class="form-control" name="hr_suggestion" rows="2">{{ insitemy_office_data.hr_suggestion|default:'' }}</textarea></td></tr>
+            <tr><th>Candidate's BMI</th><td><input class="form-control" name="candidate_bmi" value="{{ insitemy_office_data.candidate_bmi|default:'' }}"></td><th>HR's Signature</th><td><input class="form-control" name="hr_signature" value="{{ insitemy_office_data.hr_signature|default:'' }}"></td></tr>
+            <tr><th>HR Name</th><td><input class="form-control" name="hr_name" value="{{ insitemy_office_data.hr_name|default:'' }}"></td><th>Date</th><td><input class="form-control" type="date" name="hr_date" value="{{ insitemy_office_data.hr_date|default:'' }}"></td></tr>
+            <tr class="table-light"><th colspan="4">Final Decision by HR Manager</th></tr>
+            <tr><th>HRM's Signature</th><td><input class="form-control" name="hr_manager_signature" value="{{ insitemy_office_data.hr_manager_signature|default:'' }}"></td><th>HR Name</th><td><input class="form-control" name="hr_manager_name" value="{{ insitemy_office_data.hr_manager_name|default:'' }}"></td></tr>
+            <tr><th>Date</th><td colspan="3"><input class="form-control" type="date" name="hr_manager_date" value="{{ insitemy_office_data.hr_manager_date|default:'' }}"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="d-flex justify-content-end"><button type="submit" class="brand-button-alt"><i class="bi bi-save me-1" aria-hidden="true"></i>Save Changes</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
 <!-- ============================================================
      DYNAMIC SAVED APPLICATION DATA
      This reads application.data supplied by application_detail()

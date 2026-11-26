@@ -83,6 +83,16 @@ def _pretty_field(name):
     return _text(key, "Document").replace("_", " ").title()
 
 
+def _hr_view(ctx):
+    """Office Use Only is included only in an explicitly HR/admin PDF."""
+    if not isinstance(ctx, dict):
+        return False
+    role = str(ctx.get("role") or ctx.get("user_role") or ctx.get("request_role") or "").strip().lower()
+    return role in {"hr", "human resources", "administration", "admin", "administrator"} or bool(
+        ctx.get("is_hr") or ctx.get("is_admin") or ctx.get("hr_view")
+    )
+
+
 def _styles():
     base = getSampleStyleSheet()
     return {
@@ -600,8 +610,10 @@ def _brand_header(styles, company, form_slug, position_applied=""):
         )
         # Keep the existing logo on the left and push the full address block
         # to the far right edge of the header.
+        # The TecForte logo already provides the company branding.
+        # Keep only the address block on the right so the company name is
+        # not rendered a second time in the PDF header.
         right = Table([
-            [Paragraph(f'<b>{_escape(company_name)}</b>', company_style)],
             [Paragraph(address, address_style)],
         ], colWidths=[112 * mm])
         right.setStyle(TableStyle([
@@ -1085,64 +1097,65 @@ def _build_tecforte(styles, app, ctx):
         "signature_of_applicant", "declaration_date",
     ]), columns=2, width=CONTENT_COL), logo="declaration.png"))
 
-    # HR-only TecForte office-use fields are stored alongside the applicant's
-    # TecForte application JSON and are included in the PDF for office review.
-    office_use_fields = data.get("tecforte_application")
-    if not isinstance(office_use_fields, dict):
-        office_use_fields = data
-    office_use_labels = [
-        ("Interviewed By", "office_use_interviewed_by"),
-        ("Probationary Period", "office_use_probationary_period"),
-        ("Interview Date", "office_use_interview_date"),
-        ("Salary Awarded (RM)", "office_use_salary_awarded"),
-        ("Job Grade", "office_use_job_grade"),
-        ("Allowance (RM)", "office_use_allowance"),
-        ("Job Title", "office_use_job_title"),
-        ("Department / Section", "office_use_department_section"),
-        ("Date of Employment Commences", "office_use_employment_commencement_date"),
-        ("Approved by Head of Department", "office_use_approved_by_head_of_department"),
-        ("Remarks", "office_use_remarks"),
-        ("Approved By", "office_use_approved_by"),
-        ("Verified By", "office_use_verified_by"),
-        ("Assessed By", "office_use_assessed_by"),
-    ]
-    office_use_items = []
-    for office_label, office_key in office_use_labels:
-        office_value = office_use_fields.get(office_key)
-        if isinstance(office_value, (list, tuple)):
-            office_value = ", ".join(str(item) for item in office_value if str(item).strip())
-        office_use_items.append((office_label, office_value if office_value is not None and str(office_value).strip() else "—"))
-    # Compact, clean Office Use layout: 3 columns for the short fields,
-    # with Remarks given a full-width row to avoid wasted white space.
-    office_compact_items = [(label, value) for label, value in office_use_items if label != "Remarks"]
-    office_remarks = next((value for label, value in office_use_items if label == "Remarks"), "—")
-    office_cells = [_field(styles, label, value) for label, value in office_compact_items]
-    office_col_width = CONTENT_COL / 3
-    while len(office_cells) % 3:
-        office_cells.append(_empty())
-    office_rows = [office_cells[i:i + 3] for i in range(0, len(office_cells), 3)]
-    office_grid = Table(office_rows, colWidths=[office_col_width] * 3, splitByRow=1)
-    office_grid.setStyle(TableStyle([
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("LEFTPADDING", (0, 0), (-1, -1), 3),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-        ("TOPPADDING", (0, 0), (-1, -1), 2),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-    ]))
-    office_remarks_block = Table([[ _field(styles, "Remarks", office_remarks) ]], colWidths=[CONTENT_COL])
-    office_remarks_block.setStyle(TableStyle([
-        ("LEFTPADDING", (0, 0), (-1, -1), 3),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 3),
-        ("TOPPADDING", (0, 0), (-1, -1), 1),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-    ]))
-    story.extend(_section(
-        styles, "FOR OFFICE USE ONLY",
-        office_grid, office_remarks_block,
-        logo="interview.png",
-        logo_width=20 * mm, logo_height=20 * mm,
-    ))
+    if _hr_view(ctx):  # This builder is called only for TecForte applications.
+        # HR-only TecForte office-use fields are stored alongside the applicant's
+        # TecForte application JSON and are included in the PDF for office review.
+        office_use_fields = data.get("tecforte_application")
+        if not isinstance(office_use_fields, dict):
+            office_use_fields = data
+        office_use_labels = [
+            ("Interviewed By", "office_use_interviewed_by"),
+            ("Probationary Period", "office_use_probationary_period"),
+            ("Interview Date", "office_use_interview_date"),
+            ("Salary Awarded (RM)", "office_use_salary_awarded"),
+            ("Job Grade", "office_use_job_grade"),
+            ("Allowance (RM)", "office_use_allowance"),
+            ("Job Title", "office_use_job_title"),
+            ("Department / Section", "office_use_department_section"),
+            ("Date of Employment Commences", "office_use_employment_commencement_date"),
+            ("Approved by Head of Department", "office_use_approved_by_head_of_department"),
+            ("Remarks", "office_use_remarks"),
+            ("Approved By", "office_use_approved_by"),
+            ("Verified By", "office_use_verified_by"),
+            ("Assessed By", "office_use_assessed_by"),
+        ]
+        office_use_items = []
+        for office_label, office_key in office_use_labels:
+            office_value = office_use_fields.get(office_key)
+            if isinstance(office_value, (list, tuple)):
+                office_value = ", ".join(str(item) for item in office_value if str(item).strip())
+            office_use_items.append((office_label, office_value if office_value is not None and str(office_value).strip() else "—"))
+        # Compact, clean Office Use layout: 3 columns for the short fields,
+        # with Remarks given a full-width row to avoid wasted white space.
+        office_compact_items = [(label, value) for label, value in office_use_items if label != "Remarks"]
+        office_remarks = next((value for label, value in office_use_items if label == "Remarks"), "—")
+        office_cells = [_field(styles, label, value) for label, value in office_compact_items]
+        office_col_width = CONTENT_COL / 3
+        while len(office_cells) % 3:
+            office_cells.append(_empty())
+        office_rows = [office_cells[i:i + 3] for i in range(0, len(office_cells), 3)]
+        office_grid = Table(office_rows, colWidths=[office_col_width] * 3, splitByRow=1)
+        office_grid.setStyle(TableStyle([
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 3),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+            ("TOPPADDING", (0, 0), (-1, -1), 2),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ]))
+        office_remarks_block = Table([[ _field(styles, "Remarks", office_remarks) ]], colWidths=[CONTENT_COL])
+        office_remarks_block.setStyle(TableStyle([
+            ("LEFTPADDING", (0, 0), (-1, -1), 3),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 3),
+            ("TOPPADDING", (0, 0), (-1, -1), 1),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ]))
+        story.extend(_section(
+            styles, "FOR OFFICE USE ONLY",
+            office_grid, office_remarks_block,
+            logo="interview.png",
+            logo_width=20 * mm, logo_height=20 * mm,
+        ))
 
     health_questions = [
         ("health_job_denied", "health_job_denied_details", "Have you ever left, or been denied a job on health grounds?"),
@@ -1473,7 +1486,11 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
             if any(x in combined for x in ("education", "college", "university", "school", "academic")): return 2
         else:
             if any(x in combined for x in ("professional membership", "membership", "society", "association", "committee")): return 4
-            if any(x in combined for x in ("language", "dialect", "proficiency")): return 5
+            # Raddish language fields may store Oral/Written proficiency under
+            # labels or keys that do not repeat the word "Language".
+            if any(x in combined for x in ("language", "dialect", "proficiency")) or (
+                slug == "raddish" and any(x in combined for x in ("oral", "spoken", "speaking", "written", "writing"))
+            ): return 5
             if any(x in combined for x in ("employment history", "employer", "job designation", "date from", "date to", "reasons for leaving")): return 6
             if any(x in combined for x in ("job role", "responsibilities", "current most recent job")): return 7
             if any(x in combined for x in ("leisure", "hobbies", "interest", "activities")): return 8
@@ -1626,45 +1643,65 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
         return table
 
     def raddish_language_matrix(items):
-        """Render Raddish language proficiency as Language / Oral / Written."""
-        rows = []
-        current = None
-        for label, answer in items:
-            ln = norm(label)
-            if any(token in ln for token in ("language", "dialect")) and not any(
-                token in ln for token in ("proficiency", "language proficiency")
-            ):
-                if current:
-                    rows.append(current)
-                current = [str(answer), "—", "—"]
-            elif current and any(token in ln for token in ("oral", "spoken", "speaking")):
-                current[1] = str(answer)
-            elif current and any(token in ln for token in ("written", "writing")):
-                current[2] = str(answer)
-            elif current:
-                if current[1] == "—":
-                    current[1] = str(answer)
-                elif current[2] == "—":
-                    current[2] = str(answer)
-        if current:
-            rows.append(current)
-        if not rows:
-            # Fallback: preserve the submitted language values in a clean
-            # three-column table when source labels are generic.
-            for i in range(0, len(items), 3):
-                chunk = items[i:i + 3]
-                if chunk:
-                    rows.append([
-                        str(chunk[0][1]),
-                        str(chunk[1][1]) if len(chunk) > 1 else "—",
-                        str(chunk[2][1]) if len(chunk) > 2 else "—",
-                    ])
+        """Render Raddish language matrix using saved checkbox key ordinals."""
+        fixed_languages = ["Bahasa Malaysia", "English", "Mandarin"]
+        custom_languages = []
+        checked = {}
+        # In this Raddish form, checkbox names are automatically generated as
+        # field_fair_1, field_good_1, field_excellent_1, etc. There are no
+        # checkboxes before this matrix, so each level's ordinal maps to the
+        # oral/written slots in order (1=oral, 2=written, then next language).
+        for item in items:
+            label, answer = item[0], item[1]
+            key = str(item[2]) if len(item) > 2 else ""
+            full_label = str(item[3]) if len(item) > 3 else label
+            match = re.fullmatch(r"field_(fair|good|excellent)_(\d+)", key, re.I)
+            if match:
+                level, ordinal = match.group(1).lower(), int(match.group(2))
+                row_index = (ordinal - 1) // 2
+                col_index = (ordinal - 1) % 2
+                if row_index < 5 and str(answer).strip().lower() not in {"", "—", "false", "0", "none"}:
+                    checked.setdefault((row_index, col_index), set()).add(level.title())
+            # The two "Others" text inputs identify custom language names.
+            if key.startswith("others") and "others (if any" in norm(full_label):
+                name = str(answer).strip()
+                if name and name != "—":
+                    custom_languages.append(name)
+
+        languages = fixed_languages + custom_languages[:2]
+        # If the candidate's saved labels differ, retain the prior parser as a
+        # fallback instead of losing those values.
+        if len(items) and not any(str(item[2] if len(item) > 2 else "").startswith("field_") for item in items):
+            legacy = []
+            current = None
+            for item in items:
+                label, answer = item[0], item[1]
+                ln = norm(label)
+                if ("language" in ln or "dialect" in ln) and not any(w in ln for w in ("oral", "written", "spoken")):
+                    if current: legacy.append(current)
+                    current = [str(answer), "—", "—"]
+                elif current and "oral" in ln: current[1] = str(answer)
+                elif current and "written" in ln: current[2] = str(answer)
+            if current: legacy.append(current)
+            if legacy:
+                data_rows = legacy
+            else:
+                data_rows = []
+        else:
+            data_rows = []
+        if not data_rows:
+            data_rows = []
+            for row_index in range(5):
+                name = languages[row_index] if row_index < len(languages) else ""
+                oral = ", ".join(sorted(checked.get((row_index, 0), set()), key=lambda x: ["Fair", "Good", "Excellent"].index(x))) or "—"
+                written = ", ".join(sorted(checked.get((row_index, 1), set()), key=lambda x: ["Fair", "Good", "Excellent"].index(x))) or "—"
+                data_rows.append([name, oral, written])
         header = [
             Paragraph("Languages", styles["table_head"]),
             Paragraph("Oral", styles["table_head"]),
             Paragraph("Written", styles["table_head"]),
         ]
-        data = [header] + [[Paragraph(_escape(v), styles["value"]) for v in row] for row in rows]
+        data = [header] + [[Paragraph(_escape(str(v)), styles["value"]) for v in row] for row in data_rows]
         table = Table(data, colWidths=[section_width * .34, section_width * .33, section_width * .33],
                       repeatRows=1, hAlign="LEFT")
         commands = [
@@ -1751,7 +1788,13 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
         # `_field_labels` stores values as "Section - Field". Show only the
         # field label in the table; the section heading is already printed.
         short_label = label.rsplit(" - ", 1)[-1].strip() if " - " in label else label
-        grouped[idx].append((short_label, str(value) if value is not None and str(value).strip() else "—"))
+        display_value = str(value) if value is not None and str(value).strip() else "—"
+        if slug == "raddish" and idx == 5:
+            # Keep original saved key and full label for reconstructing the
+            # Language Proficiency checkbox matrix (Oral vs Written).
+            grouped[idx].append((short_label, display_value, key, label))
+        else:
+            grouped[idx].append((short_label, display_value))
 
     def section_header(title, icon_filename, subtitle=None):
         icon = _static_image(icon_filename, 18 * mm, 18 * mm)
@@ -2036,6 +2079,77 @@ def build_application_pdf(app, ctx):
             story.extend(_build_insite(styles, app, ctx))
         else:
             story.extend(_build_macro(styles, app, ctx))
+
+    # HR-only Office Use tables for Macro Kiosk and InsiteMy. Candidate PDFs
+    # never include these sections. The stored values are read from their
+    # dedicated namespaces (InsiteMy) or root keys (Macro Kiosk).
+    if _hr_view(ctx):
+        company_key = re.sub(r"[^a-z0-9]", "", company.casefold())
+        data = app.data if isinstance(app.data, dict) else {}
+        if form_slug == "macro_kiosk" or "macrokiosk" in company_key:
+            macro_office_keys = [
+                "office_additional_comments", "office_affirmed_by", "office_age",
+                "office_appointment_benefits", "office_appointment_company",
+                "office_appointment_department", "office_appointment_designation",
+                "office_appointment_grade", "office_appointment_salary",
+                "office_appointment_start_date", "office_approved_by",
+                "office_current_address", "office_dob", "office_email",
+                "office_executive_approval", "office_first_comments",
+                "office_first_interviewed_by", "office_first_result",
+                "office_full_name", "office_handphone", "office_house_phone",
+                "office_human_capital", "office_identity_card",
+                "office_major_shortcomings", "office_marital_status",
+                "office_nationality", "office_office_phone",
+                "office_permanent_address", "office_place_of_birth",
+                "office_reference_comments", "office_reference_company",
+                "office_reference_date", "office_reference_relationship",
+                "office_reference_spoken_to", "office_second_comments",
+                "office_second_interviewed_by", "office_second_result",
+                "office_sex", "office_verbal_police_vetting",
+                "office_vetting_conducted_by", "office_vetting_date",
+            ]
+            macro_office_keys += [f"office_interview_{n}_{suffix}" for n in range(1, 7) for suffix in ("rating", "remarks")]
+            macro_office_keys += [f"office_family_{kind}_{n}" for n in range(1, 8) for kind in ("age", "name", "occupation", "work", "relationship")]
+            office_data = data
+            office_title = "FOR OFFICE USE ONLY"
+            office_logo = "interview.png"
+            office_pairs = [(key.replace("office_", "").replace("_", " ").title(), office_data.get(key, "")) for key in macro_office_keys]
+        elif form_slug == "insitemy" or "insitemy" in company_key:
+            office_data = data.get("insitemy_office_use", {})
+            office_data = office_data if isinstance(office_data, dict) else {}
+            insite_keys = [
+                "company_insite_my_com", "company_insite_my_innovations",
+                "company_insite_my_systems", "company_orangefin_asia",
+                "iq_it_test_score", "disc_d", "disc_i", "disc_s", "disc_c",
+                "interviewer_1", "interviewer_2", "to_hire", "position_offered",
+                "salary_offered", "reporting_to_team", "basic_salary", "start_date",
+                "salary_others", "hiring_manager_interviewer_1_name",
+                "hiring_manager_interviewer_1_date", "hiring_manager_interviewer_2_name",
+                "hiring_manager_interviewer_2_date", "ceo_coo_signature",
+                "ceo_coo_name", "ceo_coo_date", "salary_comparison_current_staff",
+                "hr_suggestion", "candidate_bmi", "hr_signature", "hr_name",
+                "hr_date", "hr_manager_signature", "hr_manager_name", "hr_manager_date",
+            ]
+            office_title = "FOR OFFICE USE ONLY"
+            office_logo = "interview.png"
+            office_pairs = [(key.replace("_", " ").title(), office_data.get(key, "")) for key in insite_keys]
+        else:
+            office_pairs = []
+        if office_pairs:
+            populated = [(label, value) for label, value in office_pairs if value is not None and str(value).strip()]
+            # Display saved HR entries, while retaining a clean blank table when
+            # the office section has not yet been completed. Split into manageable
+            # table chunks so ReportLab can paginate long HR sections safely.
+            display_pairs = populated or office_pairs
+            office_chunks = [display_pairs[i:i + 12] for i in range(0, len(display_pairs), 12)]
+            # Each chunk is a separate section/card. The original one-card layout
+            # nests a 30+ row table inside multiple one-row tables, preventing
+            # ReportLab from splitting it and causing LayoutError on long HR PDFs.
+            for chunk_index, chunk in enumerate(office_chunks):
+                chunk_title = office_title if chunk_index == 0 else f"{office_title} (CONTINUED)"
+                office_table = _field_grid(styles, chunk, columns=3, width=CONTENT_COL)
+                story.extend(_section(styles, chunk_title, office_table, logo=office_logo,
+                                     logo_width=20 * mm, logo_height=20 * mm))
 
     doc.build(
         story,

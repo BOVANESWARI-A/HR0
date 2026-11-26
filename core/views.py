@@ -4107,7 +4107,7 @@ def application_access_approval(request, token):
     })
 
 
-def _application_pdf_response(app):
+def _application_pdf_response(app, request=None):
     from .application_pdf import build_application_pdf
 
     context = _application_display_context(app)
@@ -4117,6 +4117,7 @@ def _application_pdf_response(app):
         "form_slug": application_form_slug(app),
         "submitted_fields": _dynamic_form_fields(app),
         "field_groups": _dynamic_field_groups(app),
+        "role": get_role(request.user) if request and request.user.is_authenticated else "candidate",
     })
     return build_application_pdf(app, context)
 
@@ -4494,7 +4495,7 @@ def application_detail(request, pk):
     if request.GET.get("download", "").lower() == "zip":
         buffer = BytesIO()
         with ZipFile(buffer, "w", ZIP_DEFLATED) as archive:
-            archive.writestr(f"application_{app.pk}.pdf", _application_pdf_response(app).content)
+            archive.writestr(f"application_{app.pk}.pdf", _application_pdf_response(app, request).content)
             for uploaded in app.files.all():
                 try:
                     with uploaded.file.open("rb") as source:
@@ -4508,7 +4509,47 @@ def application_detail(request, pk):
 
     # PDF download.
     if request.GET.get("download", "").lower() == "pdf":
-        return _application_pdf_response(app)
+        return _application_pdf_response(app, request)
+
+    if is_insitemy_application(app):
+        # Office Use Only is maintained by HR/Admin separately from candidate
+        # answers. Keep it in its own data namespace so candidate submissions
+        # and the PDF-generation data are never overwritten.
+        insitemy_office_fields = (
+            "company_insite_my_com", "company_insite_my_innovations",
+            "company_insite_my_systems", "company_orangefin_asia",
+            "iq_it_test_score", "disc_d", "disc_i", "disc_s", "disc_c",
+            "interviewer_1", "interviewer_2", "to_hire",
+            "position_offered", "salary_offered", "reporting_to_team",
+            "basic_salary", "start_date", "salary_others",
+            "hiring_manager_interviewer_1_name", "hiring_manager_interviewer_1_date",
+            "hiring_manager_interviewer_2_name", "hiring_manager_interviewer_2_date",
+            "ceo_coo_signature", "ceo_coo_name", "ceo_coo_date",
+            "salary_comparison_current_staff", "hr_suggestion",
+            "candidate_bmi", "hr_signature", "hr_name", "hr_date",
+            "hr_manager_signature", "hr_manager_name", "hr_manager_date",
+        )
+        if request.method == "POST" and request.POST.get("save_insitemy_office_use") == "1":
+            if role not in {"hr", "administration"}:
+                raise Http404
+            raw_existing = app.data if isinstance(app.data, dict) else {}
+            existing_office_data = raw_existing.get("insitemy_office_use", {})
+            office_data = dict(existing_office_data) if isinstance(existing_office_data, dict) else {}
+            checkbox_fields = {
+                "company_insite_my_com", "company_insite_my_innovations",
+                "company_insite_my_systems", "company_orangefin_asia",
+            }
+            for office_key in insitemy_office_fields:
+                if office_key in checkbox_fields:
+                    office_data[office_key] = "Yes" if request.POST.get(office_key) == "on" else ""
+                else:
+                    office_data[office_key] = request.POST.get(office_key, "").strip()
+            updated_data = dict(raw_existing)
+            updated_data["insitemy_office_use"] = office_data
+            app.data = updated_data
+            app.save(update_fields=["data"])
+            messages.success(request, "InsiteMy Office Use Only details saved.")
+            return redirect("application_detail", pk=app.pk)
 
     if is_macro_kiosk_application(app) and request.method == "POST" and request.POST.get("save_macro_kiosk_office_use") == "1":
         if role != "hr" or not is_macro_kiosk_application(app):
@@ -4925,6 +4966,11 @@ def application_detail(request, pk):
             "fields": fields,
             "language_rows": language_rows if is_macro_kiosk_application(app) else [],
             "can_edit_macro_office": role == "hr" and is_macro_kiosk_application(app),
+            "can_edit_insitemy_office": role in {"hr", "administration"} and is_insitemy_application(app),
+            "insitemy_office_data": (
+                saved_data.get("insitemy_office_use", {})
+                if isinstance(saved_data.get("insitemy_office_use", {}), dict) else {}
+            ),
             "occupation_label": occupation_label,
             "pi": pi,
             "decl": decl,
