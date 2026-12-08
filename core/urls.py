@@ -7,6 +7,7 @@ from django.urls import include, path
 from django.conf import settings
 from django.conf.urls.static import static
 from core import views
+from core.views import landing_page
 
 urlpatterns = [
     # ============================================================
@@ -17,6 +18,7 @@ urlpatterns = [
     path("logout/", views.logout_view, name="logout"),
     path("signup/", views.signup, name="signup"),
     path("check-email/", views.check_email_availability, name="check_email_availability"),
+    path("", landing_page, name="landing"),
    
     path("hr/agent-client-request/<int:pk>/<str:action>/", views.manage_agent_client_request, name="manage_agent_client_request"),
     path("email/hr-onboarding/<str:token>/<str:action>/", views.admin_onboarding_email_action, name="admin_onboarding_email_action"),

@@ -207,7 +207,7 @@
                                   <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                     <label for="payslips" class="form-label mb-0"><sup class="text-danger">*</sup>Upload Passport Size Photo</label>
                                     <div class="input-group">
-                                      <input form="applicationForm" type="file" class="form-control" id="inputGroupFile04" aria-describedby="inputGroupFileAddon04" aria-label="Upload">
+                                      <input form="applicationForm" type="file" class="form-control" id="inputGroupFile04" name="nevigate_passport_size_photo" aria-describedby="inputGroupFileAddon04" aria-label="Upload">
                                       <button class="brand-button-alt" type="button" id="inputGroupFileAddon04"  data-bs-toggle="modal" data-bs-target="#chooseModal">Saved Files</button>
                                     </div>
                                   </div>
@@ -553,11 +553,11 @@
                                   <div class="mb-2">
                                     <div class="form-check form-check-inline">
                                       <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox1" value="option1">
-                                      <label class="form-check-label" for="inlineCheckbox1">Yes</label>
+                                      <label class="form-check-label" for="additional_own_transport_yes">Yes</label>
                                     </div>
                                     <div class="form-check form-check-inline">
                                       <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox2" value="option2">
-                                      <label class="form-check-label" for="inlineCheckbox2">No</label>
+                                      <label class="form-check-label" for="additional_own_transport_no">No</label>
                                     </div>
                                   </div>
                                   <div>
@@ -570,11 +570,11 @@
                                   <div class="mb-2">
                                     <div class="form-check form-check-inline">
                                       <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox1" value="option1">
-                                      <label class="form-check-label" for="inlineCheckbox1">Yes</label>
+                                      <label class="form-check-label" for="additional_willing_to_travel_yes">Yes</label>
                                     </div>
                                     <div class="form-check form-check-inline">
                                       <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox2" value="option2">
-                                      <label class="form-check-label" for="inlineCheckbox2">No</label>
+                                      <label class="form-check-label" for="additional_willing_to_travel_no">No</label>
                                     </div>
                                   </div>
                                   <div>
@@ -1098,49 +1098,55 @@
                                     <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                       <div>
                                         <label for="datefrom" class="form-label mb-0"><sup class="text-danger">*</sup>Date From</label>
-                                        <input form="applicationForm" type="date" class="form-control" id="datefrom" name="datefrom" placeholder="Date From">
+                                        <input form="applicationForm" type="date" class="form-control" id="datefrom" name="employment_date_from" placeholder="Date From">
                                       </div>
                                     </div>
                                     <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                       <div>
                                         <label for="dateto" class="form-label mb-0"><sup class="text-danger">*</sup> Date To</label>
-                                        <input form="applicationForm" type="date" class="form-control" id="dateto" name="dateto" placeholder="Date To">
+                                        <input form="applicationForm" type="date" class="form-control" id="dateto" name="employment_date_to" placeholder="Date To">
                                       </div>
                                     </div>
                                     <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                       <div>
                                         <label for="height" class="form-label mb-0"><sup class="text-danger">*</sup>Company Name / Principal Activities</label>
-                                        <input form="applicationForm" type="text" class="form-control" id="height" name="height" placeholder="Company Name">
+                                        <input form="applicationForm" type="text" class="form-control" id="height" name="employment_company" placeholder="Company Name">
                                       </div>
                                     </div>
                                     <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                       <div>
                                         <label for="location" class="form-label mb-0"><sup class="text-danger">*</sup>Address</label>
-                                        <input form="applicationForm" type="text" class="form-control" id="location" name="location" placeholder="Address">
+                                        <input form="applicationForm" type="text" class="form-control" id="location" name="employment_address" placeholder="Address">
                                       </div>
                                     </div>
                                     <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                       <div>
                                         <label for="superior" class="form-label mb-0"><sup class="text-danger">*</sup>Designation</label>
-                                        <input form="applicationForm" type="text" class="form-control" id="superior" name="superior" placeholder="Designation">
+                                        <input form="applicationForm" type="text" class="form-control" id="employment_designation_joining" name="employment_designation_joining" placeholder="Designation">
+                                      </div>
+                                    </div>
+                                    <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+                                      <div>
+                                        <label for="superior" class="form-label mb-0"><sup class="text-danger">*</sup>Designation (Leaving) </label>
+                                        <input form="applicationForm" type="text" class="form-control" id="employment_designation_leaving" name="employment_designation_leaving" placeholder="Designation (Leaving)">
                                       </div>
                                     </div>
                                     <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                       <div>
                                         <label for="ssalary" class="form-label mb-0"><sup class="text-danger">*</sup>Starting Salary</label>
-                                        <input form="applicationForm" type="text" class="form-control" id="ssalary" name="ssalary" placeholder="Starting Salary">
+                                        <input form="applicationForm" type="text" class="form-control" id="ssalary" name="employment_starting_salary" placeholder="Starting Salary">
                                       </div>
                                     </div>
                                     <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                       <div>
                                         <label for="ssalary" class="form-label mb-0"><sup class="text-danger">*</sup>Last Drawn Salary</label>
-                                        <input form="applicationForm" type="text" class="form-control" id="ssalary" name="ssalary" placeholder="Last Drawn Salary">
+                                        <input form="applicationForm" type="text" class="form-control" id="employment_last_drawn_salary" name="employment_last_drawn_salary" placeholder="Last Drawn Salary">
                                       </div>
                                     </div>
                                     <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                       <div>
                                         <label for="esalary" class="form-label mb-0"><sup class="text-danger">*</sup>Reasons For Leaving</label>
-                                        <input form="applicationForm" type="text" class="form-control" id="esalary" name="esalary" placeholder="Reasons For Leaving">
+                                        <input form="applicationForm" type="text" class="form-control" id="esalary" name="employment_reason_leaving" placeholder="Reasons For Leaving">
                                       </div>
                                     </div>
                                   </div>
@@ -1252,7 +1258,7 @@
                                   <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                     <div>
                                       <label for="ref1phn" class="form-label mb-0"><sup class="text-danger">*</sup>No. of years of Acquaintance</label>
-                                      <input form="applicationForm" type="text" class="form-control" id="ref1phn" name="ref1phn" placeholder="No. of years of Acquaintance">
+                                      <input form="applicationForm" type="text" class="form-control" id="ref1years" name="ref1years" placeholder="No. of years of Acquaintance">
                                     </div>
                                   </div>
                                   <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -1262,38 +1268,38 @@
                                   </div>
                                   <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                     <div>
-                                      <label for="ref1name" class="form-label mb-0"><sup class="text-danger">*</sup>Name</label>
-                                      <input form="applicationForm" type="text" class="form-control" id="ref1name" name="ref1name" placeholder="Name">
+                                      <label for="ref2name" class="form-label mb-0"><sup class="text-danger">*</sup>Name</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="ref2name" name="ref2name" placeholder="Name">
                                     </div>
                                   </div>
                                   <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                     <div>
-                                      <label for="ref1pos" class="form-label mb-0"><sup class="text-danger">*</sup>Occupation</label>
-                                      <input form="applicationForm" type="text" class="form-control" id="ref1pos" name="ref1pos" placeholder="Occupation">
+                                      <label for="ref2pos" class="form-label mb-0"><sup class="text-danger">*</sup>Occupation</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="ref2pos" name="ref2pos" placeholder="Occupation">
                                     </div>
                                   </div>
                                   <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                     <div>
-                                      <label for="ref1com" class="form-label mb-0"><sup class="text-danger">*</sup>Company Name</label>
-                                      <input form="applicationForm" type="text" class="form-control" id="ref1com" name="ref1com" placeholder="Company Name">
+                                      <label for="ref2com" class="form-label mb-0"><sup class="text-danger">*</sup>Company Name</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="ref2com" name="ref2com" placeholder="Company Name">
                                     </div>
                                   </div>
                                   <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                     <div>
-                                      <label for="ref1email" class="form-label mb-0"><sup class="text-danger">*</sup>Email Address</label>
-                                      <input form="applicationForm" type="email" class="form-control" id="ref1email" name="ref1email" placeholder="Email Address">
+                                      <label for="ref2email" class="form-label mb-0"><sup class="text-danger">*</sup>Email Address</label>
+                                      <input form="applicationForm" type="email" class="form-control" id="ref2email" name="ref2email" placeholder="Email Address">
                                     </div>
                                   </div>
                                   <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                     <div>
-                                      <label for="ref1phn" class="form-label mb-0"><sup class="text-danger">*</sup>Phone Number</label>
-                                      <input form="applicationForm" type="tel" class="form-control" id="ref1phn" name="ref1phn" placeholder="Phone Number">
+                                      <label for="ref2phn" class="form-label mb-0"><sup class="text-danger">*</sup>Phone Number</label>
+                                      <input form="applicationForm" type="tel" class="form-control" id="ref2phn" name="ref2phn" placeholder="Phone Number">
                                     </div>
                                   </div>
                                   <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                     <div>
-                                      <label for="ref1phn" class="form-label mb-0"><sup class="text-danger">*</sup>No. of years of Acquaintance</label>
-                                      <input form="applicationForm" type="text" class="form-control" id="ref1phn" name="ref1phn" placeholder="No. of years of Acquaintance">
+                                      <label for="ref2phn" class="form-label mb-0"><sup class="text-danger">*</sup>No. of years of Acquaintance</label>
+                                      <input form="applicationForm" type="text" class="form-control" id="ref2years" name="ref2years" placeholder="No. of years of Acquaintance">
                                     </div>
                                   </div>
                                 </div>
@@ -1464,7 +1470,7 @@
                                     <div class="bg-silver p-4 rounded mb-4">
                                       <div>
                                         <label for="medical" class="form-label mb-0">Career goals</label>
-                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="Career goals">
+                                        <input form="applicationForm" type="text" class="form-control" id="additional_career_goals" name="additional_career_goals" placeholder="Career goals">
                                       </div>
                                     </div>
                                   </div>
@@ -1472,7 +1478,7 @@
                                     <div class="bg-silver p-4 rounded mb-4">
                                       <div>
                                         <label for="medical" class="form-label mb-0">Names of friends or relatives working in this Company</label>
-                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="Names of friends or relatives working in this Company">
+                                        <input form="applicationForm" type="text" class="form-control" id="additional_friends_relatives" name="additional_friends_relatives" placeholder="Names of friends or relatives working in this Company">
                                       </div>
                                     </div>
                                   </div>
@@ -1480,7 +1486,7 @@
                                     <div class="bg-silver p-4 rounded mb-4">
                                       <div>
                                         <label for="medical" class="form-label mb-0">Other useful information to support your application</label>
-                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="Other useful information to support your application">
+                                        <input form="applicationForm" type="text" class="form-control" id="additional_other_information" name="additional_other_information" placeholder="Other useful information to support your application">
                                       </div>
                                     </div>
                                   </div>
@@ -1489,17 +1495,17 @@
                                       <label for="condition" class="form-label mb-0"><sup class="text-danger">*</sup>Do you have your own transport?</label>
                                       <div class="mb-2">
                                         <div class="form-check form-check-inline">
-                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox1" value="option1">
-                                          <label class="form-check-label" for="inlineCheckbox1">Yes</label>
+                                          <input form="applicationForm" class="form-check-input" type="radio" id="additional_own_transport_yes" name="additional_own_transport" value="Yes">
+                                          <label class="form-check-label" for="additional_criminal_record_yes">Yes</label>
                                         </div>
                                         <div class="form-check form-check-inline">
-                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox2" value="option2">
-                                          <label class="form-check-label" for="inlineCheckbox2">No</label>
+                                          <input form="applicationForm" class="form-check-input" type="radio" id="additional_own_transport_no" name="additional_own_transport" value="No">
+                                          <label class="form-check-label" for="additional_criminal_record_no">No</label>
                                         </div>
                                       </div>
                                       <div>
                                         <label for="medical" class="form-label mb-0">Type: car / motorcycle</label>
-                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="Type: car / motorcycle">
+                                        <input form="applicationForm" type="text" class="form-control" id="additional_transport_type" name="additional_transport_type" placeholder="Type: car / motorcycle">
                                       </div>
                                     </div>
                                   </div>
@@ -1508,17 +1514,17 @@
                                       <label for="condition" class="form-label mb-0"><sup class="text-danger">*</sup>Are you willing to travel outstation or being allocated?</label>
                                       <div class="mb-2">
                                         <div class="form-check form-check-inline">
-                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox1" value="option1">
-                                          <label class="form-check-label" for="inlineCheckbox1">Yes</label>
+                                          <input form="applicationForm" class="form-check-input" type="radio" id="additional_willing_to_travel_yes" name="additional_willing_to_travel" value="Yes">
+                                          <label class="form-check-label" for="additional_warning_letter_yes">Yes</label>
                                         </div>
                                         <div class="form-check form-check-inline">
-                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox2" value="option2">
-                                          <label class="form-check-label" for="inlineCheckbox2">No</label>
+                                          <input form="applicationForm" class="form-check-input" type="radio" id="additional_willing_to_travel_no" name="additional_willing_to_travel" value="No">
+                                          <label class="form-check-label" for="additional_warning_letter_no">No</label>
                                         </div>
                                       </div>
                                       <div>
                                         <label for="medical" class="form-label mb-0">If no, please give reasons</label>
-                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="If YES, please elaborate">
+                                        <input form="applicationForm" type="text" class="form-control" id="additional_travel_reason" name="additional_travel_reason" placeholder="If YES, please elaborate">
                                       </div>
                                     </div>
                                   </div>
@@ -1527,17 +1533,17 @@
                                       <label for="condition" class="form-label mb-0"><sup class="text-danger">*</sup>Have you have any criminal record and or bankruptcy action?</label>
                                       <div class="mb-2">
                                         <div class="form-check form-check-inline">
-                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox1" value="option1">
-                                          <label class="form-check-label" for="inlineCheckbox1">Yes</label>
+                                          <input form="applicationForm" class="form-check-input" type="radio" id="additional_criminal_record_yes" name="additional_criminal_record" value="Yes">
+                                          <label class="form-check-label" for="additional_medical_treatment_yes">Yes</label>
                                         </div>
                                         <div class="form-check form-check-inline">
-                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox2" value="option2">
-                                          <label class="form-check-label" for="inlineCheckbox2">No</label>
+                                          <input form="applicationForm" class="form-check-input" type="radio" id="additional_criminal_record_no" name="additional_criminal_record" value="No">
+                                          <label class="form-check-label" for="additional_medical_treatment_no">No</label>
                                         </div>
                                       </div>
                                       <div>
                                         <label for="medical" class="form-label mb-0">If yes, please give reasons</label>
-                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="If YES, please elaborate">
+                                        <input form="applicationForm" type="text" class="form-control" id="additional_criminal_record_reason" name="additional_criminal_record_reason" placeholder="If YES, please elaborate">
                                       </div>
                                     </div>
                                   </div>
@@ -1546,17 +1552,17 @@
                                       <label for="condition" class="form-label mb-0"><sup class="text-danger">*</sup>Have you ever been issued warning letter, suspended & dismissed from work?</label>
                                       <div class="mb-2">
                                         <div class="form-check form-check-inline">
-                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox1" value="option1">
+                                          <input form="applicationForm" class="form-check-input" type="radio" id="additional_warning_letter_yes" name="additional_warning_letter" value="Yes">
                                           <label class="form-check-label" for="inlineCheckbox1">Yes</label>
                                         </div>
                                         <div class="form-check form-check-inline">
-                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox2" value="option2">
+                                          <input form="applicationForm" class="form-check-input" type="radio" id="additional_warning_letter_no" name="additional_warning_letter" value="No">
                                           <label class="form-check-label" for="inlineCheckbox2">No</label>
                                         </div>
                                       </div>
                                       <div>
                                         <label for="medical" class="form-label mb-0">If yes, please give reasons</label>
-                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="If YES, please elaborate">
+                                        <input form="applicationForm" type="text" class="form-control" id="additional_warning_letter_reason" name="additional_warning_letter_reason" placeholder="If YES, please elaborate">
                                       </div>
                                     </div>
                                   </div>
@@ -1565,17 +1571,17 @@
                                       <label for="condition" class="form-label mb-0"><sup class="text-danger">*</sup>Are you currently undergoing long term medical treatment?</label>
                                       <div class="mb-2">
                                         <div class="form-check form-check-inline">
-                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox1" value="option1">
+                                          <input form="applicationForm" class="form-check-input" type="radio" id="additional_medical_treatment_yes" name="additional_medical_treatment" value="Yes">
                                           <label class="form-check-label" for="inlineCheckbox1">Yes</label>
                                         </div>
                                         <div class="form-check form-check-inline">
-                                          <input form="applicationForm" class="form-check-input" type="checkbox" id="inlineCheckbox2" value="option2">
+                                          <input form="applicationForm" class="form-check-input" type="radio" id="additional_medical_treatment_no" name="additional_medical_treatment" value="No">
                                           <label class="form-check-label" for="inlineCheckbox2">No</label>
                                         </div>
                                       </div>
                                       <div>
                                         <label for="medical" class="form-label mb-0">If yes, please give the detail</label>
-                                        <input form="applicationForm" type="text" class="form-control" id="elaborate" name="elaborate" placeholder="If YES, please elaborate">
+                                        <input form="applicationForm" type="text" class="form-control" id="additional_medical_treatment_detail" name="additional_medical_treatment_detail" placeholder="If YES, please elaborate">
                                       </div>
                                     </div>
                                   </div>

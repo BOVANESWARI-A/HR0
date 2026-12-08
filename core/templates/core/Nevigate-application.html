@@ -801,6 +801,8 @@
                                   <div>
                                     <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Job Designation</p>
                                     <p class="text-extra-small font-weight-600 text-muted">Web Developer</p>
+                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Job Designation (Leaving)</p>
+                                    <p class="text-extra-small font-weight-600 text-muted">-</p>
                                   </div>
                                 </div>
                                 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -853,6 +855,8 @@
                                   <div>
                                     <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Job Designation</p>
                                     <p class="text-extra-small font-weight-600 text-muted">Web Developer</p>
+                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Job Designation (Leaving)</p>
+                                    <p class="text-extra-small font-weight-600 text-muted">-</p>
                                   </div>
                                 </div>
                                 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -1292,6 +1296,7 @@
     'nric no.': 'identity card no.',
     'children': 'childrens',
     'job designation': 'designation',
+    'job designation (leaving)': 'designation (leaving)',
     'last starting salary': 'starting salary',
     'last reasons for leaving': 'reasons for leaving'
   };
@@ -1331,12 +1336,32 @@
   document.querySelectorAll('[data-answer="hobbies"]').forEach((el) => {
     el.textContent = take('activities / interest / hobbies', 0) || '-';
   });
+  const legacyYesNo = Object.keys(saved)
+    .filter((k) => /^field_(yes|no)_\d+$/i.test(k))
+    .sort((a, b) => Number(a.match(/_(\d+)$/)?.[1] || 0) - Number(b.match(/_(\d+)$/)?.[1] || 0))
+    .map((k) => String(saved[k] || '').toLowerCase() === 'option2' || /^field_no_/i.test(k) ? 'No' : 'Yes');
+  const answerFor = (key, fallback) => display(saved[key]) || fallback || '';
+  const additionalAnswers = {
+    'remuneation / salary expected': answerFor('additional_salary_expected', take('remuneation / salary expected', 0)),
+    'career goals': answerFor('additional_career_goals', take('career goals', 0)),
+    'names of friends or relatives working in this company': answerFor('additional_friends_relatives', take('names of friends or relatives working in this company', 0)),
+    'other useful information to support your application': answerFor('additional_other_information', take('other useful information to support your application', 0)),
+    'do you have your own transport?': [answerFor('additional_own_transport', legacyYesNo[0] || take('yes', 0)), answerFor('additional_transport_type', take('type car motorcycle', 0))].filter(Boolean).join(' / '),
+    'are you willing to travel outstation or being allocated?': [answerFor('additional_willing_to_travel', legacyYesNo[1] || ''), answerFor('additional_travel_reason', take('if yes please elaborate', 0))].filter(Boolean).join(' / '),
+    'have you have any criminal record and or bankruptcy action?': [answerFor('additional_criminal_record', legacyYesNo[2] || ''), answerFor('additional_criminal_record_reason', take('if yes please elaborate', 1))].filter(Boolean).join(' / '),
+    'have you ever been issued warning letter, suspended & dismissed from work?': [answerFor('additional_warning_letter', legacyYesNo[3] || ''), answerFor('additional_warning_letter_reason', take('if yes please elaborate', 2))].filter(Boolean).join(' / '),
+    'are you currently undergoing long term medical treatment?': [answerFor('additional_medical_treatment', legacyYesNo[4] || ''), answerFor('additional_medical_treatment_detail', take('if yes please elaborate', 3))].filter(Boolean).join(' / ')
+  };
   const seen = {};
   document.querySelectorAll('p.text-tiny.theme-color-1, p.text-dark-85').forEach((labelP) => {
     const valueP = labelP.parentElement && labelP.parentElement.querySelector('p.text-muted');
     if (!valueP) return;
     let key = norm(labelP.textContent);
     key = aliases[key] || key;
+    if (Object.prototype.hasOwnProperty.call(additionalAnswers, key)) {
+      valueP.textContent = additionalAnswers[key] || '-';
+      return;
+    }
     if (key in familyLabels) {
       const formLabel = familyLabels[key];
       const idx = familyOrder[formLabel];

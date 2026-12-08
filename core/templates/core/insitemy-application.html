@@ -239,6 +239,16 @@
                               </div>
                             </div>
                             <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+    <div>
+        <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">
+            Race
+        </p>
+        <p class="text-extra-small font-weight-600 text-muted">
+            {{ pi.race|default:"—" }}
+        </p>
+    </div>
+</div>
+                            <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                               <div>
                                 <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Marital Status</p>
                                 <p class="text-extra-small font-weight-600 text-muted">{{ pi.marital_status|default:"—" }}</p>
@@ -360,8 +370,8 @@
                             </div>
                             <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                               <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">BMS (Body Mass Index)</p>
-                                <p class="text-extra-small font-weight-600 text-muted">{{ pi.bms|default:"—" }}</p>
+                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">BMI (Body Mass Index)</p>
+                                <p class="text-extra-small font-weight-600 text-muted">{{ pi.bmi|default:"—" }}</p>
                               </div>
                             </div>
                           </div>
@@ -741,7 +751,7 @@
                             <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                               <div>
                                 <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Willing to Relocates</p>
-                                <p class="text-extra-small font-weight-600 text-muted">{{ emp.willing_to_relocate|default:"—" }}</p>
+                                <p class="text-extra-small font-weight-600 text-muted">{{ emp.willing_to_relocates|default:"—" }}</p>
                               </div>
                             </div>
                             <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -776,7 +786,7 @@
                             </div>
                             <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                               <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">If you are refer by an Stalwart Business Solutions staff, please state his/her name:</p>
+                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">If you are refer by an InsiteMy staff, please state his/her name:</p>
                                 <p class="text-extra-small font-weight-600 text-muted">{{ emp.stalwart_referral|default:"—" }}</p>
                               </div>
                             </div>

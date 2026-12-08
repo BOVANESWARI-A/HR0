@@ -1013,6 +1013,36 @@
 {{ form_saved_data|json_script:"saved-form-data" }}
 <script>
 (function () {
+  // Populate the existing Raddish HR view without changing its card/table design.
+  // The candidate form stores a _field_labels map, so duplicate labels (Address,
+  // Reference Name, Age, etc.) can be matched in their original DOM order.
+  const dataEl = document.getElementById('saved-form-data');
+  if (!dataEl) return;
+  let saved = {};
+  try { saved = JSON.parse(dataEl.textContent || '{}'); } catch (e) { return; }
+  const labels = saved._field_labels || {};
+  const norm = (v) => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const targets = Array.from(document.querySelectorAll('.content-section p.text-tiny.theme-color-1 + p.text-extra-small.font-weight-600.text-muted'))
+    .map(p => ({ p, label: norm(p.previousElementSibling?.innerText || '') }));
+  const used = {};
+  Object.keys(saved).forEach((key) => {
+    if (key.startsWith('_') || key === 'action') return;
+    const rawLabel = labels[key] || key.replace(/__\d+$/, '').replace(/_/g, ' ');
+    const label = norm(String(rawLabel).split(' - ').pop());
+    let value = saved[key];
+    if (Array.isArray(value)) value = value.filter(v => String(v).trim()).join(', ');
+    if (value === null || value === undefined || String(value).trim() === '' || String(value).trim() === '—') return;
+    const same = targets.filter(t => t.label === label);
+    if (!same.length) return;
+    const index = used[label] || 0;
+    const target = same[index] || same[same.length - 1];
+    used[label] = index + 1;
+    if (target && !String(target.p.textContent || '').trim()) target.p.textContent = String(value);
+  });
+})();
+</script>
+<script>
+(function () {
   let saved = {};
   try { saved = JSON.parse(document.getElementById('saved-form-data')?.textContent || '{}'); } catch (e) { saved = {}; }
   const fieldLabels = saved._field_labels || {};

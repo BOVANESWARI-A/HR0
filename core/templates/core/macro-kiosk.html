@@ -24,7 +24,28 @@
 .macro-invalid{border-color:#dc3545!important;box-shadow:0 0 0 .12rem rgba(220,53,69,.12)!important}
 .macro-field-error{color:#dc3545;font-size:.78rem;margin-top:.25rem}
 .macro-save-done{opacity:.75;pointer-events:none}
-</style></head>
+</style><style>
+/* Keep all MacroKiosk tabs equal-height; long labels must not make one tab taller. */
+.custom-horizontal-tabs .nav-tabs {
+  display: flex;
+  align-items: stretch;
+}
+.custom-horizontal-tabs .nav-tabs .nav-item {
+  display: flex;
+  flex: 1 1 0;
+}
+.custom-horizontal-tabs .nav-tabs .nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 64px;
+  line-height: 1.2;
+  white-space: normal;
+}
+</style>
+</head>
 <body>{% if messages %}<div class="position-fixed top-0 end-0 p-3" style="z-index:9999">{% for message in messages %}<div class="alert alert-info shadow-sm">{{ message }}</div>{% endfor %}</div>{% endif %}
 <div class="wrapper">
 <!-- Sidebar -->
@@ -129,19 +150,23 @@
                       Qualification</button>
 </li>
 <li class="nav-item" role="presentation">
-<button aria-controls="home-tab-4" aria-selected="false" class="nav-link" data-bs-target="#home-tab-4" data-bs-toggle="tab" id="job-tab-4" role="tab" type="button">General <br/>
+<button aria-controls="home-tab-4" aria-selected="false" class="nav-link" data-bs-target="#home-tab-4" data-bs-toggle="tab" id="job-tab-4" role="tab" type="button">Documents<br/>
+                      Submission</button>
+</li>
+<li class="nav-item" role="presentation">
+<button aria-controls="home-tab-5" aria-selected="false" class="nav-link" data-bs-target="#home-tab-5" data-bs-toggle="tab" id="job-tab-5" role="tab" type="button">General <br/>
                       Information</button>
 </li>
 <li class="nav-item" role="presentation">
-<button aria-controls="home-tab-5" aria-selected="false" class="nav-link" data-bs-target="#home-tab-5" data-bs-toggle="tab" id="job-tab-5" role="tab" type="button">Background <br/>
+<button aria-controls="home-tab-6" aria-selected="false" class="nav-link" data-bs-target="#home-tab-6" data-bs-toggle="tab" id="job-tab-6" role="tab" type="button">Background <br/>
                       Check Consent</button>
 </li>
 <li class="nav-item" role="presentation">
-<button aria-controls="home-tab-6" aria-selected="false" class="nav-link" data-bs-target="#home-tab-6" data-bs-toggle="tab" id="job-tab-6" role="tab" type="button">General <br/>
+<button aria-controls="home-tab-7" aria-selected="false" class="nav-link" data-bs-target="#home-tab-7" data-bs-toggle="tab" id="job-tab-7" role="tab" type="button">General <br/>
                       Assignment</button>
 </li>
 <li class="nav-item" role="presentation">
-<button aria-controls="home-tab-7" aria-selected="false" class="nav-link" data-bs-target="#home-tab-7" data-bs-toggle="tab" id="job-tab-7" role="tab" type="button">HR PDPA <br/>
+<button aria-controls="home-tab-8" aria-selected="false" class="nav-link" data-bs-target="#home-tab-8" data-bs-toggle="tab" id="job-tab-8" role="tab" type="button">HR PDPA <br/>
                       Consent Form </button>
 </li>
 </ul>
@@ -392,6 +417,16 @@
 <input class="form-control" id="sisters" name="sisters" placeholder="Sisters" required="required" type="text"/>
 </div>
 </div>
+<div class="col-12 mb-3">
+<div class="table-responsive"><table class="table table-bordered table-sm mb-0">
+<thead><tr><th>Relationship</th><th>Age</th><th>Occupation</th><th>Place of Work</th></tr></thead><tbody>
+<tr><th>Father</th><td><input class="form-control form-control-sm" name="father_age" type="text" value="{{ saved_data.father_age|default:'' }}"/></td><td><input class="form-control form-control-sm" name="father_occupation" type="text" value="{{ saved_data.father_occupation|default:'' }}"/></td><td><input class="form-control form-control-sm" name="father_place_of_work" type="text" value="{{ saved_data.father_place_of_work|default:'' }}"/></td></tr>
+<tr><th>Mother</th><td><input class="form-control form-control-sm" name="mother_age" type="text" value="{{ saved_data.mother_age|default:'' }}"/></td><td><input class="form-control form-control-sm" name="mother_occupation" type="text" value="{{ saved_data.mother_occupation|default:'' }}"/></td><td><input class="form-control form-control-sm" name="mother_place_of_work" type="text" value="{{ saved_data.mother_place_of_work|default:'' }}"/></td></tr>
+<tr><th>Spouse</th><td><input class="form-control form-control-sm" name="spouse_age" type="text" value="{{ saved_data.spouse_age|default:'' }}"/></td><td><input class="form-control form-control-sm" name="spouse_occupation" type="text" value="{{ saved_data.spouse_occupation|default:'' }}"/></td><td><input class="form-control form-control-sm" name="spouse_place_of_work" type="text" value="{{ saved_data.spouse_place_of_work|default:'' }}"/></td></tr>
+<tr><th>Children</th><td><input class="form-control form-control-sm" name="children_age" type="text" value="{{ saved_data.children_age|default:'' }}"/></td><td><input class="form-control form-control-sm" name="children_occupation" type="text" value="{{ saved_data.children_occupation|default:'' }}"/></td><td><input class="form-control form-control-sm" name="children_place_of_work" type="text" value="{{ saved_data.children_place_of_work|default:'' }}"/></td></tr>
+<tr><th>Brothers</th><td><input class="form-control form-control-sm" name="brothers_age" type="text" value="{{ saved_data.brothers_age|default:'' }}"/></td><td><input class="form-control form-control-sm" name="brothers_occupation" type="text" value="{{ saved_data.brothers_occupation|default:'' }}"/></td><td><input class="form-control form-control-sm" name="brothers_place_of_work" type="text" value="{{ saved_data.brothers_place_of_work|default:'' }}"/></td></tr>
+<tr><th>Sisters</th><td><input class="form-control form-control-sm" name="sisters_age" type="text" value="{{ saved_data.sisters_age|default:'' }}"/></td><td><input class="form-control form-control-sm" name="sisters_occupation" type="text" value="{{ saved_data.sisters_occupation|default:'' }}"/></td><td><input class="form-control form-control-sm" name="sisters_place_of_work" type="text" value="{{ saved_data.sisters_place_of_work|default:'' }}"/></td></tr>
+</tbody></table></div></div>
 <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <div class="form-check form-check-inline">
@@ -743,19 +778,19 @@
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 <td><select aria-label="lang" class="form-select form-select-sm" name="lang_2">
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 <td><select aria-label="lang" class="form-select form-select-sm" name="lang_3">
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 </tr>
 <tr>
@@ -764,19 +799,19 @@
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 <td><select aria-label="lang" class="form-select form-select-sm" name="lang_5">
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 <td><select aria-label="lang" class="form-select form-select-sm" name="lang_6">
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 </tr>
 <tr>
@@ -785,19 +820,19 @@
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 <td><select aria-label="lang" class="form-select form-select-sm" name="lang_8">
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 <td><select aria-label="lang" class="form-select form-select-sm" name="lang_9">
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 </tr>
 <tr>
@@ -806,61 +841,61 @@
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 <td><select aria-label="lang" class="form-select form-select-sm" name="lang_11">
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 <td><select aria-label="lang" class="form-select form-select-sm" name="lang_12">
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 </tr>
 <tr>
-<th scope="row"> <input class="form-control form-control-sm" id="others-dup3" name="others" placeholder="Others" type="text"/></th>
+<th scope="row"> <input class="form-control form-control-sm" id="others-dup3" name="lang_other" placeholder="Others" type="text"/></th>
 <td><select aria-label="lang" class="form-select form-select-sm" name="lang_13">
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 <td><select aria-label="lang" class="form-select form-select-sm" name="lang_14">
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 <td><select aria-label="lang" class="form-select form-select-sm" name="lang_15">
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 </tr>
 <tr>
-<th scope="row"> <input class="form-control form-control-sm" id="others-dup4" name="others_2" placeholder="Others" type="text"/></th>
+<th scope="row"> <input class="form-control form-control-sm" id="others-dup4" name="lang_other_2" placeholder="Others" type="text"/></th>
 <td><select aria-label="lang" class="form-select form-select-sm" name="lang_16">
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 <td><select aria-label="lang" class="form-select form-select-sm" name="lang_17">
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 <td><select aria-label="lang" class="form-select form-select-sm" name="lang_18">
 <option selected="">Please Select</option>
 <option value="Slight">Slight</option>
 <option value="Fair">Fair</option>
-<option value="Write">Write</option>
+<option value="Fluent">Fluent</option>
 </select></td>
 </tr>
 </tbody>
@@ -872,67 +907,7 @@
 </div>
 </div>
 </div>
-<div class="card card-box">
-                    <div class="card-header">
-                      <p class="text-extra-small font-weight-600">Documents Submission</p>
-                    </div>
-                    <div class="card-body">
-                      <div class="row">
-                        <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                          <div><img src="assets/images/document-submission.png" alt="Stalwart Business Solutions" width="120"></div>
-                        </div>
-                        <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                          <div class="row">
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <button type="button" class="brand-button w-100"><i class="bi bi-download"></i>&nbsp;&nbsp;Personality Test Result</button>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <button type="button" class="brand-button w-100"><i class="bi bi-download"></i>&nbsp;&nbsp;Updated Resume</button>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <button type="button" class="brand-button w-100"><i class="bi bi-download"></i>&nbsp;&nbsp;MyKad/NRIC/Passport</button>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <button type="button" class="brand-button w-100"><i class="bi bi-download"></i>&nbsp;&nbsp;Academic Certificate</button>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <button type="button" class="brand-button w-100"><i class="bi bi-download"></i>&nbsp;&nbsp;Academic Certificate</button>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <button type="button" class="brand-button w-100"><i class="bi bi-download"></i>&nbsp;&nbsp;Academic Certificate</button>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <button type="button" class="brand-button w-100"><i class="bi bi-download"></i>&nbsp;&nbsp;Pay Slip 1</button>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <button type="button" class="brand-button w-100"><i class="bi bi-download"></i>&nbsp;&nbsp;Pay Slip 2</button>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <button type="button" class="brand-button w-100"><i class="bi bi-download"></i>&nbsp;&nbsp;Pay Slip 3</button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+
 <div class="card card-box">
 <div class="card-header">
 <p class="text-extra-small font-weight-500">Activities / Interest / Hobbies</p>
@@ -969,7 +944,122 @@
 </div>
 </div>
 </div>
+
+
 <div aria-labelledby="home-tab-4" class="tab-pane fade" id="home-tab-4" role="tabpanel" tabindex="0">
+  <div class="card card-box">
+    <div class="card-body">
+      <p class="text-medium font-weight-600">Documents Submission</p>
+      <p class="text-extra-small font-weight-400 text-muted">Please ensure all required documents are submitted with your application, including your resume, cover letter, and relevant certifications. Each uploaded file must not exceed 1 MB.</p>
+    </div>
+  </div>
+  <div class="card card-box">
+    <div class="card-body">
+      <div class="row">
+        <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 mb-4 mb-lg-0">
+          <div><img src="{% static 'core/assets/images/document-submission.png' %}" alt="Document Submission" width="120"/></div>
+        </div>
+        <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 mb-4 mb-lg-0">
+          <div class="mb-3">
+            <label class="form-label mb-1" for="macro-doc-personality_test_result">Upload Personality Test Result</label>
+            <div class="input-group">
+              <input class="form-control macro-document-input" type="file" id="macro-doc-personality_test_result" name="personality_test_result" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"/>
+              <button class="brand-button-alt" type="button" data-bs-toggle="modal" data-bs-target="#chooseModal">Upload from Media</button>
+            </div>
+            <small class="text-muted d-block mt-1 macro-selected-files" data-for="personality_test_result"></small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label mb-1" for="macro-doc-updated_resume">Upload Updated Resume</label>
+            <div class="input-group">
+              <input class="form-control macro-document-input" type="file" id="macro-doc-updated_resume" name="updated_resume" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"/>
+              <button class="brand-button-alt" type="button" data-bs-toggle="modal" data-bs-target="#chooseModal">Upload from Media</button>
+            </div>
+            <small class="text-muted d-block mt-1 macro-selected-files" data-for="updated_resume"></small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label mb-1" for="macro-doc-identity_document">Upload MyKad/NRIC/Passport</label>
+            <div class="input-group">
+              <input class="form-control macro-document-input" type="file" id="macro-doc-identity_document" name="identity_document" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"/>
+              <button class="brand-button-alt" type="button" data-bs-toggle="modal" data-bs-target="#chooseModal">Upload from Media</button>
+            </div>
+            <small class="text-muted d-block mt-1 macro-selected-files" data-for="identity_document"></small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label mb-1" for="macro-doc-academic_certificate">Upload Academic Certificate</label>
+            <div class="input-group">
+              <input class="form-control macro-document-input" type="file" id="macro-doc-academic_certificate" name="academic_certificate" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"/>
+              <button class="brand-button-alt" type="button" data-bs-toggle="modal" data-bs-target="#chooseModal">Upload from Media</button>
+            </div>
+            <small class="text-muted d-block mt-1 macro-selected-files" data-for="academic_certificate"></small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label mb-1" for="macro-doc-payslips">Last 3 Months Payslips</label>
+            <div class="input-group">
+              <input class="form-control macro-document-input" type="file" id="macro-doc-payslips" name="payslips" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"/>
+              <button class="brand-button-alt" type="button" data-bs-toggle="modal" data-bs-target="#chooseModal">Upload from Media</button>
+            </div>
+            <small class="text-muted d-block mt-1 macro-selected-files" data-for="payslips"></small>
+          </div>
+          {% if macro_document_uploads %}
+          <div class="mt-3">
+            <p class="text-extra-small font-weight-600 mb-2">Previously uploaded documents</p>
+            <div class="list-group">
+              {% for uploaded in macro_document_uploads %}
+              <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span><i class="bi bi-paperclip me-2"></i>{{ uploaded.name }}</span>
+                <a class="btn btn-sm btn-outline-primary" href="{{ uploaded.url }}" target="_blank" rel="noopener">View / Download</a>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card card-box">
+    <div class="card-header">
+      <p class="text-extra-small font-weight-500">Please tick and attach the following:</p>
+      <p class="text-extra-small font-weight-400 text-muted">Documents attached are non-returnable.</p>
+    </div>
+    <div class="card-body">
+      <div class="row align-items-center">
+        <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 mb-4 mb-lg-0">
+          <div><img src="{% static 'core/assets/images/checked.png' %}" alt="Documents checklist" width="120"/></div>
+        </div>
+        <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12">
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" name="documents_attached" id="macro-document-check-1" value="Recent passport size photograph"{% if "Recent passport size photograph" in saved_data.documents_attached %} checked{% endif %}/>
+            <label class="form-check-label" for="macro-document-check-1">Recent passport size photograph</label>
+          </div>
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" name="documents_attached" id="macro-document-check-2" value="Resume"{% if "Resume" in saved_data.documents_attached %} checked{% endif %}/>
+            <label class="form-check-label" for="macro-document-check-2">Resume</label>
+          </div>
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" name="documents_attached" id="macro-document-check-3" value="Testimonials / References (Photocopy)"{% if "Testimonials / References (Photocopy)" in saved_data.documents_attached %} checked{% endif %}/>
+            <label class="form-check-label" for="macro-document-check-3">Testimonials / References (Photocopy)</label>
+          </div>
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" name="documents_attached" id="macro-document-check-4" value="Degree / Diploma / Certificates"{% if "Degree / Diploma / Certificates" in saved_data.documents_attached %} checked{% endif %}/>
+            <label class="form-check-label" for="macro-document-check-4">Degree / Diploma / Certificates</label>
+          </div>
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" name="documents_attached" id="macro-document-check-5" value="Transcripts of Secondary / University Results"{% if "Transcripts of Secondary / University Results" in saved_data.documents_attached %} checked{% endif %}/>
+            <label class="form-check-label" for="macro-document-check-5">Transcripts of Secondary / University Results</label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card card-box">
+    <div class="card-body text-end">
+      <button class="brand-button-alt save-application" name="save_section" type="submit" value="macro_documents"><i class="bi bi-floppy"></i>&nbsp;&nbsp;Save</button>
+    </div>
+  </div>
+</div>
+
+<div aria-labelledby="home-tab-5" class="tab-pane fade" id="home-tab-5" role="tabpanel" tabindex="0">
 <div class="card card-box">
 <div class="card-body">
 <p class="text-medium font-weight-600">General Information</p>
@@ -1205,7 +1295,7 @@
 <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <label class="form-label mb-0" for="expectedsalary"><sup class="text-danger">*</sup>Expected Benefits</label>
-<input class="form-control" id="expectedsalary" inputmode="decimal" name="expectedsalary" placeholder="Expected Benefits" required="required" type="number"/>
+<input class="form-control" id="expectedsalary" inputmode="text" name="expectedsalary" placeholder="Expected Benefits" required="required" type="text"/>
 </div>
 </div>
 <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-2 mb-lg-2">
@@ -1353,7 +1443,7 @@
 </div>
 </div>
 </div>
-<div aria-labelledby="home-tab-5" class="tab-pane fade" id="home-tab-5" role="tabpanel" tabindex="0">
+<div aria-labelledby="home-tab-6" class="tab-pane fade" id="home-tab-6" role="tabpanel" tabindex="0">
 <div class="card card-box">
 <div class="card-body">
 <p class="text-medium font-weight-600">Background Check Consent</p>
@@ -1450,7 +1540,7 @@
 </div>
 </div>
 </div>
-<div aria-labelledby="home-tab-6" class="tab-pane fade" id="home-tab-6" role="tabpanel" tabindex="0">
+<div aria-labelledby="home-tab-7" class="tab-pane fade" id="home-tab-7" role="tabpanel" tabindex="0">
 <div class="card card-box">
 <div class="card-body">
 <p class="text-medium font-weight-600">General Assignment</p>
@@ -1490,7 +1580,7 @@
 </div>
 </div>
 </div>
-<div aria-labelledby="home-tab-7" class="tab-pane fade" id="home-tab-7" role="tabpanel" tabindex="0">
+<div aria-labelledby="home-tab-8" class="tab-pane fade" id="home-tab-8" role="tabpanel" tabindex="0">
 <div class="card card-box">
 <div class="card-body">
 <p class="text-medium font-weight-600">HR PDPA Consent Form</p>
@@ -1550,6 +1640,7 @@
 </div>
 <div class="form-check mt-3"><input class="form-check-input" id="macro_7_consent" name="macro_7_consent" required="required" type="checkbox" value="Yes"/><label class="form-check-label" for="macro_7_consent">I have read and consent to the personal data processing terms.</label></div>
 
+{% if role == "hr" or role == "administration" %}
 <!-- OFFICE USE ONLY -->
 <div class="card card-box mt-3">
 <div class="card-header">
@@ -1561,39 +1652,6 @@
 <div><img alt="Office Use Only" src="{% static 'core/assets/images/interview.png' %}" width="120"/></div>
 </div>
 <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-<div class="border rounded p-3 mb-3">
-<div class="text-extra-small font-weight-600 mb-2">PERSONAL PARTICULARS</div>
-<div class="row g-2">
-<div class="col-12"><label class="form-label mb-0">Full Name (as in Identity Card)</label><input class="form-control form-control-sm" name="office_full_name" type="text"/></div>
-<div class="col-12"><label class="form-label mb-0">Permanent Home Address</label><textarea class="form-control form-control-sm" name="office_permanent_address" rows="2"></textarea></div>
-<div class="col-12"><label class="form-label mb-0">Current Home Address</label><textarea class="form-control form-control-sm" name="office_current_address" rows="2"></textarea></div>
-<div class="col-md-4"><label class="form-label mb-0">Date of Birth</label><input class="form-control form-control-sm" name="office_dob" type="date"/></div>
-<div class="col-md-4"><label class="form-label mb-0">Age</label><input class="form-control form-control-sm" name="office_age" type="number"/></div>
-<div class="col-md-4"><label class="form-label mb-0">Sex</label><input class="form-control form-control-sm" name="office_sex" type="text"/></div>
-<div class="col-md-6"><label class="form-label mb-0">Place of Birth</label><input class="form-control form-control-sm" name="office_place_of_birth" type="text"/></div>
-<div class="col-md-6"><label class="form-label mb-0">Email</label><input class="form-control form-control-sm" name="office_email" type="email"/></div>
-<div class="col-md-4"><label class="form-label mb-0">Identity Card No.</label><input class="form-control form-control-sm" name="office_identity_card" type="text"/></div>
-<div class="col-md-4"><label class="form-label mb-0">Marital Status</label><input class="form-control form-control-sm" name="office_marital_status" type="text"/></div>
-<div class="col-md-4"><label class="form-label mb-0">Nationality</label><input class="form-control form-control-sm" name="office_nationality" type="text"/></div>
-<div class="col-md-4"><label class="form-label mb-0">House Phone No.</label><input class="form-control form-control-sm" name="office_house_phone" type="text"/></div>
-<div class="col-md-4"><label class="form-label mb-0">Office Phone No.</label><input class="form-control form-control-sm" name="office_office_phone" type="text"/></div>
-<div class="col-md-4"><label class="form-label mb-0">Handphone No.</label><input class="form-control form-control-sm" name="office_handphone" type="text"/></div>
-</div>
-</div>
-
-<div class="border rounded p-3 mb-3">
-<div class="text-extra-small font-weight-600 mb-2">FAMILY INFORMATION (PARENTS, BROTHERS, SISTERS, SPOUSE, CHILDREN)</div>
-<div class="table-responsive"><table class="table table-bordered table-sm mb-0"><thead><tr><th>Name</th><th>Relationship</th><th>Age</th><th>Occupation</th><th>Place of Work</th></tr></thead><tbody>
-<tr><td><input class="form-control form-control-sm" name="office_family_name_1" type="text"/></td><td>Father</td><td><input class="form-control form-control-sm" name="office_family_age_1" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_occupation_1" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_work_1" type="text"/></td></tr>
-<tr><td><input class="form-control form-control-sm" name="office_family_name_2" type="text"/></td><td>Mother</td><td><input class="form-control form-control-sm" name="office_family_age_2" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_occupation_2" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_work_2" type="text"/></td></tr>
-<tr><td><input class="form-control form-control-sm" name="office_family_name_3" type="text"/></td><td>Spouse</td><td><input class="form-control form-control-sm" name="office_family_age_3" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_occupation_3" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_work_3" type="text"/></td></tr>
-<tr><td><input class="form-control form-control-sm" name="office_family_name_4" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_relationship_4" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_age_4" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_occupation_4" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_work_4" type="text"/></td></tr>
-<tr><td><input class="form-control form-control-sm" name="office_family_name_5" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_relationship_5" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_age_5" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_occupation_5" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_work_5" type="text"/></td></tr>
-<tr><td><input class="form-control form-control-sm" name="office_family_name_6" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_relationship_6" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_age_6" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_occupation_6" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_work_6" type="text"/></td></tr>
-<tr><td><input class="form-control form-control-sm" name="office_family_name_7" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_relationship_7" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_age_7" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_occupation_7" type="text"/></td><td><input class="form-control form-control-sm" name="office_family_work_7" type="text"/></td></tr>
-</tbody></table></div>
-</div>
-
 <div class="border rounded p-3 mb-3">
 <div class="text-extra-small font-weight-600 mb-2">INTERVIEW ASSESSMENT</div>
 <div class="table-responsive"><table class="table table-bordered table-sm mb-0"><thead><tr><th>Criteria</th><th>Poor</th><th>Below Average</th><th>Average</th><th>Good</th><th>Excellent</th><th>Remarks</th></tr></thead><tbody>
@@ -1618,7 +1676,7 @@
 
 <div class="border rounded p-3 mb-3">
 <div class="text-extra-small font-weight-600 mb-2">REFERENCE CHECK</div>
-<div class="row g-2"><div class="col-md-6"><label class="form-label mb-0">Spoken to By</label><input class="form-control form-control-sm" name="office_reference_spoken_to" type="text"/></div><div class="col-md-6"><label class="form-label mb-0">Company</label><input class="form-control form-control-sm" name="office_reference_company" type="text"/></div><div class="col-md-4"><label class="form-label mb-0">Relationship</label><input class="form-control form-control-sm" name="office_reference_relationship" type="text"/></div><div class="col-md-4"><label class="form-label mb-0">Date</label><input class="form-control form-control-sm" name="office_reference_date" type="date"/></div><div class="col-md-4"><label class="form-label mb-0">Verbal Police Vetting</label><select class="form-select form-select-sm" name="office_verbal_police_vetting"><option value="">Select</option><option value="Done">Done</option><option value="Not Done">Not Done</option></select></div><div class="col-12"><label class="form-label mb-0">Comments</label><textarea class="form-control form-control-sm" name="office_reference_comments" rows="2"></textarea></div><div class="col-md-6"><label class="form-label mb-0">Conducted By</label><input class="form-control form-control-sm" name="office_vetting_conducted_by" type="text"/></div><div class="col-md-6"><label class="form-label mb-0">Date</label><input class="form-control form-control-sm" name="office_vetting_date" type="date"/></div></div>
+<div class="row g-2"><div class="col-md-6"><label class="form-label mb-0">Spoken to By</label><input class="form-control form-control-sm" name="office_reference_spoken_to" type="text"/></div><div class="col-md-6"><label class="form-label mb-0">Company</label><input class="form-control form-control-sm" name="office_reference_company" type="text"/></div><div class="col-md-6"><label class="form-label mb-0">Checked By</label><input class="form-control form-control-sm" name="office_reference_checked_by" type="text"/></div><div class="col-md-4"><label class="form-label mb-0">Relationship</label><input class="form-control form-control-sm" name="office_reference_relationship" type="text"/></div><div class="col-md-4"><label class="form-label mb-0">Date</label><input class="form-control form-control-sm" name="office_reference_date" type="date"/></div><div class="col-md-4"><label class="form-label mb-0">Verbal Police Vetting <small>(For sensitive position only)</small></label><select class="form-select form-select-sm" name="office_verbal_police_vetting"><option value="">Select</option><option value="Done">Done</option><option value="Not Done">Not Done</option></select></div><div class="col-12"><label class="form-label mb-0">Comments</label><textarea class="form-control form-control-sm" name="office_reference_comments" rows="2"></textarea></div><div class="col-md-6"><label class="form-label mb-0">Conducted By</label><input class="form-control form-control-sm" name="office_vetting_conducted_by" type="text"/></div><div class="col-md-6"><label class="form-label mb-0">Date</label><input class="form-control form-control-sm" name="office_vetting_date" type="date"/></div></div>
 </div>
 
 <div class="border rounded p-3 mb-3">
@@ -1633,6 +1691,8 @@
 </div>
 </div>
 </div>
+
+{% endif %}
 
 <div class="card card-box">
 <div class="card-body">
@@ -1864,17 +1924,18 @@
         personal_information: "home-tab-1",
         iq_test: "home-tab-2",
         consent: "home-tab-3",
-        documents: "home-tab-4",
-        employment_expectations: "home-tab-5",
-        reference: "home-tab-6",
-        declaration: "home-tab-7",
+        documents: "home-tab-5",
+        employment_expectations: "home-tab-6",
+        reference: "home-tab-7",
+        declaration: "home-tab-8",
         macro_section_1: "home-tab-1",
         macro_section_2: "home-tab-2",
         macro_section_3: "home-tab-3",
-        macro_section_4: "home-tab-4",
-        macro_section_5: "home-tab-5",
-        macro_section_6: "home-tab-6",
-        macro_section_7: "home-tab-7"
+        macro_documents: "home-tab-4",
+        macro_section_4: "home-tab-5",
+        macro_section_5: "home-tab-6",
+        macro_section_6: "home-tab-7",
+        macro_section_7: "home-tab-8"
       };
       Object.keys(saved || {}).forEach(function (section) {
         const paneId = sectionMap[section];
@@ -1943,17 +2004,18 @@
     personal_information: "home-tab-1",
     iq_test: "home-tab-2",
     consent: "home-tab-3",
-    documents: "home-tab-4",
-    employment_expectations: "home-tab-5",
-    reference: "home-tab-6",
-    declaration: "home-tab-7",
+    documents: "home-tab-5",
+    employment_expectations: "home-tab-6",
+    reference: "home-tab-7",
+    declaration: "home-tab-8",
     macro_section_1: "home-tab-1",
     macro_section_2: "home-tab-2",
     macro_section_3: "home-tab-3",
-    macro_section_4: "home-tab-4",
-    macro_section_5: "home-tab-5",
-    macro_section_6: "home-tab-6",
-    macro_section_7: "home-tab-7"
+    macro_documents: "home-tab-4",
+    macro_section_4: "home-tab-5",
+    macro_section_5: "home-tab-6",
+    macro_section_6: "home-tab-7",
+    macro_section_7: "home-tab-8"
   };
   const params = new URLSearchParams(window.location.search);
   const section = params.get("section");
@@ -1990,6 +2052,31 @@ document.addEventListener("DOMContentLoaded", function () {
         : [];
 });
 </script>
+<script id="macro-document-upload">
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll(".macro-choose-more").forEach(function (button) {
+    button.addEventListener("click", function () {
+      const input = document.getElementById(button.dataset.input);
+      if (input) input.click();
+    });
+  });
+  document.querySelectorAll(".macro-document-input").forEach(function (input) {
+    input.addEventListener("change", function () {
+      const output = document.querySelector('.macro-selected-files[data-for="' + CSS.escape(input.name) + '"]');
+      if (!output) return;
+      const files = Array.from(input.files || []);
+      const tooLarge = files.filter(file => file.size > 1024 * 1024);
+      if (tooLarge.length) {
+        output.textContent = tooLarge.map(file => file.name + " exceeds 1 MB").join("; ");
+        output.classList.add("text-danger");
+      } else {
+        output.textContent = files.length ? files.map(file => file.name).join(", ") : "";
+        output.classList.remove("text-danger");
+      }
+    });
+  });
+});
+</script>
 <script id="macro-enterprise-workflow">
 document.addEventListener("DOMContentLoaded", function () {
   "use strict";
@@ -2017,8 +2104,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const sectionMap = {
     macro_section_1:1, macro_section_2:2, macro_section_3:3,
-    macro_section_4:4, macro_section_5:5, macro_section_6:6,
-    macro_section_7:7
+    macro_documents:4, macro_section_4:5, macro_section_5:6,
+    macro_section_6:7, macro_section_7:8
   };
   const returnedSection = sectionMap[serverSection] || parseInt(serverSection || "0",10) || 0;
   let savedSuccessfully = false;
@@ -2096,9 +2183,14 @@ document.addEventListener("DOMContentLoaded", function () {
         if(!ok){markInvalid(el,"Enter a valid email address."); if(!first) first=el;}
       }
 
-      if (el.type==="file" && el.files && el.files[0]) {
-        const f=el.files[0], max=5*1024*1024;
-        if(f.size>max){markInvalid(el,"File must be 5 MB or smaller."); if(!first) first=el;}
+      if (el.type==="file" && el.files && el.files.length) {
+        const max = el.classList.contains("macro-document-input") ? 1024*1024 : 5*1024*1024;
+        const oversized = Array.from(el.files).some(file => file.size > max);
+        if(oversized){
+          markInvalid(el, el.classList.contains("macro-document-input") ? "Each document must be 1 MB or smaller." : "File must be 5 MB or smaller.");
+          if(!first) first=el;
+        }
+        const f=el.files[0];
         if(el.accept && !el.accept.split(",").some(t=>t.trim() && (t.trim().startsWith(".") ? f.name.toLowerCase().endsWith(t.trim().toLowerCase()) : f.type===t.trim()))){
           // Browser MIME values can differ; extension check is intentionally permissive for documents.
           const ext=f.name.includes(".")?("." + f.name.split(".").pop().toLowerCase()):"";
@@ -2263,6 +2355,35 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
   }
+
+  // Documents Submission: show selected filenames and enforce the 1 MB limit
+  // before the form is sent. Upload More opens the matching category picker.
+  document.querySelectorAll(".macro-document-input").forEach(function(input) {
+    input.addEventListener("change", function() {
+      const field = this.name;
+      const display = document.querySelector('.macro-selected-files[data-for="' + field + '"]');
+      const selected = Array.from(this.files || []);
+      const tooLarge = selected.find(function(file) { return file.size > 1024 * 1024; });
+      if (tooLarge) {
+        alert(tooLarge.name + " is larger than 1 MB. Please choose a smaller file.");
+        this.value = "";
+        if (display) display.textContent = "";
+        return;
+      }
+      if (display) {
+        display.textContent = selected.length
+          ? selected.map(function(file) { return file.name; }).join(", ")
+          : "";
+      }
+    });
+  });
+
+  document.querySelectorAll(".macro-choose-more").forEach(function(button) {
+    button.addEventListener("click", function() {
+      const input = document.getElementById(this.dataset.input);
+      if (input) input.click();
+    });
+  });
 
   applyLocks();
 

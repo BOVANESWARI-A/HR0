@@ -1911,12 +1911,43 @@ def _collect_post_data(request):
     return data
 
 
+def _macro_section_post_values(request, section, values):
+    if section == "macro_section_3":
+        for field_name in ("lang_other", "lang_other_2"):
+            value = request.POST.get(field_name, "").strip()
+            values[field_name] = value
+
+    if section == "macro_section_1":
+        # Canonical family field names are used in the current candidate form.
+        # Accept legacy variants too, so old form revisions cannot drop values.
+        for relation in ("father", "mother", "spouse", "children", "brothers", "sisters"):
+            for suffix, aliases in {
+                "age": (f"{relation}_age",),
+                "occupation": (f"{relation}_occupation", f"{relation}_job"),
+                "place_of_work": (
+                    f"{relation}_place_of_work", f"{relation}_work",
+                    f"{relation}_place", f"{relation}_workplace",
+                    f"{relation}_work_place", f"{relation}_placeofwork",
+                ),
+            }.items():
+                canonical = f"{relation}_{suffix}"
+                current = values.get(canonical)
+                if current not in (None, "", [], {}):
+                    continue
+                for alias in aliases:
+                    candidate = request.POST.get(alias, "")
+                    if str(candidate or "").strip():
+                        values[canonical] = candidate
+                        break
+
+    return values
+
 def _section_field_names(section, request):
     keys = set(request.POST.keys()) - IGNORED_POST_FIELDS
     if section == "personal_information":
         exact = {
             "position_applied", "others", "name", "passportnumber", "nationality", "dob", "age",
-            "gender", "marital_status", "marital", "height", "weight", "bms", "email", "phone",
+            "gender","race","marital_status", "marital", "height", "weight", "bmi", "email", "phone",
             "medical_condition", "medical_condition_details", "criminal_offence", "criminal_offence_details",
             "same_as_residential",
         }
@@ -1932,7 +1963,7 @@ def _section_field_names(section, request):
         )
     elif section == "employment_expectations":
         exact = {
-            "willing_to_travel", "willing_to_relocate", "own_transport",
+            "willing_to_travel", "willing_to_relocates", "own_transport",
             "lastsalary", "lastsalary_2", "expectedsalary", "notice_period", "stalwart_referral",
         }
         prefixes = ()
@@ -1954,7 +1985,14 @@ def _section_field_names(section, request):
                 "macro_1_checkbox_9","macro_1_checkbox_10","macro_1_checkbox_11","macro_1_checkbox_12",
                 "others","others_2","macro_doc_1_1","name","address","address_2","dob","age","gender",
                 "dob_2","email","passportnumber","marital","nationality","nationality_2","nationality_3",
-                "nationality_4","father","mother","spouse","children","brothers","sisters"
+                "nationality_4","father","mother","spouse","children","brothers","sisters",
+                # Family Information
+                "father_age","father_occupation","father_place_of_work",
+                "mother_age","mother_occupation","mother_place_of_work",
+                "spouse_age","spouse_occupation","spouse_place_of_work",
+                "children_age","children_occupation","children_place_of_work",
+                "brothers_age","brothers_occupation","brothers_place_of_work",
+                "sisters_age","sisters_occupation","sisters_place_of_work",
             },
             "macro_section_2": {
                 "datefrom","dateto","height","location","superior","position","ssalary","esalary",
@@ -2012,9 +2050,18 @@ def _section_field_names(section, request):
         base = match.group(1)
         return base in exact or any(base.startswith(prefix) for prefix in prefixes)
 
+    def _is_macro_family_key(key):
+        if section != "macro_section_1":
+            return False
+        return bool(re.match(
+            r"^(father|mother|spouse|children|brothers|sisters)_(age|occupation|job|place_of_work|work|place|workplace|work_place|placeofwork)$",
+            str(key),
+        ))
+
     return {
         key for key in keys
-        if key in exact or any(key.startswith(prefix) for prefix in prefixes) or _is_macro_repeat_key(key)
+        if key in exact or any(key.startswith(prefix) for prefix in prefixes)
+        or _is_macro_repeat_key(key) or _is_macro_family_key(key)
     }
 
 
@@ -2106,6 +2153,47 @@ def _prefill_field_groups():
         {"insitemy": ("personal_information", "marital_status"), "macro_kiosk": ("macro_section_1", "marital"), "tecforte": ("tecforte_application", "marital_status")},
         {"insitemy": ("personal_information", "permanent_address"), "macro_kiosk": ("macro_section_1", "address"), "tecforte": ("tecforte_application", "address")},
         {"insitemy": ("personal_information", "residential_address"), "macro_kiosk": ("macro_section_1", "address_2"), "tecforte": ("tecforte_application", "home_address")},
+        # Raddish has separate home/correspondence contact fields. Keep these mappings
+        # Raddish-only so the existing company field names and prefill rules stay untouched.
+        {"raddish": ("raddish_application", "correspondence_address")},
+        {"raddish": ("raddish_application", "home_telephone")},
+        {"raddish": ("raddish_application", "correspondence_telephone")},
+        {"raddish": ("raddish_application", "marital")},
+        {"raddish": ("raddish_application", "epfnumber")},
+        {"raddish": ("raddish_application", "socsonumber")},
+        {"raddish": ("raddish_application", "agemother")},
+        {"raddish": ("raddish_application", "education_institution_1")},
+        {"raddish": ("raddish_application", "education_highest_standard_1")},
+        {"raddish": ("raddish_application", "education_date_joined_1")},
+        {"raddish": ("raddish_application", "education_date_graduated_1")},
+        {"raddish": ("raddish_application", "professional_qualification_1")},
+        {"raddish": ("raddish_application", "professional_qualification_year_from_1")},
+        {"raddish": ("raddish_application", "professional_qualification_year_to_1")},
+        {"raddish": ("raddish_application", "professional_body_1")},
+        {"raddish": ("raddish_application", "membership_position_1")},
+        {"raddish": ("raddish_application", "membership_date_admitted_1")},
+        {"raddish": ("raddish_application", "employer_name_1")},
+        {"raddish": ("raddish_application", "employer_address_1")},
+        {"raddish": ("raddish_application", "employer_business_1")},
+        {"raddish": ("raddish_application", "employment_work_1")},
+        {"raddish": ("raddish_application", "last_drawn_salary_1")},
+        {"raddish": ("raddish_application", "reason_for_leaving_1")},
+        {"raddish": ("raddish_application", "current_job_role_responsibilities")},
+        {"raddish": ("raddish_application", "leisure_activities")},
+        {"raddish": ("raddish_application", "additional_information")},
+        {"raddish": ("raddish_application", "ref2name")},
+        {"raddish": ("raddish_application", "ref2pos")},
+        {"raddish": ("raddish_application", "ref2com")},
+        {"raddish": ("raddish_application", "ref2email")},
+        {"raddish": ("raddish_application", "ref2phone")},
+        {"raddish": ("raddish_application", "ref2relationship")},
+        {"raddish": ("raddish_application", "raddish_know_company")},
+        {"raddish": ("raddish_application", "raddish_friends_relatives")},
+        {"raddish": ("raddish_application", "raddish_serious_offence")},
+        {"raddish": ("raddish_application", "raddish_dismissed")},
+        {"raddish": ("raddish_application", "raddish_serious_illness")},
+        {"raddish": ("raddish_application", "raddish_available_start_date")},
+        {"raddish": ("raddish_application", "raddish_expected_salary")},
         {"insitemy": ("employment_expectations", "expectedsalary"), "macro_kiosk": ("macro_section_4", "lastsalary_2"), "tecforte": ("tecforte_application", "expected_salary")},
     ])
     for number in (1, 2):
@@ -2187,6 +2275,21 @@ def _candidate_defaults(app):
             value = source.get(source_field, safe.get(source_field))
             if not _prefill_has_value(value):
                 aliases = {"name": ("full_name",), "dob": ("date_of_birth",), "passportnumber": ("passport_no",), "nric": ("nric_no",), "marital_status": ("marital",)}
+                # Raddish-only aliases keep prefill working for applications saved
+                # before the Raddish field-name cleanup. Other company forms are untouched.
+                if form_type == "raddish" and old_type == "raddish":
+                    aliases.update({
+                        "correspondence_address": ("address__2", "address"),
+                        "home_telephone": ("Telephone",),
+                        "correspondence_telephone": ("Telephone__2",),
+                        "agemother": ("agefather__2", "agefather"),
+                        "ref2name": ("ref1name__2",),
+                        "ref2pos": ("ref1pos__2",),
+                        "ref2com": ("ref1com__2",),
+                        "ref2email": ("ref1email__2",),
+                        "ref2phone": ("ref1phn__3",),
+                        "ref2relationship": ("ref1phn__4",),
+                    })
                 value = next((source[key] for key in aliases.get(source_field, ()) if _prefill_has_value(source.get(key))), value)
             if _prefill_has_value(value):
                 destination_section, destination_field = group[form_type]
@@ -2743,6 +2846,7 @@ def candidate_application(request, token):
             for key, value in all_post_data.items()
             if key in allowed_names
         }
+        section_data = _macro_section_post_values(request, section, section_data)
 
         # ========================================================
         # INSITEMY FINAL SUBMISSION
@@ -2804,6 +2908,7 @@ def candidate_application(request, token):
             ):
                 names = _section_field_names(final_section, request)
                 values = {k: value for k, value in all_post_data.items() if k in names}
+                values = _macro_section_post_values(request, final_section, values)
                 if values:
                     saved_data = _merge_section(saved_data, final_section, values)
             section = "macro_section_7"
@@ -3229,13 +3334,38 @@ def candidate_application(request, token):
     # GET
     # ============================================================
 
+    candidate_display_data = saved_data
+    if is_macro_kiosk_application(app):
+        # The candidate template uses saved_data.<field> for prefill. Persisted
+        # MacroKiosk answers are sectioned, so expose a flattened display copy
+        # without changing the nested data structure stored in the database.
+        candidate_display_data = dict(saved_data)
+        for section_name in (
+            "macro_section_1", "macro_section_2", "macro_section_3",
+            "macro_section_4", "macro_section_5", "macro_section_6",
+            "macro_section_7",
+        ):
+            section_values = saved_data.get(section_name, {})
+            if isinstance(section_values, dict):
+                candidate_display_data.update(section_values)
+        candidate_display_data = _macro_family_field_aliases(candidate_display_data)
+        benefits = (
+            candidate_display_data.get("expected_benefits")
+            or candidate_display_data.get("expectedbenefits")
+            or candidate_display_data.get("expectedsalary")
+            or ""
+        )
+        candidate_display_data["expected_benefits"] = benefits
+        candidate_display_data["expectedbenefits"] = benefits
+        candidate_display_data["expectedsalary"] = benefits
+
     return render(
         request,
         template,
         {
             "candidate_application": True,
             "application": app,
-            "saved_data": saved_data,
+            "saved_data": candidate_display_data,
             "uploaded_files": (
                 app.files
                 .all()
@@ -4251,9 +4381,53 @@ def _last_nonempty_part(value):
     return parts[-1] if parts else text
 
 
+def _macro_family_field_aliases(flat):
+    """Populate canonical MacroKiosk family fields from legacy field names."""
+    if not isinstance(flat, dict):
+        return flat
+    for relation in ("father", "mother", "spouse", "children", "brothers", "sisters"):
+        for suffix, aliases in {
+            "age": (f"{relation}_age",),
+            "occupation": (f"{relation}_occupation", f"{relation}_job"),
+            "place_of_work": (
+                f"{relation}_place_of_work", f"{relation}_work",
+                f"{relation}_place", f"{relation}_workplace",
+                f"{relation}_work_place", f"{relation}_placeofwork",
+            ),
+        }.items():
+            canonical = f"{relation}_{suffix}"
+            current = flat.get(canonical)
+            if current not in (None, "", [], {}):
+                continue
+            for alias in aliases:
+                candidate = flat.get(alias)
+                if candidate not in (None, "", [], {}):
+                    flat[canonical] = candidate
+                    break
+    # Keep every legacy spelling present so Django templates never raise
+    # VariableDoesNotExist when an older record uses a different key.
+    for relation in ("father", "mother", "spouse", "children", "brothers", "sisters"):
+        for suffix, aliases in {
+            "age": (f"{relation}_age",),
+            "occupation": (f"{relation}_occupation", f"{relation}_job"),
+            "place_of_work": (
+                f"{relation}_place_of_work", f"{relation}_work",
+                f"{relation}_place", f"{relation}_workplace",
+                f"{relation}_work_place", f"{relation}_placeofwork",
+            ),
+        }.items():
+            canonical = f"{relation}_{suffix}"
+            value = flat.get(canonical, "")
+            for alias in aliases:
+                if flat.get(alias) in (None, "", [], {}):
+                    flat[alias] = value or ""
+    return flat
+
+
 def _application_display_context(app):
     data = app.data if isinstance(app.data, dict) else {}
     fields = _flatten_application_data(data)
+    fields = _macro_family_field_aliases(fields)
     section3 = _section_values(data, "macro_section_3")
     fields["lang_other"] = (
         section3.get("lang_other")
@@ -4276,6 +4450,7 @@ def _application_display_context(app):
         personal.get("criminal_offence"),
         personal.get("criminal_offence_details"),
     )
+        
     return {
         "fields": fields,
         "pi": personal,
@@ -4287,7 +4462,10 @@ def _application_display_context(app):
         "files_by_field": _files_by_field(app),
         "occupation_label": _occupation_label(fields),
         "residence_label": _residence_label(fields),
+        
+
     }
+
 
 
 def _valid_forward_access(request, app):
@@ -4609,6 +4787,11 @@ def application_detail(request, pk):
             tecforte_data = raw_data
         fields = dict(tecforte_data)
 
+        print("TEC FORTE HEALTH DEBUG")
+        print("ROOT:", raw_data.get("health_job_denied"))
+        print("NESTED:", tecforte_data.get("health_job_denied"))
+        print("DETAILS:", tecforte_data.get("health_job_denied_details"))
+
         # Translate the form's POST names to the stable keys used by the
         # existing TecForte received-application layout.
         mapping = {
@@ -4656,9 +4839,9 @@ def application_detail(request, pk):
             "university_institute": "tec_name_of_institute___computer___software_1",
             "university_period": "tec_period_4",
             "university_qualification": "tec_degree___diploma___certificate_1",
-            "malay_level": "tec_language___computer___software_1",
-            "english_level": "tec_good_1",
-            "other_language": "tec_language___computer___software_2",
+            "malay_level": "B.Malaysia",
+            "english_level": "English",
+            "other_language": "Others",
             "english_test_year": "tec_year_1",
             "english_test_exam": "tec_exam_1",
             "english_test_course": "tec_course_title_1",
@@ -4881,11 +5064,19 @@ def application_detail(request, pk):
                     "write": write,
                 })
 
-        # `others` and `others_2` are the actual custom language-name fields
-        # from section 3. Add as many submitted names as the saved form holds.
+        # The MacroKiosk HTML reuses `others` and `others_2` in earlier
+        # sections. Django therefore receives lists for these duplicate POST
+        # names. The Language / Dialect inputs are the last occurrence of each
+        # name in the form, so use only that value here.
         custom_names = []
-        for name_key in ("others", "others_2", "lang_other", "lang_other_2"):
-            for custom_name in _language_items(macro_language_section.get(name_key)):
+        for name_key in ("lang_other", "lang_other_2", "others", "others_2"):
+            raw_name = macro_language_section.get(name_key)
+            if name_key in {"others", "others_2"} and isinstance(raw_name, (list, tuple)):
+                raw_name = raw_name[-1] if raw_name else ""
+            elif name_key in {"others", "others_2"} and isinstance(raw_name, dict):
+                raw_name = next(reversed(raw_name.values()), "") if raw_name else ""
+
+            for custom_name in _language_items(raw_name):
                 if custom_name.casefold() not in {name.casefold() for name in custom_names}:
                     custom_names.append(custom_name)
 
@@ -4933,11 +5124,11 @@ def application_detail(request, pk):
     # Support legacy applications where personal information is stored flat.
     for key in (
         "name", "passportnumber", "nationality", "dob", "age",
-        "gender", "marital_status", "residential_address",
+        "gender","race", "marital_status", "residential_address",
         "residential_city", "residential_state", "residential_country",
         "residential_pincode", "permanent_address", "permanent_city",
         "permanent_state", "permanent_country", "permanent_pincode",
-        "height", "weight", "bms", "email", "phone",
+        "height", "weight", "bmi", "email", "phone",
     ):
         if not pi.get(key):
             pi[key] = fields.get(key, "")
@@ -4945,9 +5136,42 @@ def application_detail(request, pk):
     pi.setdefault("medical_display", pi.get("medical_condition", ""))
     pi.setdefault("criminal_display", pi.get("criminal_offence", ""))
     
+    # MacroKiosk: canonical family fields for the HR application template.
+    if is_macro_kiosk_application(app):
+        fields = _macro_family_field_aliases(fields)
+
     # Prevent missing legacy checkbox fields from breaking application details.
     for number in range(1, 21):
         fields.setdefault(f"macro_4_checkbox_{number}", "")
+        # MacroKiosk only: support both Expected Benefits template keys.
+        # Older saved applications store this value under "expectedsalary".
+    if is_macro_kiosk_application(app):
+       expected_benefits = (
+          fields.get("expected_benefits")
+          or fields.get("expectedbenefits")
+          or fields.get("expectedsalary")
+          or ""
+        )
+       fields.setdefault("expected_benefits", expected_benefits)
+       fields.setdefault("expectedbenefits", expected_benefits)
+       if not fields.get("expectedsalary") and expected_benefits:
+           fields["expectedsalary"] = expected_benefits
+
+    # MacroKiosk family field compatibility
+    if is_macro_kiosk_application(app):
+        for relation in (
+            "father", "mother", "spouse",
+            "children", "brothers", "sisters"
+        ):
+            for suffix in ("age", "occupation", "place_of_work"):
+                key = f"{relation}_{suffix}"
+                fields.setdefault(
+                    key,
+                    fields.get(
+                        f"{relation}_{'work' if suffix == 'place_of_work' else suffix}",
+                        ""
+                    )
+                )
     
     # MacroKiosk only: derive the position applied from the saved form fields,
     # including legacy checkbox-based submissions.
@@ -6054,8 +6278,8 @@ def myprofile(request):
                 "residential_pincode", "permanent_same_as_residential", "permanent_address",
                 "permanent_city", "permanent_state", "permanent_country", "permanent_pincode",
             ],
-            "health": ["height", "weight", "bms"],
-            "expectations": ["willing_to_travel", "willing_to_relocate", "own_transport", "lastsalary", "expectedsalary", "notice"],
+            "health": ["height", "weight", "bmi"],
+            "expectations": ["willing_to_travel", "willing_to_relocates", "own_transport", "lastsalary", "expectedsalary", "notice"],
             "education": ["institution", "education_location", "yearfrom", "yearto", "qualification"],
             "language": ["lang"],
             "activities": ["activities"],
@@ -6293,6 +6517,9 @@ def mydata(request):
             "document_groups": document_groups,
         },
     )
+
+def landing_page(request):
+    return render(request, "core/landing.html")
 
 def simple_page(request, page):
     allowed = {
