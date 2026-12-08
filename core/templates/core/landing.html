@@ -1,5 +1,4 @@
 {% load static %}
-
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
@@ -31,7 +30,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
 <meta name="og:type" content="website"/>
 <meta name="og:site_name" content="eDocs - Your Privacy Matters"/>
 <meta name="og:description" content="Streamline your job search with easy file management. Upload, organize, and access documents effortlessly for a smoother application process."/>
-<meta name="og:image" content="assets/images/others/open-graph.jpg"/>
+<meta name="og:image" content="{% static 'core/landing_assets/images/others/open-graph.jpg' %}"/>
 <meta name="og:latitude" content="3.1591153" />
 <meta name="og:longitude" content="101.7171541" />
 <meta name="og:street-address" content="Level 28, G Tower, #199 Jalan Tun Razak" />
@@ -46,7 +45,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
 <meta property="og:title" content="eDocs – Organize, Store & Share Your Job Application Documents"/>
 <meta property="og:type" content="website"/>
 <meta property="og:url" content="https://edocs.my/"/>
-<meta property="og:image" content="assets/images/others/open-graph.jpg"/>
+<meta property="og:image" content="{% static 'core/assets/landing_assets/images/others/open-graph.jpg' %}"/>
 <meta property="og:image:alt" content="eDocs – Organize, Store & Share Your Job Application Documents"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
@@ -60,7 +59,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
 <meta property="al:web:url" content="https://edocs.my/"/>
 <meta itemprop="name" content="eDocs - Your Privacy Matters"/>
 <meta itemprop="description" content="Streamline your job search with easy file management. Upload, organize, and access documents effortlessly for a smoother application process.">
-<meta itemprop="image" content="static/assets/images/others/logo.png"/>
+<meta itemprop="image" content="{% static 'core/assets/landing_assets/images/others/logo.png' %}"/>
 <meta itemprop="keywords" content="Digital Documents, Smart Document Management, Document Organisation, Cloud Document Storage, Digital Filing System, Document Workspace, Paperless Office, File Management, Resume Management, CV Storage, Cover Letter, Career Documents, Job Application Tracking, Professional Portfolio, Career Development, Recruitment Documents, Secure Cloud Storage, Cloud Synchronisation, Data Protection, File Encryption, Secure File Sharing, Automatic Backup, Digital Security, Privacy Protection, Smart Workspace, 
 Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sharing, Modern Dashboard, Workflow Automation, Digital Collaboration"/>
 <meta itemprop="author" content="Admin"/>
@@ -70,7 +69,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
 <meta name="twitter:title" content="eDocs – Organize, Store & Share Your Job Application Documents"/>
 <meta name="twitter:description" content="Streamline your job search with easy file management. Upload, organize, and access documents effortlessly for a smoother application process."/>
 <meta name="twitter:creator" content="@edocsofficial"/>
-<meta name="twitter:image" content="static/assets/images/others/twitter.jpg"/>
+<meta name="twitter:image" content="{% static 'core/assets/landing_assets/images/others/twitter.jpg' %}"/>
 <meta name="msvalidate.01" content="" />
 <meta name="google-site-verification" content=""/>
 <meta property="google-site-verification" content=""/>
@@ -88,19 +87,19 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
 <meta name="ICBM" content="3.1591153,101.7171541" />
 <!-- geo --> 
 <!-- favicons-->
-<link rel="icon" href="assets/images/favicon/favicon.png" type="image/x-icon">
-<link rel="apple-touch-icon" sizes="57x57" href="assets/images/favicon/apple-touch-icon.png">
-<link rel="apple-touch-icon" sizes="72x72" href="assets/images/favicon/apple-touch-icon.png">
-<link rel="apple-touch-icon" sizes="76x76" href="assets/images/favicon/apple-touch-icon.png">
-<link rel="apple-touch-icon" sizes="114x114" href="assets/images/favicon/apple-touch-icon.png">
-<link rel="apple-touch-icon" sizes="120x120" href="assets/images/favicon/apple-touch-icon.png">
-<link rel="apple-touch-icon" sizes="144x144" href="assets/images/favicon/apple-touch-icon.png">
-<link rel="apple-touch-icon" sizes="152x152" href="assets/images/favicon/apple-touch-icon.png">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/images/favicon/apple-touch-icon.png">
+<link rel="icon" href="{% static 'core/assets/landing_assets/images/favicon/favicon.png' %}" type="image/x-icon">
+<link rel="apple-touch-icon" sizes="57x57" href="{% static 'core/assets/landing_assets/images/favicon/apple-touch-icon.png' %}">
+<link rel="apple-touch-icon" sizes="72x72" href="{% static 'core/assets/landing_assets/images/favicon/apple-touch-icon.png' %}">
+<link rel="apple-touch-icon" sizes="76x76" href="{% static 'core/assets/landing_assets/images/favicon/apple-touch-icon.png' %}">
+<link rel="apple-touch-icon" sizes="114x114" href="{% static 'core/assets/landing_assets/images/favicon/apple-touch-icon.png' %}">
+<link rel="apple-touch-icon" sizes="120x120" href="{% static 'core/assets/landing_assets/images/favicon/apple-touch-icon.png' %}">
+<link rel="apple-touch-icon" sizes="144x144" href="{% static 'core/assets/landing_assets/images/favicon/apple-touch-icon.png' %}">
+<link rel="apple-touch-icon" sizes="152x152" href="{% static 'core/assets/landing_assets/images/favicon/apple-touch-icon.png' %}">
+<link rel="apple-touch-icon" sizes="180x180" href="{% static 'core/assets/landing_assets/images/favicon/apple-touch-icon.png' %}">
 <!-- favicons--> 
 <!-- CSS -->
-<link href= {% static 'core/assets/css/bootstrap.min.css' %} rel="stylesheet">
-<link href={% static 'core/assets/css/style.css' %} rel="stylesheet">
+<link href="{% static 'core/assets/landing_assets/css/bootstrap.min.css' %}" rel="stylesheet">
+<link href="{% static 'core/assets/landing_assets/css/style.css' %}" rel="stylesheet">
 <!-- CSS --> 
 <!-- Fonts -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -115,7 +114,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
 <!-- Header -->
 <header class="header">
   <nav class="navbar navbar-expand-lg navbar-dark py-3 fixed-top" id="mainNav" aria-label="Navigation Menu">
-    <div class="container px-lg-0 px-4"> <a class="navbar-brand" href="#home"><img class="img-fluid" src="assets/images/logo/logo-dark.svg" alt="eDocs - Your Privacy Matters" width="150" height="47"></a>
+    <div class="container px-lg-0 px-4"> <a class="navbar-brand" href="#home"><img class="img-fluid" src="{% static 'core/assets/landing_assets/images/logo/logo-dark.svg' %}" alt="eDocs - Your Privacy Matters" width="150" height="47"></a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbars" aria-controls="navbars" aria-expanded="false" aria-label="Toggle navigation"> <span>
       <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16">
         <path fill-rule="evenodd" d="M2.5 11.5A.5.5 0 0 1 3 11h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4A.5.5 0 0 1 3 7h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4A.5.5 0 0 1 3 3h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5z"></path>
@@ -131,7 +130,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
           <li class="nav-item"><a class="nav-link" href="#faqs" title="Faq's">Faq's</a></li>
           <li class="nav-item"><a class="nav-link" href="#contact" title="Contact">Contact</a></li>
         </ul>
-        <div class="d-flex gap-2"> <a href="javascript:void(0)" class="brand-button-black" role="button" title="Login">Login</a> <a href="javascript:void(0)" class="brand-button-black-outline" role="button" title="Sign Up">Sign Up</a> </div>
+        <div class="d-flex gap-2"> <a href="{% url 'login' %}" class="brand-button-black" role="button" title="Login">Login</a> <a href="{% url 'signup' %}" class="brand-button-black-outline" role="button" title="Sign Up">Sign Up</a> </div>
       </div>
     </div>
   </nav>
@@ -146,7 +145,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
           <p class="sub-heading mb-2">Job application document manager</p>
           <h1 class="h1 fw-bold lh-1 ls-tight mb-3">Organize, store &amp; share your job application documents</h1>
           <p class="text-md mb-3">Applying for jobs can be stressful—but managing your documents doesn’t have to be. eDocs is a simple, secure and efficient way to share your materials with employers and headhunters, so you can focus on landing your next opportunity.</p>
-          <div class="d-flex flex-wrap gap-3 mb-4"> <a href="javascript:void(0)" class="brand-button-black" role="button" title="Sign up free">Sign up free</a> <a href="#how-it-works" class="brand-button-black-outline" role="button" title="See how it works">See how it works</a> </div>
+          <div class="d-flex flex-wrap gap-3 mb-4"> <a href="{% url 'signup' %}" class="brand-button-black" role="button" title="Sign up free">Sign up free</a> <a href="#how-it-works" class="brand-button-black-outline" role="button" title="See how it works">See how it works</a> </div>
           <div class="rating-pill shadow-sm"> <span>4.5</span>
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-star-fill" viewBox="0 0 16 16">
               <path d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z"/>
@@ -166,7 +165,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
             <small class="text-muted ms-1">Loved by job seekers</small> </div>
         </div>
         <div class="col-xxl-6 col-xl-6 col-lg-6">
-          <div class="dashboard-picture text-lg-end text-start"> <img class="img-fluid lazyload" data-src={% static 'core/assets/images/pages/hero-picture.webp' %} alt="eDocs - Your Privacy Matters" width="500"> </div>
+          <div class="dashboard-picture text-lg-end text-start"> <img class="img-fluid lazyload" data-src="{% static 'core/assets/landing_assets/images/pages/hero-picture.webp' %}" alt="eDocs - Your Privacy Matters" width="500"> </div>
         </div>
       </div>
     </div>
@@ -176,14 +175,14 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
     <div class="container px-lg-0 px-4">
       <div class="row align-items-center gap-lg-0 gap-4">
         <div class="col-xxl-6 col-xl-6 col-lg-6">
-          <div class="content-picture"> <img class="img-fluid lazyload" data-src="assets/images/pages/secure-cloud-storage.webp" alt="eDocs - Your Privacy Matters" width="500"> </div>
+          <div class="content-picture"> <img class="img-fluid lazyload" data-src="{% static 'core/assets/landing_assets/images/pages/secure-cloud-storage.webp' %}" alt="eDocs - Your Privacy Matters" width="500"> </div>
         </div>
         <div class="col-xxl-6 col-xl-6 col-lg-6">
           <p class="sub-heading mb-2">Why Choose eDocs?</p>
           <h2 class="h2 fw-bold lh-1 ls-tight mb-3">Secure cloud storage
             for all your documents</h2>
           <p class="text-md fst-normal mb-4">Keep your resume, cover letter, references, and portfolio safe and easily accessible. Our secure cloud storage ensures that your important documents are always at your fingertips, whether you're at home, in a coffee shop, or on the go.</p>
-          <a href="javascript:void(0)" class="brand-button-black" role="button" title="Get Started">Get Started</a> </div>
+          <a href="{% url 'signup' %}" class="brand-button-black" role="button" title="Get Started">Get Started</a> </div>
       </div>
     </div>
   </section>
@@ -191,14 +190,14 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
     <div class="container px-lg-0 px-4">
       <div class="row align-items-center gap-lg-0 gap-4">
         <div class="col-xxl-6 col-xl-6 col-lg-6">
-          <div class="content-picture"> <img class="img-fluid lazyload" data-src="assets/images/pages/easy-file-sharing.webp" alt="eDocs - Your Privacy Matters" width="500"> </div>
+          <div class="content-picture"> <img class="img-fluid lazyload" data-src="{% static 'core/assets/landing_assets/images/pages/easy-file-sharing.webp' %}" alt="eDocs - Your Privacy Matters" width="500"> </div>
         </div>
         <div class="col-xxl-6 col-xl-6 col-lg-6">
           <p class="sub-heading mb-2">The eDocs Advantage</p>
           <h2 class="h2 fw-bold lh-1 ls-tight mb-3">Easy file sharing
             for job applications</h2>
           <p class="text-md fst-normal mb-4">Share your job application documents instantly with employers and recruiters. With our secure file-sharing features, you can send documents directly from the platform, ensuring quick and professional communication.</p>
-          <a href="javascript:void(0)" class="brand-button-black" role="button" title="Get Started">Get Started</a> </div>
+          <a href="{% url 'signup' %}" class="brand-button-black" role="button" title="Get Started">Get Started</a> </div>
       </div>
     </div>
   </section>
@@ -206,14 +205,15 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
     <div class="container px-lg-0 px-4">
       <div class="row align-items-center gap-lg-0 gap-4">
         <div class="col-xxl-6 col-xl-6 col-lg-6">
-          <div class="content-picture"> <img class="img-fluid lazyload" data-src="assets/images/pages/organised-files.webp" alt="eDocs - Your Privacy Matters" width="500"> </div>
+          <div class="content-picture"> <img class="img-fluid lazyload" data-src="{% static 'core/assets/landing_assets/images/pages/organised-files.webp' %}" alt="eDocs - Your Privacy Matters" width="500"> </div>
+          
         </div>
         <div class="col-xxl-6 col-xl-6 col-lg-6">
           <p class="sub-heading mb-2">Your Documents, Your Control</p>
           <h2 class="h2 fw-bold lh-1 ls-tight mb-3">Stay organized,
             stay ahead</h2>
           <p class="text-md fst-normal mb-4">No more digging through folders or cluttered desktops. Organize your documents by job, company, or type, so you can always find the right file when you need it. With our intuitive interface, staying organized has never been easier.</p>
-          <a href="javascript:void(0)" class="brand-button-black" role="button" title="Get Started">Get Started</a> </div>
+          <a href="{% url 'signup' %}" class="brand-button-black" role="button" title="Get Started">Get Started</a> </div>
       </div>
     </div>
   </section>
@@ -231,7 +231,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
         <div class="col-xxl-3 col-xl-3 col-lg-3 col-lg-6 mb-3">
           <div class="card d-flex h-100 rounded-3 works-hover">
             <div class="card-body p-5">
-              <div class="works-picture mb-3"> <img class="img-fluid lazyload" data-src="assets/images/pages/works-icon-1.webp" alt="eDocs - Your Privacy Matters" width="120"> </div>
+              <div class="works-picture mb-3"> <img class="img-fluid lazyload" data-src="{% static 'core/assets/landing_assets/images/pages/works-icon-1.webp' %}" alt="eDocs - Your Privacy Matters" width="120"> </div>
               <p class="text-lg fw-semibold mb-2">Upload Your Documents </p>
               <p class="text-md fst-normal mb-0">Upload your resume, cover letter, and any other application materials to our secure cloud storage.</p>
             </div>
@@ -240,7 +240,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
         <div class="col-xxl-3 col-xl-3 col-lg-3 col-lg-6 mb-3">
           <div class="card d-flex h-100 rounded-3 works-hover">
             <div class="card-body p-5">
-              <div class="works-picture mb-3"> <img class="img-fluid lazyload" data-src="assets/images/pages/works-icon-2.webp" alt="eDocs - Your Privacy Matters" width="120"> </div>
+              <div class="works-picture mb-3"> <img class="img-fluid lazyload" data-src="{% static 'core/assets/landing_assets/images/pages/works-icon-2.webp' %}" alt="eDocs - Your Privacy Matters" width="120"> </div>
               <p class="text-lg fw-semibold mb-2">Organize with Ease </p>
               <p class="text-lg fst-normal mb-0">Create folders for different job applications and categorize your documents based on industry, position, or company.</p>
             </div>
@@ -249,7 +249,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
         <div class="col-xxl-3 col-xl-3 col-lg-3 col-lg-6 mb-3">
           <div class="card d-flex h-100 rounded-3 works-hover">
             <div class="card-body p-5">
-              <div class="works-picture mb-3"> <img class="img-fluid lazyload" data-src="assets/images/pages/works-icon-3.webp" alt="eDocs - Your Privacy Matters" width="120"> </div>
+              <div class="works-picture mb-3"> <img class="img-fluid lazyload" data-src="{% static 'core/assets/landing_assets/images/pages/works-icon-3.webp' %}" alt="eDocs - Your Privacy Matters" width="120"> </div>
               <p class="text-lg fw-semibold mb-2">Share Securely </p>
               <p class="text-md fst-normal mb-0">When you're ready to apply, share your documents directly from the platform with just a click—no more worries about file size limits or email security.</p>
             </div>
@@ -258,7 +258,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
         <div class="col-xxl-3 col-xl-3 col-lg-3 col-lg-6 mb-3">
           <div class="card d-flex h-100 rounded-3 works-hover">
             <div class="card-body p-5">
-              <div class="works-picture mb-3"> <img class="img-fluid lazyload" data-src="assets/images/pages/works-icon-4.webp" alt="eDocs - Your Privacy Matters" width="120"> </div>
+              <div class="works-picture mb-3"> <img class="img-fluid lazyload" data-src="{% static 'core/assets/landing_assets/images/pages/works-icon-4.webp' %}" alt="eDocs - Your Privacy Matters" width="120"> </div>
               <p class="text-lg fw-semibold mb-2">Access Anytime, Anywhere </p>
               <p class="text-md fst-normal mb-0">Your documents are available whenever you need them, on any device—so you can stay on top of your applications no matter where life takes you.</p>
             </div>
@@ -266,7 +266,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
         </div>
       </div>
       <div class="row">
-        <div class="col-xxl-12 col-xl-12 col-lg-12 mb-0 text-center"> <a href="javascript:void(0)" class="brand-button-black" role="button" title="Create Account">Create Account</a> </div>
+        <div class="col-xxl-12 col-xl-12 col-lg-12 mb-0 text-center"> <a href="{% url 'signup' %}" class="brand-button-black" role="button" title="Create Account">Create Account</a> </div>
       </div>
     </div>
   </section>
@@ -275,7 +275,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
     <div class="container px-lg-0 px-4">
       <div class="row align-items-center gap-lg-0 gap-4">
         <div class="col-xxl-6 col-xl-6 col-lg-6">
-          <div class="content-picture"> <img class="img-fluid lazyload" data-src="assets/images/pages/features.webp" alt="eDocs - Your Privacy Matters" width="520"> </div>
+          <div class="content-picture"> <img class="img-fluid lazyload" data-src="{% static 'core/assets/landing_assets/images/pages/features.webp' %}" alt="eDocs - Your Privacy Matters" width="520"> </div>
         </div>
         <div class="col-xxl-6 col-xl-6 col-lg-6">
           <p class="sub-heading mb-2">Highlights</p>
@@ -338,7 +338,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
     <div class="container px-lg-0 px-4">
       <div class="row align-items-center gap-lg-0 gap-4">
         <div class="col-xxl-6 col-xl-6 col-lg-6">
-          <div class="content-picture"> <img class="img-fluid lazyload" data-src="assets/images/pages/company-profile.webp" alt="eDocs - Your Privacy Matters" width="500"> </div>
+          <div class="content-picture"> <img class="img-fluid lazyload" data-src="{% static 'core/assets/landing_assets/images/pages/company-profile.webp' %}" alt="eDocs - Your Privacy Matters" width="500"> </div>
         </div>
         <div class="col-xxl-6 col-xl-6 col-lg-6">
           <p class="sub-heading mb-2">About Us · Company Profile</p>
@@ -346,7 +346,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
           <p class="text-md fst-normal mb-4">We pride ourselves on seeing things differently from everyone else. We embody a culture of openness and meritocracy that allows us to attract the best people and to set them free to make things happen. This culture is at the root of the company’s pioneering record on innovation.<br>
             <br>
             We ensure the highest levels of certainty and satisfaction through a deep-set commitment to our clients, comprehensive industry expertise and a global network of innovation and delivery centers. </p>
-          <a href="javascript:void(0)" class="brand-button-black" role="button" title="Get Started Free">Get Started Free</a> </div>
+          <a href="{% url 'signup' %}" class="brand-button-black" role="button" title="Get Started Free">Get Started Free</a> </div>
       </div>
     </div>
   </section>
@@ -495,7 +495,7 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
     <div class="container px-lg-2 px-4">
       <div class="row align-items-center">
         <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-5 mb-lg-0">
-          <div class="mb-3"> <span itemprop="image"><img data-src="assets/images/logo/logo-dark.svg" alt="eDocs - Your Privacy Matters" class="img-fluid lazyload" width="200" height="63"></span><span itemprop="priceRange" class="d-none"> NA</span></div>
+          <div class="mb-3"> <span itemprop="image"><img data-src="{% static 'core/assets/landing_assets/images/logo/logo-dark.svg' %}" alt="eDocs - Your Privacy Matters" class="img-fluid lazyload" width="200" height="63"></span><span itemprop="priceRange" class="d-none"> NA</span></div>
           <div>
             <p class="text-md fst-normal mb-0">Effortless document management for a smoother job application journey.</p>
           </div>
@@ -577,13 +577,13 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
 <!-- whatsapp -->
 <section class="social-media-section">
   <div class="floating-socialmedia">
-    <div class="whatsapp animate__heartBeat"> <a rel="noreferrer" target="_blank" href="https://api.whatsapp.com/send?phone=60327259216&amp;text=Hello eDocs Team! I would like to inquire about your services." title="Chat with us on WhatsApp"> <img alt="eDocs - Your Privacy Matters" class="img-fluid" src="assets/images/pages/whatsapp.svg" width="50" height="50"></a> </div>
+    <div class="whatsapp animate__heartBeat"> <a rel="noreferrer" target="_blank" href="https://api.whatsapp.com/send?phone=60327259216&amp;text=Hello eDocs Team! I would like to inquire about your services." title="Chat with us on WhatsApp"> <img alt="eDocs - Your Privacy Matters" class="img-fluid" src="{% static 'core/assets/landing_assets/images/pages/whatsapp.svg' %}" width="50" height="50"></a> </div>
   </div>
 </section>
 <!-- whatsapp --> 
 <!-- JS --> 
-<script src={% static 'core/assets/js/bundle.js' %} type="text/javascript"></script> 
-<script src={% static 'core/assets/js/scripts.js' %} type="text/javascript"></script> 
+<script src="{% static 'core/assets/landing_assets/js/bundle.js' %}" type="text/javascript"></script> 
+<script src="{% static 'core/assets/landing_assets/js/scripts.js' %}" type="text/javascript"></script> 
 <!-- JS -->
 </body>
 </html>
