@@ -2350,8 +2350,8 @@ MACRO_REQUIRED_FIELDS = {
     "macro_section_3": ("yearfrom", "yearto", "qualification"),
     "macro_section_4": (
         "lastsalary_2", "expectedsalary", "ref1name", "ref1pos", "ref1com",
-        "ref1email", "ref1phn", "ref1name_2", "ref1pos_2", "ref1com_2",
-        "ref1email_2", "ref1phn_2", "appname", "dateapplied",
+        "ref1phn", "ref1name_2", "ref1pos_2", "ref1com_2",
+        "ref1phn_2", "appname", "dateapplied",
     ),
     "macro_section_5": ("macro_5_yourname", "macro_5_nric", "macro_5_name", "macro_5_date", "nric", "macro_5_consent"),
     "macro_section_6": ("macro_6_text_1",),
@@ -2360,7 +2360,7 @@ MACRO_REQUIRED_FIELDS = {
 
 MACRO_NUMERIC_FIELDS = {
     "age", "nationality_2", "nationality_3", "nationality_4",
-    "ssalary", "esalary", "lastsalary_2", "expectedsalary",
+    "ssalary", "esalary", "lastsalary_2",
     "ref1phn", "ref1phn_2",
 }
 
@@ -2446,7 +2446,7 @@ def _macro_section_validation(app, section, section_data, request=None, data_con
             errors.append("End date must be on or after start date.")
 
     elif section == "macro_section_4":
-        for field_name in ("lastsalary_2", "expectedsalary", "ref1phn", "ref1phn_2"):
+        for field_name in ("lastsalary_2", "ref1phn", "ref1phn_2"):
             value = str(section_data.get(field_name, "")).strip()
             if value and not value.isdigit():
                 errors.append(f"{field_name.replace('_', ' ').title()} must contain numbers only.")
@@ -4342,33 +4342,35 @@ def _occupation_label(flat):
 
 
 def _residence_label(flat):
-    parts = []
+    """Return one MacroKiosk residence choice, even for legacy multi-check records."""
+    choices = (
+        ("macro_1_checkbox_9", "I live in my own house"),
+        ("macro_1_checkbox_10", "With Parents"),
+        ("macro_1_checkbox_11", "Rented Home"),
+        ("macro_1_checkbox_12", "Others"),
+    )
 
-    for key in (
-        "macro_1_checkbox_9",
-        "macro_1_checkbox_10",
-        "macro_1_checkbox_11",
-        "macro_1_checkbox_12",
-    ):
+    # Older submissions may contain more than one checked checkbox. Match the
+    # candidate form's normalization rule: retain the last option in form order.
+    selected = ""
+    for key, label in choices:
         value = flat.get(key)
-
-        if isinstance(value, list):
-            parts.extend(str(item) for item in value if item)
+        if isinstance(value, (list, tuple)):
+            value = next((item for item in reversed(value) if item), "")
         elif isinstance(value, dict):
-            parts.extend(str(item) for item in value.values() if item)
-        elif value:
-            parts.append(str(value))
+            value = next((item for item in reversed(list(value.values())) if item), "")
+        if value:
+            text = str(value).strip()
+            selected = label if text.lower() in {"on", "true", "1", "yes"} else text
 
-    extra = flat.get("others_2") or ""
-
-    if isinstance(extra, list):
-        parts.extend(str(item) for item in extra if item)
-    elif isinstance(extra, dict):
-        parts.extend(str(item) for item in extra.values() if item)
-    elif extra:
-        parts.append(str(extra))
-
-    return ", ".join(parts)
+    if selected == "Others":
+        extra = flat.get("others_2") or ""
+        if isinstance(extra, (list, tuple)):
+            extra = next((item for item in reversed(extra) if item), "")
+        elif isinstance(extra, dict):
+            extra = next((item for item in reversed(list(extra.values())) if item), "")
+        return f"Others ({str(extra).strip()})" if extra else "Others"
+    return selected
 
 
 
@@ -4451,8 +4453,68 @@ def _application_display_context(app):
         personal.get("criminal_offence_details"),
     )
         
+    def _macro_display_value(value):
+        """Normalize repeated POST values without printing duplicate identical values."""
+        if isinstance(value, (list, tuple)):
+            cleaned = []
+            for item in value:
+                item = _stringify_app_value(item).strip()
+                if item and item not in cleaned:
+                    cleaned.append(item)
+            return ", ".join(cleaned)
+        return _stringify_app_value(value).strip()
+
+    def _macro_display_rows(section_name, group_number, field_names):
+        section_values = data.get(section_name, {})
+        if not isinstance(section_values, dict):
+            section_values = {}
+        rows = []
+        base_row = {name: _macro_display_value(section_values.get(name, "")) for name in field_names}
+        if any(base_row.values()):
+            rows.append(base_row)
+        repeated = {}
+        repeat_pattern = re.compile(r"^repeat" + str(group_number) + r"_row(\d+)_(.+)$")
+        for saved_key, saved_value in section_values.items():
+            match = repeat_pattern.match(str(saved_key))
+            if not match:
+                continue
+            row_number, field_name = int(match.group(1)), match.group(2)
+            field_name = re.sub(r"__\d+$", "", field_name)
+            if field_name in field_names:
+                repeated.setdefault(row_number, {})[field_name] = _macro_display_value(saved_value)
+        for row_number in sorted(repeated):
+            row = {name: repeated[row_number].get(name, "") for name in field_names}
+            if any(row.values()):
+                rows.append(row)
+        # Remove exact duplicate base/repeat snapshots only; keep distinct entries.
+        unique_rows = []
+        seen_rows = set()
+        for row in rows:
+            signature = tuple(_macro_display_value(row.get(name, "")) for name in field_names)
+            if signature not in seen_rows:
+                seen_rows.add(signature)
+                unique_rows.append(row)
+        return unique_rows
+
+    macro_employment_rows = _macro_display_rows(
+        "macro_section_2", 0,
+        ("datefrom", "dateto", "height", "location", "superior", "position", "ssalary", "esalary", "reasons", "macro_2_text_1"),
+    )
+    macro_education_rows = _macro_display_rows(
+        "macro_section_3", 1,
+        ("height", "location", "yearfrom", "yearto", "qualification"),
+    )
+    macro_continuing_education = {
+        name: _section_values(data, "macro_section_3").get(name, "")
+        for name in ("height_2", "location_2", "yearfrom_2", "yearto_2", "qualification_2")
+    }
+
     return {
         "fields": fields,
+        "macro_employment_rows": macro_employment_rows,
+        "macro_education_rows": macro_education_rows,
+        "macro_continuing_education": macro_continuing_education,
+        "saved_data": data,
         "pi": personal,
         "iq": _section_values(data, "iq_test"),
         "consent": _section_values(data, "consent"),
@@ -5189,6 +5251,8 @@ def application_detail(request, pk):
             "form_saved_data": form_saved_data,
             "fields": fields,
             "language_rows": language_rows if is_macro_kiosk_application(app) else [],
+            "macro_employment_rows": _application_display_context(app).get("macro_employment_rows", []) if is_macro_kiosk_application(app) else [],
+            "macro_education_rows": _application_display_context(app).get("macro_education_rows", []) if is_macro_kiosk_application(app) else [],
             "can_edit_macro_office": role == "hr" and is_macro_kiosk_application(app),
             "can_edit_insitemy_office": role in {"hr", "administration"} and is_insitemy_application(app),
             "insitemy_office_data": (
@@ -5196,6 +5260,7 @@ def application_detail(request, pk):
                 if isinstance(saved_data.get("insitemy_office_use", {}), dict) else {}
             ),
             "occupation_label": occupation_label,
+            "residence_label": _residence_label(fields) if is_macro_kiosk_application(app) else "",
             "pi": pi,
             "decl": decl,
             "iq": saved_data.get("iq_test", {}),

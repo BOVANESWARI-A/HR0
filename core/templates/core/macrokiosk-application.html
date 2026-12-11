@@ -323,6 +323,72 @@
 <div><img src="{% static "core/assets/images/experience.png" %}" alt="Stalwart Business Solutions" width="120"></div>
 </div>
 <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+{% for row in macro_employment_rows %}
+<div class="bg-silver p-4 rounded mb-3">
+<div class="row">
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date From</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="datefrom">{{ row.datefrom|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date To</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="dateto">{{ row.dateto|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-8 col-xl-8 col-lg-8 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Name of Employer</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="height">{{ row.height|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Location</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="location">{{ row.location|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-8 col-xl-8 col-lg-8 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Name of Immediate Superior</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="superior">{{ row.superior|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Position</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="position">{{ row.position|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Start Salary</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="ssalary">{{ row.ssalary|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">End Salary</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="esalary">{{ row.esalary|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Reasons For Leaving</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="reasons">{{ row.reasons|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Brief Job Description</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="macro_2_text_1">{{ row.macro_2_text_1|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+{% empty %}
 <div class="bg-silver p-4 rounded mb-3">
 <div class="row">
 <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -382,75 +448,13 @@
 <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
 <div>
 <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Brief Job Description</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="reasons">{{ fields.reasons|default:"—" }}</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="macro_2_text_1">{{ fields.macro_2_text_1|default:"—" }}</p>
 </div>
 </div>
 </div>
 </div>
-<div class="bg-silver p-4 rounded mb-3">
-<div class="row">
-<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date From</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="datefrom">{{ fields.datefrom|default:"—" }}</p>
-</div>
-</div>
-<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date To</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="dateto">{{ fields.dateto|default:"—" }}</p>
-</div>
-</div>
-<div class="col-xxl-8 col-xl-8 col-lg-8 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Name of Employer</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="height">{{ fields.height|default:"—" }}</p>
-</div>
-</div>
-<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Location</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="location">{{ fields.location|default:"—" }}</p>
-</div>
-</div>
-<div class="col-xxl-8 col-xl-8 col-lg-8 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Name of Immediate Superior</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="superior">{{ fields.superior|default:"—" }}</p>
-</div>
-</div>
-<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Position</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="position">{{ fields.position|default:"—" }}</p>
-</div>
-</div>
-<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Start Salary</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="ssalary">{{ fields.ssalary|default:"—" }}</p>
-</div>
-</div>
-<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">End Salary</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="esalary">{{ fields.esalary|default:"—" }}</p>
-</div>
-</div>
-<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Reasons For Leaving</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="reasons">{{ fields.reasons|default:"—" }}</p>
-</div>
-</div>
-<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
-<div>
-<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Brief Job Description</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="reasons">{{ fields.reasons|default:"—" }}</p>
-</div>
-</div>
-</div>
-</div>
+{% endfor %}
+
 </div>
 </div>
 </div>
@@ -465,12 +469,48 @@
 <div><img src="{% static "core/assets/images/college.png" %}" alt="Stalwart Business Solutions" width="120"></div>
 </div>
 <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+{% for row in macro_education_rows %}
 <div class="bg-silver p-4 rounded mb-3">
 <div class="row">
 <div class="col-xxl-8 col-xl-8 col-lg-8 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">College / University</p>
-<p class="text-extra-small font-weight-600 text-muted">{{ fields.height_2|default:"—" }}</p>
+<p class="text-extra-small font-weight-600 text-muted">{{ row.height|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Location</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="location">{{ row.location|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Year From</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="yearfrom">{{ row.yearfrom|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Year To</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="yearto">{{ row.yearto|default:"—" }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Qualification</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="qualification">{{ row.qualification|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+{% empty %}
+<div class="bg-silver p-4 rounded mb-3">
+<div class="row">
+<div class="col-xxl-8 col-xl-8 col-lg-8 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">College / University</p>
+<p class="text-extra-small font-weight-600 text-muted">{{ fields.height|default:"—" }}</p>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -499,40 +539,8 @@
 </div>
 </div>
 </div>
-<div class="bg-silver p-4 rounded mb-3">
-<div class="row">
-<div class="col-xxl-8 col-xl-8 col-lg-8 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">College / University</p>
-<p class="text-extra-small font-weight-600 text-muted">{{ fields.height_2|default:"—" }}</p>
-</div>
-</div>
-<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Location</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="location">{{ fields.location|default:"—" }}</p>
-</div>
-</div>
-<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-<div>
-<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Year From</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="yearfrom">{{ fields.yearfrom|default:"—" }}</p>
-</div>
-</div>
-<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-<div>
-<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Year To</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="yearto">{{ fields.yearto|default:"—" }}</p>
-</div>
-</div>
-<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-<div>
-<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Qualification</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="qualification">{{ fields.qualification|default:"—" }}</p>
-</div>
-</div>
-</div>
-</div>
+{% endfor %}
+
 </div>
 </div>
 </div>

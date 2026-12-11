@@ -989,6 +989,7 @@
             <div class="input-group">
               <input class="form-control macro-document-input" type="file" id="macro-doc-academic_certificate" name="academic_certificate" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"/>
               <button class="brand-button-alt" type="button" data-bs-toggle="modal" data-bs-target="#chooseModal">Upload from Media</button>
+              <button class="brand-button-alt macro-choose-more" type="button" data-input="macro-doc-academic_certificate">Upload More</button>
             </div>
             <small class="text-muted d-block mt-1 macro-selected-files" data-for="academic_certificate"></small>
           </div>
@@ -997,6 +998,7 @@
             <div class="input-group">
               <input class="form-control macro-document-input" type="file" id="macro-doc-payslips" name="payslips" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"/>
               <button class="brand-button-alt" type="button" data-bs-toggle="modal" data-bs-target="#chooseModal">Upload from Media</button>
+              <button class="brand-button-alt macro-choose-more" type="button" data-input="macro-doc-payslips">Upload More</button>
             </div>
             <small class="text-muted d-block mt-1 macro-selected-files" data-for="payslips"></small>
           </div>
@@ -1295,7 +1297,7 @@
 <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <label class="form-label mb-0" for="expectedsalary"><sup class="text-danger">*</sup>Expected Benefits</label>
-<input class="form-control" id="expectedsalary" inputmode="text" name="expectedsalary" placeholder="Expected Benefits" required="required" type="text"/>
+<textarea class="form-control" id="expectedsalary" name="expectedsalary" placeholder="Enter your expected benefits" rows="3" required="required"></textarea>
 </div>
 </div>
 <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-2 mb-lg-2">
@@ -1345,8 +1347,8 @@
 </div>
 <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
-<label class="form-label mb-0" for="ref1email"><sup class="text-danger">*</sup>Email Address</label>
-<input class="form-control" id="ref1email" name="ref1email" placeholder="Email Address" required="required" type="email"/>
+<label class="form-label mb-0" for="ref1email">Email Address</label>
+<input class="form-control" id="ref1email" name="ref1email" placeholder="Email Address" type="email"/>
 </div>
 </div>
 <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -1380,8 +1382,8 @@
 </div>
 <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
-<label class="form-label mb-0" for="ref2email"><sup class="text-danger">*</sup>Email Address</label>
-<input class="form-control" id="ref2email" name="ref1email_2" placeholder="Email Address" required="required" type="email"/>
+<label class="form-label mb-0" for="ref2email">Email Address</label>
+<input class="form-control" id="ref2email" name="ref1email_2" placeholder="Email Address" type="email"/>
 </div>
 </div>
 <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -1896,6 +1898,8 @@
       const count = Math.min(counts[key] || 0, 20);
       if (button._macroRepeatAddRow) {
         for (let row = 1; row <= count; row++) button._macroRepeatAddRow(row);
+        // Continue after restored rows; don't reuse row1 on the next Add More click.
+        repeatState[key] = Math.max(repeatState[key] || 0, count);
       }
     });
   }
@@ -1988,6 +1992,17 @@
     });
   }
 
+  // MacroKiosk residence choices are a single-answer group. Keep exactly one
+  // selection and avoid native required-checkbox validation blocking submit.
+  document.querySelectorAll('[data-single-group="macro-residence"]').forEach(function (choice) {
+    choice.addEventListener("change", function () {
+      if (!this.checked) return;
+      document.querySelectorAll('[data-single-group="macro-residence"]').forEach(function (other) {
+        if (other !== choice) other.checked = false;
+      });
+    });
+  });
+
   const same = document.querySelector('[name="same_as_residential"]');
   if (same) {
     same.addEventListener("change", function () {
@@ -2057,11 +2072,24 @@ document.addEventListener("DOMContentLoaded", function () {
   document.querySelectorAll(".macro-choose-more").forEach(function (button) {
     button.addEventListener("click", function () {
       const input = document.getElementById(button.dataset.input);
-      if (input) input.click();
+      if (input) {
+        input.dataset.keepExistingFiles = "1";
+        input.click();
+      }
     });
   });
   document.querySelectorAll(".macro-document-input").forEach(function (input) {
     input.addEventListener("change", function () {
+      if (input.dataset.keepExistingFiles === "1") {
+        const combined = new DataTransfer();
+        Array.from(input._macroExistingFiles || []).forEach(file => combined.items.add(file));
+        Array.from(input.files || []).forEach(file => combined.items.add(file));
+        input.files = combined.files;
+        input._macroExistingFiles = Array.from(combined.files);
+        input.dataset.keepExistingFiles = "0";
+      } else {
+        input._macroExistingFiles = Array.from(input.files || []);
+      }
       const output = document.querySelector('.macro-selected-files[data-for="' + CSS.escape(input.name) + '"]');
       if (!output) return;
       const files = Array.from(input.files || []);
@@ -2210,8 +2238,12 @@ document.addEventListener("DOMContentLoaded", function () {
     Object.values(groups).forEach(function(items){
       const checked=items.filter(x=>x.checked);
       if(checked.length!==1){
-        items.forEach(x=>markInvalid(x,"Select one option."));
+        // Show one group-level message, not a duplicate under every checkbox.
+        items.forEach(clearInvalid);
+        markInvalid(items[0],"Select one option.");
         if(!first) first=items[0];
+      } else {
+        items.forEach(clearInvalid);
       }
     });
 
@@ -2246,7 +2278,8 @@ document.addEventListener("DOMContentLoaded", function () {
     return true;
   }
 
-  // One checkbox per choice group.
+  // One checkbox per choice group. Keep the latest selected option and
+  // normalize any older saved state that contains multiple selections.
   document.querySelectorAll("input[type=checkbox][data-single-group]").forEach(function(cb){
     cb.addEventListener("change",function(){
       if(!this.checked) return;
@@ -2254,8 +2287,20 @@ document.addEventListener("DOMContentLoaded", function () {
       document.querySelectorAll('input[type=checkbox][data-single-group="'+CSS.escape(group)+'"]').forEach(function(x){
         if(x!==cb){x.checked=false;clearInvalid(x);}
       });
+      clearInvalid(cb);
     });
   });
+
+  // Saved MacroKiosk data may contain several old residence selections.
+  // Keep only the last checked value so the candidate sees one valid choice.
+  const residenceChoices = Array.from(document.querySelectorAll(
+    'input[type="checkbox"][data-single-group="macro-residence"]'
+  ));
+  const savedResidenceChoices = residenceChoices.filter(function(choice){ return choice.checked; });
+  if (savedResidenceChoices.length > 1) {
+    const keep = savedResidenceChoices[savedResidenceChoices.length - 1];
+    residenceChoices.forEach(function(choice){ choice.checked = (choice === keep); });
+  }
 
   tabs.forEach(function(tab,index){
     tab.addEventListener("click",function(e){

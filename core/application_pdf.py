@@ -1441,152 +1441,54 @@ def _build_tecforte(styles, app, ctx):
         return value is not None and str(value).strip() != ""
 
     def health_value(key, detail=False):
-        """Read TecForte health answers across legacy and current form key names."""
+        """Read only the exact TecForte health field (or its explicit legacy alias).
+
+        Do not fuzzy-match by words such as "health", "medical" or "date":
+        those matches can pull unrelated dates into Answer/Details columns.
+        """
         aliases = {
-            "health_job_denied": [
+            "health_job_denied": (
                 "work_related_health_history", "work_related_health",
                 "health_work_related", "work_health_history", "work_related_history",
                 "work_related_health_history_answer", "work_related_health_history_yes_no",
-                "job_denied_on_health", "job_denied_on_health_answer", "health_job_denied_answer",
+                "job_denied_on_health", "job_denied_on_health_answer",
                 "have_you_ever_left_or_been_denied_a_job_on_health_grounds",
                 "have_you_ever_left_or_been_denied_a_job_on_health_grounds_answer",
                 "left_or_denied_job_on_health_grounds",
-            ],
-            "health_job_denied_details": [
+            ),
+            "health_job_denied_details": (
                 "work_related_health_history_details", "work_related_health_details",
                 "health_work_related_details", "job_denied_on_health_details",
-            ],
+            ),
         }
+        candidates = [key, *aliases.get(key, ())]
+        normalized = {_normal_key(candidate) for candidate in candidates}
 
-        # The candidate form posts this radio as name="health_job_denied".
-        # Depending on the save path it may be nested in another dictionary
-        # instead of the top-level TecForte field map, so resolve the exact key
-        # recursively before trying legacy aliases.
-        if key == "health_job_denied":
-            target_keys = {_normal_key(name) for name in [key] + aliases.get(key, [])}
-            def _find_exact_health_answer(node):
-                if isinstance(node, dict):
-                    for child_key, child_value in node.items():
-                        if _normal_key(child_key) in target_keys and _nonempty(child_value):
-                            if isinstance(child_value, dict):
-                                for answer_key in ("answer", "yes_no", "yesno", "response", "value", "selected"):
-                                    answer = child_value.get(answer_key)
-                                    if _nonempty(answer):
-                                        return answer
-                            else:
-                                return child_value
-                        found = _find_exact_health_answer(child_value)
-                        if _nonempty(found):
-                            return found
-                elif isinstance(node, (list, tuple)):
-                    for child_value in node:
-                        found = _find_exact_health_answer(child_value)
-                        if _nonempty(found):
-                            return found
-                return ""
-            exact_answer = _find_exact_health_answer(data)
-            if _nonempty(exact_answer):
-                return exact_answer
-
-        for candidate in [key] + aliases.get(key, []):
-            value = fields.get(candidate)
-            if _nonempty(value):
-                if isinstance(value, dict):
-                    for answer_key in ("answer", "yes_no", "yesno", "response", "value", "selected"):
-                        nested_value = value.get(answer_key)
-                        if _nonempty(nested_value):
-                            return nested_value
-                else:
-                    return value
-
-        # Some TecForte submissions store this one radio answer in a nested
-        # health/work section rather than directly in tecforte_application.
-        # Search only keys that identify the job-on-health-grounds question.
-        if key == "health_job_denied":
-            def _walk_job_health_answers(node, path=()):
-                if isinstance(node, dict):
-                    for child_key, child_value in node.items():
-                        child_path = path + (str(child_key),)
-                        normalized_path = "".join(_normal_key(part) for part in child_path)
-                        leaf = _normal_key(child_key)
+        def find_exact(node):
+            if isinstance(node, dict):
+                for child_key, child_value in node.items():
+                    if _normal_key(child_key) in normalized and _nonempty(child_value):
                         if isinstance(child_value, dict):
-                            for answer_key in ("answer", "yes_no", "yesno", "response", "value", "selected"):
-                                nested = child_value.get(answer_key)
-                                if _nonempty(nested) and ("job" in normalized_path and "health" in normalized_path):
+                            for value_key in ("answer", "yes_no", "yesno", "response", "value", "selected"):
+                                nested = child_value.get(value_key)
+                                if _nonempty(nested):
                                     return nested
-                            found = _walk_job_health_answers(child_value, child_path)
-                            if _nonempty(found):
-                                return found
-                        elif _nonempty(child_value) and "job" in normalized_path and "health" in normalized_path:
-                            if not any(token in leaf for token in ("detail", "date", "month", "specify")):
-                                return child_value
-                return ""
-            nested_answer = _walk_job_health_answers(data)
-            if _nonempty(nested_answer):
-                return nested_answer
+                        elif isinstance(child_value, (list, tuple, set)):
+                            return ", ".join(str(item) for item in child_value if _nonempty(item))
+                        else:
+                            return child_value
+                for child_value in node.values():
+                    found = find_exact(child_value)
+                    if _nonempty(found):
+                        return found
+            elif isinstance(node, (list, tuple)):
+                for child_value in node:
+                    found = find_exact(child_value)
+                    if _nonempty(found):
+                        return found
+            return ""
 
-        # Older versions of the candidate form used question-oriented names
-        # rather than the health_* keys. Match by the subject of the question,
-        # while keeping answer fields separate from details/date fields.
-        subjects = {
-            # The original question says "job ... on health grounds" and may
-            # not contain the words "work" or "work-related" in its field key.
-            "health_job_denied": ("job", "health"),
-            "health_job_denied_details": ("job", "health"),
-            "health_heart": ("heart",),
-            "health_migraine": ("migraine", "headache"),
-            "health_eye": ("eye", "vision"),
-            "health_ear": ("ear", "hearing"),
-            "health_alcohol_drug": ("alcohol", "drug"),
-            "health_mental_stress": ("mental", "stress", "anxiety", "depression"),
-            "health_specialist_operation": ("specialist", "operation"),
-            "health_hospital": ("hospital",),
-            "health_treatment": ("treatment", "medical"),
-            "health_medication": ("medication",),
-            "health_covid_vaccine": ("covid", "vaccine"),
-            "health_other_issues": ("other", "health", "issues"),
-            "health_pregnant": ("pregnant",),
-        }
-        tokens = subjects.get(key, ())
-        detail_tokens = ("detail", "date", "month", "specify")
-        answer_tokens = ("answer", "yesno", "response")
-        for field_key, value in fields.items():
-            normalized = _normal_key(field_key)
-            if not _nonempty(value) or not all(token in normalized for token in tokens):
-                continue
-            is_detail = any(token in normalized for token in detail_tokens)
-            if detail and not is_detail:
-                continue
-            if not detail and is_detail:
-                continue
-            # Avoid matching a different health question that happens to
-            # share a generic token such as "health" or "medical".
-            if key in {"health_job_denied", "health_job_denied_details"}:
-                if not ("work" in normalized or "job" in normalized or "denied" in normalized):
-                    continue
-            if not detail and any(token in normalized for token in answer_tokens):
-                return value
-            if detail and is_detail:
-                return value
-            # Accept the direct question key where no explicit answer suffix
-            # is used (the common radio/select input convention).
-            if not any(token in normalized for token in detail_tokens):
-                return value
-
-        # Some TecForte form versions serialize the first work-related answer
-        # under a checkbox/radio-specific key rather than the question label.
-        if key == "health_job_denied":
-            for field_key, value in fields.items():
-                normalized = _normal_key(field_key)
-                if not _nonempty(value) or not ("work" in normalized and "health" in normalized):
-                    continue
-                if any(token in normalized for token in detail_tokens):
-                    continue
-                raw = str(value).strip().casefold()
-                if raw in {"yes", "no", "true", "false", "1", "0", "on", "off", "checked"}:
-                    return "Yes" if raw in {"yes", "true", "1", "on", "checked"} else "No"
-                return value
-        return ""
+        return find_exact(data)
 
     def ptxt(value, fallback=""):
         # The original Tecforte form leaves unanswered cells empty; do not print dash placeholders.
@@ -1892,7 +1794,7 @@ def _build_tecforte(styles, app, ctx):
         ]
         employment_table = table(
             ["", "", "", ""], rows,
-            [CONTENT_COL*.25, CONTENT_COL*.35, CONTENT_COL*.20, CONTENT_COL*.20],
+            [CONTENT_COL*.22, CONTENT_COL*.28, CONTENT_COL*.25, CONTENT_COL*.25],
         )
         employment_table.setStyle(TableStyle([
             ("SPAN", (0, 0), (0, 1)),
@@ -5294,35 +5196,137 @@ def _build_macro(styles, app, ctx):
         family_table,
         _field_grid(styles, [("How do you stay?", ctx.get("residence_label"))], 1), logo="family.png"))
 
-    # Original form's Employment History grid (five rows). The form currently
-    # captures one employment record; keep it in row 1 and leave the remaining
-    # rows blank rather than fabricating history.
-    emp_headers = ["Date From", "Date To", "Name of Employer & Location", "Position Held",
-                   "Name of Immediate Superior & Position", "Salary Start", "Salary End",
+    # MacroKiosk Add More rows are stored with repeat-group prefixes.
+    # Read each section separately because fields such as height/location are
+    # reused by Employment History and Education in the original HTML.
+    macro_saved = ctx.get("saved_data", {}) if isinstance(ctx.get("saved_data"), dict) else {}
+    macro_emp_section = macro_saved.get("macro_section_2", {}) if isinstance(macro_saved.get("macro_section_2"), dict) else {}
+    macro_edu_section = macro_saved.get("macro_section_3", {}) if isinstance(macro_saved.get("macro_section_3"), dict) else {}
+
+    def macro_text(value):
+        if isinstance(value, (list, tuple)):
+            parts = [str(v).strip() for v in value if str(v or "").strip()]
+        elif value not in (None, ""):
+            raw = str(value).strip()
+            # Older repeat-row serialization sometimes joins the same field
+            # value to itself (for example "NIH, NIH"). Remove exact repeats
+            # without changing distinct comma-separated content.
+            parts = [part.strip() for part in raw.split(",") if part.strip()]
+        else:
+            parts = []
+        unique = []
+        for part in parts:
+            if part not in unique:
+                unique.append(part)
+        return ", ".join(unique)
+
+    def macro_repeated_rows(section_data, group_number, field_names, base_data=None):
+        records = []
+        base = {name: macro_text((base_data or section_data).get(name, "")) for name in field_names}
+        if any(base.values()):
+            records.append(base)
+        pattern = re.compile(r"^repeat" + str(group_number) + r"_row(\d+)_(.+)$")
+        by_row = {}
+        for saved_key, saved_value in section_data.items():
+            match = pattern.match(str(saved_key))
+            if not match:
+                continue
+            row_number, original_name = int(match.group(1)), match.group(2)
+            # Repeated clones can include a legacy duplicate suffix.
+            original_name = re.sub(r"__\d+$", "", original_name)
+            if original_name in field_names:
+                by_row.setdefault(row_number, {})[original_name] = macro_text(saved_value)
+        for row_number in sorted(by_row):
+            record = by_row[row_number]
+            if any(record.values()):
+                records.append({name: record.get(name, "") for name in field_names})
+        # The first saved row can exist both as base fields and as repeat0_row0.
+        # Keep one copy so the first employer/education entry is not printed twice.
+        deduped = []
+        seen = set()
+        for record in records:
+            signature = tuple(record.get(name, "") for name in field_names)
+            if signature not in seen:
+                seen.add(signature)
+                deduped.append(record)
+        return deduped
+
+    emp_fields = ("datefrom", "dateto", "height", "location", "superior",
+                  "position", "ssalary", "esalary", "reasons", "macro_2_text_1")
+    employment_records = macro_repeated_rows(macro_emp_section, 0, emp_fields, macro_emp_section)
+    emp_headers = ["Date From", "Date To", "Name of Employer", "Location",
+                   "Name of Immediate Superior", "Position", "Start Salary", "End Salary",
                    "Reasons For Leaving", "Brief Job Description"]
-    emp_values = [
-        fields.get("datefrom"), fields.get("dateto"),
-        " / ".join(x for x in (str(fields.get("height") or "").strip(), str(fields.get("location") or "").strip()) if x),
-        fields.get("position"),
-        " / ".join(x for x in (str(fields.get("superior") or "").strip(), str(fields.get("position_2") or "").strip()) if x),
-        fields.get("ssalary"), fields.get("esalary"), fields.get("reasons"), fields.get("macro_2_text_1"),
-    ]
-    emp_rows = [[Paragraph(h, styles["table_head"]) for h in emp_headers]]
-    emp_rows.append([Paragraph(_escape(str(v or "—")), styles["value"]) for v in emp_values])
-    for _ in range(4):
-        emp_rows.append([Paragraph("—", styles["value"]) for _ in emp_headers])
-    emp_widths = [10*mm, 10*mm, 22*mm, 16*mm, 20*mm, 10*mm, 10*mm, 16*mm, 18*mm]
+    # Draw each cell on exactly one line. Text is gently scaled horizontally
+    # to fit its equal-width column, rather than wrapping into uneven row heights.
+    class MacroEmploymentOneLine(Flowable):
+        def __init__(self, value, font_name="Helvetica", font_size=5.0,
+                     color=INK, align="left"):
+            Flowable.__init__(self)
+            self.value = str(value or "—").replace("\n", " ").replace("\r", " ")
+            self.font_name = font_name
+            self.font_size = font_size
+            self.color = color
+            self.align = align
+            # Match the normal table row height while keeping every cell single-line.
+            self.height = 11.5
+
+        def wrap(self, avail_width, avail_height):
+            self.width = avail_width
+            return avail_width, self.height
+
+        def draw(self):
+            c = self.canv
+            c.saveState()
+            c.setFillColor(self.color)
+            c.setFont(self.font_name, self.font_size)
+            text_width = c.stringWidth(self.value, self.font_name, self.font_size)
+            usable_width = max(1, self.width - 3)
+            scale_x = min(1.0, usable_width / max(text_width, 1))
+            drawn_width = text_width * scale_x
+            if self.align == "center":
+                x = max(0, (self.width - drawn_width) / 2)
+            else:
+                x = 1.5
+            c.translate(x, 1.2)
+            c.scale(scale_x, 1)
+            c.drawString(0, 0, self.value)
+            c.restoreState()
+
+    macro_emp_head_style = ParagraphStyle(
+        "MacroEmploymentHead", parent=styles["table_head"], fontSize=6.2, leading=7.0,
+        alignment=TA_CENTER,
+    )
+    macro_emp_value_style = ParagraphStyle(
+        "MacroEmploymentValue", parent=styles["value"], fontSize=6.5, leading=7.2,
+    )
+    emp_rows = [[MacroEmploymentOneLine(h, font_name=macro_emp_head_style.fontName,
+                  font_size=6.2, color=colors.white, align="center") for h in emp_headers]]
+    for record in employment_records:
+        values = [record["datefrom"], record["dateto"], record["height"], record["location"],
+                  record["superior"], record["position"], record["ssalary"], record["esalary"],
+                  record["reasons"], record["macro_2_text_1"]]
+        emp_rows.append([MacroEmploymentOneLine(v, font_name=macro_emp_value_style.fontName,
+                         font_size=6.5, color=INK) for v in values])
+    if len(emp_rows) == 1:
+        emp_rows.append([MacroEmploymentOneLine("—", font_size=6.5) for _ in emp_headers])
+    # Use the original form's balanced column proportions, scaled to the full
+    # available table width. Cells remain single-line and the table stays full-size.
+    emp_width_weights = [9, 9, 17, 13, 17, 13, 10, 10, 15, 15]
+    emp_width_total = sum(emp_width_weights)
+    emp_widths = [CONTENT_COL * weight / emp_width_total for weight in emp_width_weights]
     emp_table = Table(emp_rows, colWidths=emp_widths, repeatRows=1, splitByRow=1)
     emp_table.setStyle(TableStyle([
         ("GRID", (0, 0), (-1, -1), 0.4, LINE),
         ("BACKGROUND", (0, 0), (-1, 0), TEAL),
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("LEFTPADDING", (0, 0), (-1, -1), 2), ("RIGHTPADDING", (0, 0), (-1, -1), 2),
-        ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3),
+        ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
     ]))
     story.extend(macro_section(styles, "Employment History",
         Paragraph("Give details of positions held, starting with your present employer including services in the national service, if any. If there is insufficient space, please continue on a separate sheet.", styles["muted"]),
         emp_table, logo="experience.png"))
+
     # MacroKiosk-only original-form tables. Keep the existing section icons,
     # field mappings and candidate-entered values; change presentation only.
     def macro_table(headers, rows, widths=None):
@@ -5341,17 +5345,21 @@ def _build_macro(styles, app, ctx):
         ]))
         return table
 
+    education_fields = ("height", "location", "yearfrom", "yearto", "qualification")
+    education_records = macro_repeated_rows(macro_edu_section, 1, education_fields, macro_edu_section)
+    education_rows = [[r["height"], r["location"], r["yearfrom"], r["yearto"], r["qualification"]]
+                      for r in education_records]
+    if not education_rows:
+        education_rows = [["", "", "", "", ""]]
     story.extend(macro_section(styles, "Education", macro_table(
         ["School / College / University", "Location", "Year From", "Year To", "Qualification"],
-        [[fields.get("height_2"), fields.get("location_2") or fields.get("location"),
-          fields.get("yearfrom"), fields.get("yearto"), fields.get("qualification")]],
-        [CONTENT_COL*.34, CONTENT_COL*.20, CONTENT_COL*.14, CONTENT_COL*.14, CONTENT_COL*.18],
+        education_rows,
+        [CONTENT_COL*.28, CONTENT_COL*.18, CONTENT_COL*.18, CONTENT_COL*.18, CONTENT_COL*.18],
     ), logo="college.png"))
-    story.extend(macro_section(styles, "Continuing Education You Are Currently Attending (If Any)", macro_table(
-        ["College / University", "Location", "Year Start", "Year Finish", "Programme"],
-        [[fields.get("height_2"), fields.get("location_3") or fields.get("location_2"), fields.get("yearfrom_2"),
-          fields.get("yearto_2"), fields.get("qualification_2") or fields.get("qualification")]],
-        [CONTENT_COL*.27, CONTENT_COL*.19, CONTENT_COL*.15, CONTENT_COL*.15, CONTENT_COL*.24],
+    story.extend(macro_section(styles, "Continuing Education", macro_table(
+        ["College / University", "Location", "Year From", "Year To", "Qualification"],
+        [[fields.get("height_2"), fields.get("location_2"), fields.get("yearfrom_2"), fields.get("yearto_2"), fields.get("qualification_2")]],
+        [CONTENT_COL*.28, CONTENT_COL*.18, CONTENT_COL*.18, CONTENT_COL*.18, CONTENT_COL*.18],
     ), logo="education.png"))
     story.extend(macro_section(styles, "Membership & Courses", macro_table(
         ["Membership (Professional Bodies, Social, Sport etc)", "Major Training Courses Attended (with date)"],
