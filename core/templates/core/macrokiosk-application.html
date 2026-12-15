@@ -17,6 +17,23 @@
 <script src="{% static "core/assets/js/css3-mediaqueries.js" %}" type="text/javascript" defer></script>
 <script src="{% static "core/assets/js/respond.min.js" %}" type="text/javascript" defer></script>
 <![endif]-->
+
+<style id="macro-hr-pdf-style">
+/* MacroKiosk HR view: neutral PDF-like presentation, without coloured fills. */
+.card.card-box{border:1px solid #cfd4da!important;border-radius:8px!important;box-shadow:none!important;margin-bottom:18px!important;background:#fff!important}
+.card.card-box>.card-header{background:#fff!important;border-bottom:1px solid #cfd4da!important;padding:12px 16px!important}
+.card.card-box>.card-header p{color:#20252b!important;font-size:13px!important;font-weight:700!important;margin:0!important;display:flex;align-items:center;gap:9px}
+.card.card-box>.card-body{background:#fff!important;padding:16px!important}
+.card.card-box .bg-silver{background:#fff!important;border:1px solid #d7dce1!important;border-radius:6px!important;padding:14px!important}
+.card.card-box table{width:100%;border-collapse:collapse!important;border:1px solid #cfd4da!important}
+.card.card-box table thead,.card.card-box table thead.table-dark{background:#f3f4f6!important;color:#20252b!important}
+.card.card-box table th,.card.card-box table td{background:#fff!important;color:#20252b!important;border:1px solid #d7dce1!important;padding:8px 10px!important;vertical-align:top}
+.card.card-box table thead th{background:#f3f4f6!important;font-weight:700!important}
+.card.card-box .text-tiny{color:#4b5563!important}
+.macro-hr-photo{width:96px;height:120px;object-fit:cover;border:1px solid #cfd4da;border-radius:4px;background:#fff;padding:3px}
+.macro-hr-signature{max-width:180px;max-height:65px;object-fit:contain;border:1px solid #cfd4da;border-radius:4px;background:#fff;padding:3px}
+.macro-hr-section-icon{font-size:16px;color:#4b5563;display:inline-flex;align-items:center}
+</style>
 </head>
 <body>
 <div class="wrapper">
@@ -135,7 +152,13 @@
 </div>
 <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
 <div class="row">
-<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3"> <img src="{% static "core/assets/images/profile.png" %}" alt="Stalwart Business Solutions" class="rounded-circle" width="100"> </div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+{% if macro_photo and macro_photo.file %}
+<img src="{{ macro_photo.file.url }}" alt="Candidate passport size photograph" class="macro-hr-photo">
+{% else %}
+<img src="{% static 'core/assets/images/profile.png' %}" alt="Candidate photograph not uploaded" class="macro-hr-photo">
+{% endif %}
+</div>
 <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Name</p>
@@ -406,13 +429,13 @@
 <div class="col-xxl-8 col-xl-8 col-lg-8 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Name of Employer</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="height">{{ fields.height|default:"—" }}</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="height">{{ fields.macro_edu_college|default:fields.height|default:"—" }}</p>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Location</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="location">{{ fields.location|default:"—" }}</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="location">{{ fields.macro_edu_location|default:fields.location|default:"—" }}</p>
 </div>
 </div>
 <div class="col-xxl-8 col-xl-8 col-lg-8 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -475,13 +498,13 @@
 <div class="col-xxl-8 col-xl-8 col-lg-8 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">College / University</p>
-<p class="text-extra-small font-weight-600 text-muted">{{ row.height|default:"—" }}</p>
+<p class="text-extra-small font-weight-600 text-muted">{{ row.macro_edu_college|default:"—" }}</p>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Location</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="location">{{ row.location|default:"—" }}</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="location">{{ row.macro_edu_location|default:"—" }}</p>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
@@ -650,8 +673,8 @@
 <div class="row">
 <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
-<table class="table table-borderless table-hover table-striped mb-0">
-<thead class="table-dark">
+<table class="table mb-0">
+<thead>
 <tr>
 <th scope="col">Language / Dialect</th>
 <th scope="col">Speak</th>
@@ -1018,7 +1041,7 @@
 {% with filename=signature.file.name|lower %}
 {% if ".jpg" in filename or ".jpeg" in filename or ".png" in filename or ".webp" in filename or ".gif" in filename %}
 <div class="mb-2">
-<img alt="Candidate's Signature" src="{{ signature.file.url }}" style="max-width:220px;max-height:90px;object-fit:contain;border:1px solid #e5e7eb;border-radius:.4rem;background:#fff;padding:.25rem;">
+<img alt="Candidate's Signature" src="{{ signature.file.url }}" class="macro-hr-signature">
 </div>
 {% endif %}
 {% endwith %}
@@ -1226,5 +1249,26 @@
 {{ application.data|json_script:"application-detail-data" }}
 
 
+
+<script id="macro-hr-section-icons">
+document.addEventListener("DOMContentLoaded", function () {
+  const icons = [
+    ["Personal Particulars","bi-person-vcard"],["Family Information","bi-people"],
+    ["Employment History","bi-briefcase"],["Education","bi-mortarboard"],
+    ["Continuing education","bi-journal-bookmark"],["Membership","bi-award"],
+    ["Courses","bi-book"],["Language / Dialect","bi-translate"],
+    ["Documents Submission","bi-folder2-open"],["MACROKIOSK Personal Data Consent","bi-shield-check"],
+    ["HR PDPA Consent Form","bi-file-earmark-lock"],["General Assignment","bi-pencil-square"]
+  ];
+  document.querySelectorAll(".card.card-box > .card-header p").forEach(function (heading) {
+    const label=(heading.textContent||"").trim();
+    const match=icons.find(function(item){return label.toLowerCase().includes(item[0].toLowerCase());});
+    if(match && !heading.querySelector(".macro-hr-section-icon")){
+      const icon=document.createElement("i"); icon.className="bi "+match[1]+" macro-hr-section-icon";
+      heading.prepend(icon);
+    }
+  });
+});
+</script>
 </body>
 </html>

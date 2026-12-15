@@ -5,7 +5,6 @@ import shutil
 import subprocess
 import tempfile
 
-import base64
 from xml.sax.saxutils import escape as xml_escape
 from django.http import HttpResponse
 from reportlab.lib import colors
@@ -43,6 +42,31 @@ IMAGES_DIR = Path(__file__).resolve().parent / "static" / "core" / "assets" / "i
 
 # OrangeFIN Asia logo from the supplied original InsiteMY form. Kept embedded so
 # the InsiteMY PDF does not depend on an extra static-file deployment.
+
+# Venovox logo from the supplied original Corporate Background Screening Consent Form.
+def _macro_venovox_logo(max_width=22 * mm, max_height=20 * mm):
+    """Load the existing Venovox logo from the project or its image assets."""
+    project_dir = Path(__file__).resolve().parent
+    candidates = (
+        project_dir / "venovox.png",
+        IMAGES_DIR / "venovox.png",
+        project_dir / "static" / "images" / "venovox.png",
+        project_dir / "core" / "static" / "core" / "assets" / "images" / "venovox.png",
+    )
+    logo_path = next((path for path in candidates if path.is_file()), None)
+    if logo_path is None:
+        return None
+    try:
+        from PIL import Image as PilImage
+        with PilImage.open(str(logo_path)) as source:
+            width, height = source.size
+        scale = min(max_width / float(width), max_height / float(height))
+        logo = Image(str(logo_path), width=width * scale, height=height * scale)
+        logo.hAlign = "CENTER"
+        return logo
+    except Exception:
+        return None
+
 _ORANGEFIN_LOGO_B64 = (
     "iVBORw0KGgoAAAANSUhEUgAAAYwAAACCCAYAAABVRP+OAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAIdUA"
     "ACHVAQSctJ0AABa+SURBVHhe7d0LkCVXWQfwSXjlIVhBwrJhM/d2siSymsRkd2cJJiyJRJEskGXndg8bxKhBoKIiCGjFskBegsEC"
@@ -5087,9 +5111,17 @@ def _build_macro(styles, app, ctx):
         ("TOPPADDING", (0, 0), (-1, -1), 2),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
     ]))
+    # MacroKiosk: use the display label prepared from section 1 so a
+    # candidate-entered value for "Others" is included in the PDF.
+    macro_position_label = (
+        ctx.get("occupation_label")
+        or fields.get("position_applied")
+        or fields.get("position")
+        or "—"
+    )
     applied_box = Table([
         [Paragraph("POST APPLIED FOR", styles["label"])],
-        [Paragraph(_escape(fields.get("position_applied") or fields.get("position") or "—"), applied_style)],
+        [Paragraph(_escape(macro_position_label), applied_style)],
         [Paragraph("COMPANY", styles["label"])],
         [Paragraph("MacroKiosk Sdn Bhd", styles["value"])],
     ], colWidths=[PAGE_WIDTH - macro_photo_col], rowHeights=[7 * mm, 17 * mm, 7 * mm, 17 * mm])
@@ -5345,10 +5377,31 @@ def _build_macro(styles, app, ctx):
         ]))
         return table
 
-    education_fields = ("height", "location", "yearfrom", "yearto", "qualification")
-    education_records = macro_repeated_rows(macro_edu_section, 1, education_fields, macro_edu_section)
-    education_rows = [[r["height"], r["location"], r["yearfrom"], r["yearto"], r["qualification"]]
-                      for r in education_records]
+    # The first Education row has dedicated field names. Map legacy saved
+    # height/location keys to those names without touching Employment History
+    # or Continuing Education data.
+    education_section = dict(macro_edu_section)
+    if not education_section.get("macro_edu_college"):
+        education_section["macro_edu_college"] = education_section.get("height", "")
+    if not education_section.get("macro_edu_location"):
+        education_section["macro_edu_location"] = education_section.get("location", "")
+    for saved_key, saved_value in list(education_section.items()):
+        match = re.match(r"^(repeat1_row\d+)_(height|location)(__\d+)?$", str(saved_key))
+        if match:
+            suffix = "macro_edu_college" if match.group(2) == "height" else "macro_edu_location"
+            new_key = f"{match.group(1)}_{suffix}{match.group(3) or ''}"
+            education_section.setdefault(new_key, saved_value)
+
+    education_fields = (
+        "macro_edu_college", "macro_edu_location", "yearfrom", "yearto", "qualification"
+    )
+    education_records = macro_repeated_rows(
+        education_section, 1, education_fields, education_section
+    )
+    education_rows = [
+        [r["macro_edu_college"], r["macro_edu_location"], r["yearfrom"], r["yearto"], r["qualification"]]
+        for r in education_records
+    ]
     if not education_rows:
         education_rows = [["", "", "", "", ""]]
     story.extend(macro_section(styles, "Education", macro_table(
@@ -5410,11 +5463,41 @@ def _build_macro(styles, app, ctx):
     ]
     general_rows = []
     for n, question in enumerate(general_questions, 1):
+        if n == 10:
+            # The current MacroKiosk form saves this as a radio field;
+            # older records may still contain the paired checkbox fields.
+            raw_answer = (
+                fields.get("macro_driving_licence")
+                or fields.get("macro_4_checkbox_19")
+                or fields.get("macro_4_checkbox_20")
+                or ""
+            )
+            answer_text = str(raw_answer or "").strip()
+            answer_lower = answer_text.casefold()
+            has_yes = answer_lower == "yes" or answer_lower.startswith("yes,")
+            has_no = answer_lower == "no" or answer_lower.startswith("no,")
+            licence_class = str(fields.get("elaborate_10") or "").strip()
+            # Some display contexts already combine the answer and class.
+            if not licence_class and has_yes and "," in answer_text:
+                licence_class = answer_text.split(",", 1)[1].strip()
+            elaborate_value = licence_class or "—"
+            general_rows.append([
+                question,
+                "✓" if has_yes else "",
+                "✓" if has_no else "",
+                elaborate_value,
+            ])
+            continue
+
         yes_value = fields.get(f"macro_4_checkbox_{2*n-1}")
         no_value = fields.get(f"macro_4_checkbox_{2*n}")
         answer = _yes_no(yes_value, no_value)
-        general_rows.append([question, "✓" if str(answer).strip().casefold() == "yes" else "",
-                             "✓" if str(answer).strip().casefold() == "no" else "", "—"])
+        general_rows.append([
+            question,
+            "✓" if str(answer).strip().casefold() == "yes" else "",
+            "✓" if str(answer).strip().casefold() == "no" else "",
+            "—",
+        ])
     story.extend(macro_section(styles, "General", macro_table(
         ["Please answer all questions", "Yes", "No", "If YES, please elaborate"], general_rows,
         [CONTENT_COL*.66, CONTENT_COL*.09, CONTENT_COL*.09, CONTENT_COL*.16],
@@ -5464,36 +5547,260 @@ def _build_macro(styles, app, ctx):
         ], 2, width=CONTENT_COL),
         logo="contract.png",
     ))
-    story.extend(macro_section(styles, "MACROKIOSK Personal Data Consent for Job Applicants",
-        Paragraph(
-            f'I <b>{_escape(fields.get("macro_5_yourname") or fields.get("name") or candidate_name)}</b>, NRIC/Passport <b>{_escape(fields.get("macro_5_nric") or fields.get("passportnumber"))}</b> hereby grant consent to VENOVOX SDN BHD to conduct background screening as part of the recruitment process.',
-            styles["body"],
-        ),
-        _field_grid(styles, [
-            ("Candidate's Name", fields.get("macro_5_name") or fields.get("name") or candidate_name),
-            ("Date", fields.get("macro_5_date") or fields.get("dateapplied") or fields.get("date")),
-            ("NRIC/Passport No.", fields.get("nric") or fields.get("passportnumber")),
-        ], width=CONTENT_COL),
-        _file_card(
-            styles,
-            "Candidate's Signature",
-            _first_file(files, "macro_doc_5_1", "applicant_signature"),
-        ),
+    # MacroKiosk-only consent forms. Keep the source wording intact and
+    # populate only the candidate/company/signature/date fields from submitted data.
+    macro_candidate_name = (
+        fields.get("macro_5_yourname")
+        or fields.get("macro_5_name")
+        or fields.get("macro_7_name")
+        or fields.get("name")
+        or candidate_name
+        or ""
+    )
+    macro_candidate_nric = (
+        fields.get("macro_5_nric")
+        or fields.get("macro_7_nric")
+        or fields.get("nric")
+        or fields.get("passportnumber")
+        or ""
+    )
+    macro_company_name = (
+        fields.get("macro_5_company")
+        or fields.get("macro_5_company_name")
+        or fields.get("company_name")
+        or fields.get("company")
+        or ""
+    )
+    macro_consent_date = (
+        fields.get("macro_5_date")
+        or fields.get("macro_7_date")
+        or fields.get("dateapplied")
+        or fields.get("date")
+        or ""
+    )
+
+    def macro_consent_value(value):
+        return xml_escape(str(value).strip()) if value is not None and str(value).strip() else ""
+
+    consent_title_style = ParagraphStyle(
+        "MacroCorporateConsentTitle", parent=styles["body"],
+        fontName="Helvetica-Bold", fontSize=10, leading=12,
+        alignment=TA_CENTER, textColor=colors.black, spaceAfter=3,
+    )
+    consent_subtitle_style = ParagraphStyle(
+        "MacroCorporateConsentSubtitle", parent=styles["body"],
+        fontSize=8, leading=10, alignment=TA_CENTER,
+        textColor=colors.black, spaceAfter=8,
+    )
+    consent_body_style = ParagraphStyle(
+        "MacroCorporateConsentBody", parent=styles["body"],
+        fontSize=7.6, leading=9.3, textColor=colors.black,
+        spaceAfter=5,
+    )
+    consent_section_style = ParagraphStyle(
+        "MacroCorporateConsentSection", parent=styles["body"],
+        fontName="Helvetica-Bold", fontSize=8, leading=10,
+        textColor=colors.black, spaceBefore=2, spaceAfter=3,
+    )
+    consent_footer_style = ParagraphStyle(
+        "MacroCorporateConsentFooter", parent=styles["body"],
+        fontSize=8, leading=10, textColor=colors.black,
+    )
+
+    # 1) Corporate Background Screening Consent Form (reference PDF 1).
+    story.append(PageBreak())
+    venovox_logo = _macro_venovox_logo()
+    if venovox_logo:
+        story.append(venovox_logo)
+    story.append(Paragraph("CORPORATE BACKGROUND SCREENING CONSENT FORM", consent_title_style))
+    story.append(Paragraph(
+        "Personal Data Protection Act 2010 (\"PDPA 2010\"),<br/>"
+        "Credit Reporting Agencies Act 2010, Central Bank of Malaysia Act 2009",
+        consent_subtitle_style,
     ))
+    story.append(Paragraph(
+        f'I, <b>{macro_consent_value(macro_candidate_name)}</b>'
+        f'{(" / " + macro_consent_value(macro_candidate_nric)) if macro_candidate_nric else ""} '
+        '(\"Candidate\"), hereby grant informed consent to '
+        f'<b>{macro_consent_value(macro_company_name)}</b> '
+        '(\"<b>Data Controller</b>\") and the appointed screening business partner, '
+        'VENOVOX SDN BHD (operating in Malaysia, Singapore, and the UK) '
+        '(\"<b>Data Processor</b>\"), to conduct background screening as part of the '
+        'recruitment selection/HR policy requirement in assessing my suitability '
+        'for selection on the position applied or continuance of my employment.',
+        consent_body_style,
+    ))
+    story.append(Paragraph("<u>AUTHORISATION FOR CORPORATE BACKGROUND CHECK</u>", consent_section_style))
+    story.append(Paragraph(
+        "I have read the Personal Data Protection Notice of the Data Controller and the Data Processor. "
+        "I explicitly consent to the collection, use and processing of all my personal data and sensitive "
+        "personal data according to the Personal Data Protection Notice of the Data Controller and the "
+        "Data Processor. I hereby authorise the Data Controller to release to the Data Processor any and "
+        "all my personal data, and information concerning my employment or application to seek verification "
+        "on certain functions to agencies and legal entities. I give my consent to the Data Controller and "
+        "Data Processor to conduct credit checks on me.",
+        consent_body_style,
+    ))
+    story.append(Paragraph(
+        "I explicitly authorise the relevant agencies and legal entities to disclose to the Data Controller, "
+        "Data Processor and their respective agents all information about or concerning me, including but "
+        "not limited to the Data Processor's affiliate companies, my previous or present employers, "
+        "educational institutions, referees, regulatory and governmental authorities, third-party service "
+        "providers / verification partners / private and public sector repositories of information / credit "
+        "bureaus and any other person, organisation or agency possessing relevant information about me "
+        "within their knowledge or record, and I agree that all such parties shall be released from and held "
+        "harmless against any liability arising from the disclosure or release of any information that is "
+        "within their knowledge or records.",
+        consent_body_style,
+    ))
+    story.append(Paragraph("<u>CONSENT TO SCREENING</u>", consent_section_style))
+    story.append(Paragraph(
+        "I understand that an investigative report may be generated on me. I agree that the Data Controller "
+        "and the Data Processor and their respective employees and agents shall be released from and held "
+        "harmless against any liability arising from the processing and the use of any personal data received "
+        "from such parties in making an employment decision regarding me. I understand that the Data "
+        "Controller may rely on this authorisation to order additional background reports, including "
+        "investigative consumer reports, during my employment without asking me further for my authorisation "
+        "as allowed by law.",
+        consent_body_style,
+    ))
+    story.append(Paragraph(
+        "I further acknowledge that any verification, screening or investigative report conducted by the "
+        "Data Processor is based on information provided by me and/or obtained from third parties. I agree "
+        "that the Data Processor and its employees and agents shall be released from and held harmless against "
+        "any liability arising from the results of such screening or report and acknowledge that the "
+        "reliability, accuracy and completeness of any report depend on the veracity and completeness of the "
+        "information provided by me.",
+        consent_body_style,
+    ))
+    story.append(Paragraph(
+        "I agree that a copy of this form shall be treated as valid and enforceable as the original. I certify "
+        "that all the personal information I provided is true and correct. I understand that misrepresentation "
+        "or omission will constitute sufficient ground for rejection or for subsequent dismissal if I am hired.",
+        consent_body_style,
+    ))
+    story.append(Paragraph("<u>ACKNOWLEDGEMENT AND RELEASE</u>", consent_section_style))
+    story.append(Paragraph(
+        "I hereby provide my consent to the processing of my personal data according to the Personal Data "
+        "Protection Notice of the Data Controller and the Data Processor, as well as in the manner as may be "
+        "further described in this Consent Form, freely, voluntarily, and on an informed basis.",
+        consent_body_style,
+    ))
+
+    macro_signature_upload = _first_file(
+        files, "pdpa_signature", "macro_doc_5_1", "applicant_signature",
+        "signature_of_applicant", "declaration_signature", "consent_signature",
+    )
+    if not macro_signature_upload:
+        macro_signature_upload = next((
+            uploaded for key, uploaded in files.items()
+            if uploaded and any(token in str(key).casefold() for token in ("signature", "signatory", "pdpa"))
+        ), None)
+    macro_signature_flowable = (
+        _file_flowable(styles, macro_signature_upload, max_width=48 * mm, max_height=18 * mm)
+        if macro_signature_upload else Paragraph("&nbsp;", consent_footer_style)
+    )
+    macro_signature_cell = Table(
+        [
+            [macro_signature_flowable],
+            [Paragraph("<b>Candidate's Signature</b>", consent_footer_style)],
+        ],
+        colWidths=[CONTENT_COL * 0.62],
+    )
+    macro_signature_cell.setStyle(TableStyle([
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
+    ]))
+    signature_footer = Table(
+        [
+            [macro_signature_cell, Paragraph(
+                f"<b>Date: {macro_consent_value(macro_consent_date)}</b>", consent_footer_style
+            )],
+            [Paragraph(
+                f"<b>Candidate's Name: {macro_consent_value(macro_candidate_name)}</b>",
+                consent_footer_style,
+            ), ""],
+            [Paragraph(
+                f"<b>Candidate's NRIC / PASSPORT NO: {macro_consent_value(macro_candidate_nric)}</b>",
+                consent_footer_style,
+            ), ""],
+        ],
+        colWidths=[CONTENT_COL * 0.62, CONTENT_COL * 0.38],
+    )
+    signature_footer.setStyle(TableStyle([
+        ("SPAN", (0, 1), (1, 1)),
+        ("SPAN", (0, 2), (1, 2)),
+        ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 2),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 2),
+        ("TOPPADDING", (0, 0), (-1, -1), 3),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+    ]))
+    story.append(signature_footer)
+
+    # Keep a visible gap between the Background Consent form and General Assignment.
+    story.append(Spacer(1, 5 * mm))
     story.extend(macro_section(styles, "General Assignment",
         Paragraph("If you are selected for the applied position, please share with us on what you can contribute to MACROKIOSK.", styles["body"]),
         Paragraph(_escape(fields.get("macro_6_text_1")), styles["value"]),
         logo="writing.png",
     ))
-    story.extend(macro_section(styles, "HR PDPA Consent Form",
-        Paragraph("The information you provide will be used and processed by MACROKIOSK for purposes related to your registration of interest and the processing of your application for employment. By giving your consent, you agree to your data being used in conjunction with recruitment and employment purposes.", styles["body"]),
-        _field_grid(styles, [
-            ("Name", fields.get("macro_7_name") or fields.get("name") or candidate_name),
-            ("NRIC/ID No.", fields.get("macro_7_nric") or fields.get("nric") or fields.get("passportnumber")),
-            ("Date", fields.get("macro_7_date") or fields.get("dateapplied") or fields.get("date")),
-        ]),
-        logo="contract.png",
+    # 2) MACROKIOSK Personal Data Consent for Job Applicants (reference PDF 2).
+    story.append(PageBreak())
+    pdpa_title_style = ParagraphStyle(
+        "MacroApplicantPDPAHeading", parent=styles["body"],
+        fontName="Helvetica-Bold", fontSize=10, leading=12,
+        alignment=TA_CENTER, textColor=colors.black, spaceAfter=8,
+    )
+    pdpa_body_style = ParagraphStyle(
+        "MacroApplicantPDPAContent", parent=styles["body"],
+        fontSize=8.4, leading=11, textColor=colors.black, spaceAfter=8,
+    )
+    pdpa_footer_style = ParagraphStyle(
+        "MacroApplicantPDPAFooter", parent=styles["body"],
+        fontSize=8.5, leading=12, textColor=colors.black, spaceAfter=3,
+    )
+    story.append(Paragraph("Confidential", ParagraphStyle(
+        "MacroApplicantPDPAConfidential", parent=pdpa_body_style,
+        alignment=TA_RIGHT, fontSize=7.5, spaceAfter=5,
+    )))
+    story.append(Paragraph(
+        "MACROKIOSK Personal Data Consent for Job Applicants", pdpa_title_style
     ))
+    pdpa_paragraphs = [
+        "The information you provide in your curriculum vitae and such other information, whether verbal or otherwise, provided by you to MACROKIOSK, will be used and processed by or on behalf of MACROKIOSK for purposes related to your registration of interest in current or future employment with MACROKIOSK and for the processing of your application for employment.",
+        "We will collect and use the personal data that you have supplied to facilitate the processing of your application for employment purposes. We will use personal information such as telephone number and or email address to contact you on job opportunities. Please note that the information you provide may be used by a third party to enable us to process your application. These third parties are to carry out some of the processing and administrative functions for MACROKIOSK and would take care to maintain the appropriate levels or security and confidentiality and only use the information as instructed by MACROKIOSK.",
+        "The personal data held by MACROKIOSK relating to the applicants will be kept strictly confidential. MACROKIOSK may collect information through other sources for processing and evaluating your application for employment. If your application is successful, the information will be used in the administration of your employment.",
+        "As part of assessing your suitability to work with MACROKIOSK, we may use your information to conduct reference checks in accordance with MACROKIOSK HR Policy. If necessary, MACROKIOSK may provide your personal data to Ministries, public agencies, statutory boards or other similar organisations for evaluating your application.",
+        "If your application is unsuccessful, MACROKIOSK may retain and use the information which you provided for 2 years (or such longer period as required by law) from the receipt of your curriculum vitae to deal with any matter which may arise in connection with your application, for purposes of contacting you in connection with ongoing recruitment opportunities, as well as for data analysis and business purposes.",
+        "By giving your consent, you agree to your data being used in conjunction with the recruitment and employment purposes. If you have any enquiries, please email to hr@macrokiosk.com.",
+    ]
+    for pdpa_paragraph in pdpa_paragraphs:
+        story.append(Paragraph(pdpa_paragraph, pdpa_body_style))
+    story.append(Spacer(1, 5 * mm))
+    story.append(Paragraph("I have read and consent to the above.", pdpa_footer_style))
+    story.append(Spacer(1, 5 * mm))
+    if macro_signature_upload:
+        story.append(_file_flowable(styles, macro_signature_upload, max_width=48 * mm, max_height=18 * mm))
+    story.append(Paragraph("________________________", pdpa_footer_style))
+    story.append(Spacer(1, 2 * mm))
+    pdpa_values = Table(
+        [
+            [Paragraph(f"<b>Name: {macro_consent_value(fields.get('macro_7_name') or macro_candidate_name)}</b>", pdpa_footer_style)],
+            [Paragraph(f"<b>NRIC /ID No.: {macro_consent_value(fields.get('macro_7_nric') or macro_candidate_nric)}</b>", pdpa_footer_style)],
+            [Paragraph(f"<b>Date: {macro_consent_value(fields.get('macro_7_date') or macro_consent_date)}</b>", pdpa_footer_style)],
+        ],
+        colWidths=[CONTENT_COL],
+    )
+    pdpa_values.setStyle(TableStyle([
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 2),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+    ]))
+    story.append(pdpa_values)
 
     if _hr_view(ctx):
         # MacroKiosk HR-only fields from the HTML "OFFICE USE ONLY" panel.

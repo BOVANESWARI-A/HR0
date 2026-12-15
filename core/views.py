@@ -1912,6 +1912,29 @@ def _collect_post_data(request):
 
 
 def _macro_section_post_values(request, section, values):
+
+
+    
+    # MacroKiosk only: the Driving Licence answer is now one radio field.
+    # Keep the legacy keys too so existing PDF/HR display mappings continue working.
+    if section == "macro_section_4":
+        driving_choice = str(request.POST.get("macro_driving_licence", "") or "").strip()
+        if driving_choice not in {"Yes", "No"}:
+            # Backward compatibility with older deployed HTML revisions.
+            driving_yes = bool(request.POST.get("macro_4_checkbox_19"))
+            driving_no = bool(request.POST.get("macro_4_checkbox_20"))
+            driving_class = str(request.POST.get("elaborate_10", "") or "").strip()
+            if driving_yes and not driving_no:
+                driving_choice = "Yes"
+            elif driving_no and not driving_yes:
+                driving_choice = "No"
+            elif driving_yes and driving_no:
+                driving_choice = "Yes" if driving_class else "No"
+
+        values["macro_driving_licence"] = driving_choice
+        values["macro_4_checkbox_19"] = "Yes" if driving_choice == "Yes" else ""
+        values["macro_4_checkbox_20"] = "No" if driving_choice == "No" else ""
+
     if section == "macro_section_3":
         for field_name in ("lang_other", "lang_other_2"):
             value = request.POST.get(field_name, "").strip()
@@ -1999,6 +2022,11 @@ def _section_field_names(section, request):
                 "reasons","macro_2_text_1"
             },
             "macro_section_3": {
+                
+                "macro_edu_college",  
+                "macro_edu_location",
+
+    
                 "height","location","yearfrom","yearto","qualification","height_2","location_2",
                 "yearfrom_2","yearto_2","qualification_2","height_3","height_4","height_5",
                 "lang","lang_2","lang_3","lang_4","lang_5","lang_6","lang_7","lang_8","lang_9",
@@ -2010,7 +2038,7 @@ def _section_field_names(section, request):
                 "macro_4_checkbox_5","macro_4_checkbox_6","macro_4_checkbox_7","macro_4_checkbox_8",
                 "macro_4_checkbox_9","macro_4_checkbox_10","macro_4_checkbox_11","macro_4_checkbox_12",
                 "macro_4_checkbox_13","macro_4_checkbox_14","macro_4_checkbox_15","macro_4_checkbox_16",
-                "macro_4_checkbox_17","macro_4_checkbox_18","macro_4_checkbox_19","macro_4_checkbox_20",
+                "macro_4_checkbox_17","macro_4_checkbox_18","macro_4_checkbox_19","macro_4_checkbox_20","macro_driving_licence",
                 "elaborate","elaborate_2","elaborate_3","elaborate_4","elaborate_5","elaborate_6",
                 "elaborate_7","elaborate_8","elaborate_9","elaborate_10","lastsalary","lastsalary_2",
                 "expectedsalary","ref1name","ref1pos","ref1com","ref1email","ref1phn",
@@ -4316,6 +4344,19 @@ def _yes_no_details(answer, details):
     return answer
 
 
+def _macro_driving_licence_display(data):
+    """Build the MacroKiosk driving-licence answer with its entered class."""
+    section = _section_values(data, "macro_section_4")
+    answer = (
+        section.get("macro_driving_licence")
+        or section.get("macro_4_checkbox_19")
+        or section.get("macro_4_checkbox_20")
+        or ""
+    )
+    details = section.get("elaborate_10") or ""
+    return _yes_no_details(answer, details)
+
+
 def _files_by_field(app):
     mapping = SafeDisplayDict()
     for uploaded in app.files.all().order_by("uploaded_at", "id"):
@@ -4430,19 +4471,34 @@ def _application_display_context(app):
     data = app.data if isinstance(app.data, dict) else {}
     fields = _flatten_application_data(data)
     fields = _macro_family_field_aliases(fields)
+    section1 = _section_values(data, "macro_section_1")
     section3 = _section_values(data, "macro_section_3")
-    fields["lang_other"] = (
-        section3.get("lang_other")
-        or section3.get("others")
-        or fields.get("lang_other")
-        or fields.get("others")
-    )
-    fields["lang_other_2"] = (
-        section3.get("lang_other_2")
-        or section3.get("others_2")
-        or fields.get("lang_other_2")
-        or fields.get("others_2")
-    )
+
+    # MacroKiosk reuses the names `others` and `others_2` in Position Applied
+    # and Family Information. Keep those values sourced from section 1 only.
+    if is_macro_kiosk_application(app):
+        fields["others"] = section1.get("others", "")
+        fields["others_2"] = section1.get("others_2", "")
+
+    # Language / Dialect must use only its own section-3 fields. Older records
+    # may have stored these as scalar `others` / `others_2` values; ignore lists
+    # because they contain values from the other sections' duplicate names.
+    legacy_lang_other = section3.get("others", "")
+    legacy_lang_other_2 = section3.get("others_2", "")
+    if isinstance(legacy_lang_other, (list, tuple, dict)):
+        legacy_lang_other = ""
+    if isinstance(legacy_lang_other_2, (list, tuple, dict)):
+        legacy_lang_other_2 = ""
+    fields["lang_other"] = section3.get("lang_other") or legacy_lang_other or ""
+    fields["lang_other_2"] = section3.get("lang_other_2") or legacy_lang_other_2 or ""
+
+    # The HR/PDF display should show the licence answer and its entered class
+    # together, while retaining the original `elaborate_10` value separately.
+    if is_macro_kiosk_application(app):
+        driving_display = _macro_driving_licence_display(data)
+        if driving_display:
+            fields["macro_driving_licence"] = driving_display
+            fields["macro_4_checkbox_19"] = driving_display
     personal = _section_values(data, "personal_information")
     personal["medical_display"] = _yes_no_details(
         personal.get("medical_condition"),
@@ -4500,10 +4556,33 @@ def _application_display_context(app):
         "macro_section_2", 0,
         ("datefrom", "dateto", "height", "location", "superior", "position", "ssalary", "esalary", "reasons", "macro_2_text_1"),
     )
+    # Education's first row uses dedicated names so it cannot collide with
+    # Employment History or Continuing Education fields. Keep legacy aliases
+    # for applications saved before these dedicated names were introduced.
+    education_section = data.get("macro_section_3", {})
+    if not isinstance(education_section, dict):
+        education_section = {}
+    else:
+        education_section = dict(education_section)
+    if not education_section.get("macro_edu_college"):
+        education_section["macro_edu_college"] = education_section.get("height", "")
+    if not education_section.get("macro_edu_location"):
+        education_section["macro_edu_location"] = education_section.get("location", "")
+    for saved_key, saved_value in list(education_section.items()):
+        match = re.match(r"^(repeat1_row\d+)_(height|location)(__\d+)?$", str(saved_key))
+        if match:
+            suffix = "macro_edu_college" if match.group(2) == "height" else "macro_edu_location"
+            new_key = f"{match.group(1)}_{suffix}{match.group(3) or ''}"
+            education_section.setdefault(new_key, saved_value)
+    data_for_education = dict(data)
+    data_for_education["macro_section_3"] = education_section
+    original_data = data
+    data = data_for_education
     macro_education_rows = _macro_display_rows(
         "macro_section_3", 1,
-        ("height", "location", "yearfrom", "yearto", "qualification"),
+        ("macro_edu_college", "macro_edu_location", "yearfrom", "yearto", "qualification"),
     )
+    data = original_data
     macro_continuing_education = {
         name: _section_values(data, "macro_section_3").get(name, "")
         for name in ("height_2", "location_2", "yearfrom_2", "yearto_2", "qualification_2")
@@ -4522,8 +4601,8 @@ def _application_display_context(app):
         "ref": _section_values(data, "reference"),
         "decl": _section_values(data, "declaration"),
         "files_by_field": _files_by_field(app),
-        "occupation_label": _occupation_label(fields),
-        "residence_label": _residence_label(fields),
+        "occupation_label": _occupation_label(section1) if is_macro_kiosk_application(app) else _occupation_label(fields),
+        "residence_label": _residence_label(section1) if is_macro_kiosk_application(app) else _residence_label(fields),
         
 
     }
@@ -5126,21 +5205,26 @@ def application_detail(request, pk):
                     "write": write,
                 })
 
-        # The MacroKiosk HTML reuses `others` and `others_2` in earlier
-        # sections. Django therefore receives lists for these duplicate POST
-        # names. The Language / Dialect inputs are the last occurrence of each
-        # name in the form, so use only that value here.
+        # Current Language / Dialect custom names have dedicated field names.
+        # Do not read `others` / `others_2` lists here: those names are also
+        # used by Position Applied and Family Information in MacroKiosk.
         custom_names = []
-        for name_key in ("lang_other", "lang_other_2", "others", "others_2"):
+        for name_key in ("lang_other", "lang_other_2"):
             raw_name = macro_language_section.get(name_key)
-            if name_key in {"others", "others_2"} and isinstance(raw_name, (list, tuple)):
-                raw_name = raw_name[-1] if raw_name else ""
-            elif name_key in {"others", "others_2"} and isinstance(raw_name, dict):
-                raw_name = next(reversed(raw_name.values()), "") if raw_name else ""
-
             for custom_name in _language_items(raw_name):
                 if custom_name.casefold() not in {name.casefold() for name in custom_names}:
                     custom_names.append(custom_name)
+
+        # Backward compatibility for old records that stored a single scalar
+        # language name under `others` / `others_2` in section 3.
+        if not custom_names:
+            for name_key in ("others", "others_2"):
+                raw_name = macro_language_section.get(name_key)
+                if isinstance(raw_name, (list, tuple, dict)):
+                    continue
+                for custom_name in _language_items(raw_name):
+                    if custom_name.casefold() not in {name.casefold() for name in custom_names}:
+                        custom_names.append(custom_name)
 
         # Existing MacroKiosk form provides two custom proficiency triplets.
         custom_slots = (
@@ -5198,9 +5282,18 @@ def application_detail(request, pk):
     pi.setdefault("medical_display", pi.get("medical_condition", ""))
     pi.setdefault("criminal_display", pi.get("criminal_offence", ""))
     
-    # MacroKiosk: canonical family fields for the HR application template.
+    # MacroKiosk: restore section-1 values after flattening, because section 3
+    # can contain the same legacy keys (`others` / `others_2`).
+    macro_family_section = _section_values(saved_data, "macro_section_1")
     if is_macro_kiosk_application(app):
+        for key in ("others", "others_2"):
+            fields[key] = macro_family_section.get(key, "")
         fields = _macro_family_field_aliases(fields)
+
+        driving_display = _macro_driving_licence_display(saved_data)
+        if driving_display:
+            fields["macro_driving_licence"] = driving_display
+            fields["macro_4_checkbox_19"] = driving_display
 
     # Prevent missing legacy checkbox fields from breaking application details.
     for number in range(1, 21):
@@ -5235,9 +5328,10 @@ def application_detail(request, pk):
                     )
                 )
     
-    # MacroKiosk only: derive the position applied from the saved form fields,
-    # including legacy checkbox-based submissions.
-    occupation_label = _occupation_label(fields) if is_macro_kiosk_application(app) else ""
+    # MacroKiosk only: derive Position Applied and residence labels from
+    # section 1, not the flattened mapping where section 3 may overwrite them.
+    occupation_label = _occupation_label(macro_family_section) if is_macro_kiosk_application(app) else ""
+    residence_label = _residence_label(macro_family_section) if is_macro_kiosk_application(app) else ""
     
     
     
@@ -5260,14 +5354,29 @@ def application_detail(request, pk):
                 if isinstance(saved_data.get("insitemy_office_use", {}), dict) else {}
             ),
             "occupation_label": occupation_label,
-            "residence_label": _residence_label(fields) if is_macro_kiosk_application(app) else "",
+            "residence_label": residence_label,
             "pi": pi,
             "decl": decl,
             "iq": saved_data.get("iq_test", {}),
             "emp": saved_data.get("employment_expectations", {}),
             "ref": saved_data.get("reference", {}),
             "consent": saved_data.get("consent", {}),
-            "uploaded_files": app.files.all().order_by("-uploaded_at"),
+            
+"uploaded_files": (
+    app.files.all().order_by("-uploaded_at").exclude(
+        field_name__in=("macro_doc_1_1", "macro_doc_5_1")
+    ) if is_macro_kiosk_application(app) else app.files.all().order_by("-uploaded_at")
+),
+"files_by_field": _files_by_field(app) if is_macro_kiosk_application(app) else {},
+"macro_photo": (
+    app.files.filter(field_name="macro_doc_1_1").order_by("-uploaded_at").first()
+    if is_macro_kiosk_application(app) else None
+),
+"macro_signature": (
+    app.files.filter(field_name="macro_doc_5_1").order_by("-uploaded_at").first()
+    if is_macro_kiosk_application(app) else None
+),
+
         },
     )
 

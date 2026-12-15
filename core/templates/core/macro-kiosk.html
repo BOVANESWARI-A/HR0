@@ -446,7 +446,7 @@
 <label class="form-check-label" for="macro_1_checkbox_12">Others </label>
 </div>
 <div class="pt-2">
-<input class="form-control" id="others-dup2" name="others_2" placeholder="Others" type="text"/>
+<input class="form-control" id="residence-other" name="residence_other" placeholder="Others" type="text" value="{{ saved_data.residence_other|default:'' }}"/>
 </div>
 </div>
 </div>
@@ -608,13 +608,13 @@
 <div class="col-xxl-8 col-xl-8 col-lg-8 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <label class="form-label mb-0" for="height"><sup class="text-danger">*</sup>School / College /University</label>
-<input class="form-control" id="height-dup2" name="height" placeholder="School / College /University" type="text"/>
+<input class="form-control" id="height-dup2" name="macro_edu_college" placeholder="School / College /University" type="text"/>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <label class="form-label mb-0" for="location"><sup class="text-danger">*</sup>Location</label>
-<input class="form-control" id="location-dup2" name="location" placeholder="Location" type="text"/>
+<input class="form-control" id="location-dup2" name="macro_edu_location" placeholder="Location" type="text"/>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
@@ -1252,11 +1252,11 @@
 <label class="form-label mb-0" for="condition"><sup class="text-danger">*</sup>Do you have a valid driving licence? What class?</label>
 <div class="mb-2">
 <div class="form-check form-check-inline">
-<input class="form-check-input" data-single-group="macro-general-10" id="macro_4_checkbox_19_yes" name="macro_4_checkbox_19" type="checkbox" value="Yes"/>
+<input class="form-check-input" data-single-group="macro-general-10" id="macro_4_checkbox_19_yes" name="macro_driving_licence" type="radio" value="Yes"/>
 <label class="form-check-label" for="macro_4_checkbox_19_yes">Yes</label>
 </div>
 <div class="form-check form-check-inline">
-<input class="form-check-input" data-single-group="macro-general-10" id="macro_4_checkbox_20_no" name="macro_4_checkbox_20" type="checkbox" value="No"/>
+<input class="form-check-input" data-single-group="macro-general-10" id="macro_4_checkbox_20_no" name="macro_driving_licence" type="radio" value="No"/>
 <label class="form-check-label" for="macro_4_checkbox_20_no">No</label>
 </div>
 </div>
@@ -1951,6 +1951,37 @@
         }
       });
 
+      // MacroKiosk Driving Licence: older saved data may have both Yes and No.
+      // Restore only one choice. If a licence class was entered, retain Yes;
+      // otherwise retain No. This prevents both boxes being checked on reload.
+      const drivingYes = document.getElementById("macro_4_checkbox_19_yes");
+      const drivingNo = document.getElementById("macro_4_checkbox_20_no");
+      const drivingClass = document.querySelector('[name="elaborate_10"]');
+      if (drivingYes && drivingNo && drivingYes.checked && drivingNo.checked) {
+        if (drivingClass && String(drivingClass.value || "").trim()) {
+          drivingNo.checked = false;
+        } else {
+          drivingYes.checked = false;
+        }
+      }
+
+      // Restore legacy Driving Licence values into the new mutually-exclusive radio group.
+      const drivingYesRadio = document.getElementById("macro_4_checkbox_19_yes");
+      const drivingNoRadio = document.getElementById("macro_4_checkbox_20_no");
+      const savedDrivingSection = saved.macro_section_4 || {};
+      if (drivingYesRadio && drivingNoRadio) {
+        const savedDrivingChoice = savedDrivingSection.macro_driving_licence;
+        const legacyYes = savedDrivingSection.macro_4_checkbox_19;
+        const legacyNo = savedDrivingSection.macro_4_checkbox_20;
+        if (savedDrivingChoice === "Yes" || legacyYes === "Yes" || legacyYes === true) {
+          drivingYesRadio.checked = true;
+          drivingNoRadio.checked = false;
+        } else if (savedDrivingChoice === "No" || legacyNo === "No" || legacyNo === true) {
+          drivingNoRadio.checked = true;
+          drivingYesRadio.checked = false;
+        }
+      }
+
       // Backward compatibility for data saved by the older duplicate field names.
       const old5 = saved.macro_section_5 || {};
       const old7 = saved.macro_section_7 || {};
@@ -2277,6 +2308,24 @@ document.addEventListener("DOMContentLoaded", function () {
     if(first){ first.scrollIntoView({behavior:"smooth",block:"center"}); try{first.focus();}catch(_){} return false; }
     return true;
   }
+
+  // MacroKiosk Driving Licence: always keep Yes/No mutually exclusive.
+  // This explicit handler is scoped only to the driving-licence question.
+  [document.getElementById("macro_4_checkbox_19_yes"),
+   document.getElementById("macro_4_checkbox_20_no")].forEach(function(choice){
+    if (!choice) return;
+    choice.addEventListener("change", function(){
+      if (!this.checked) return;
+      const otherId = this.id === "macro_4_checkbox_19_yes"
+        ? "macro_4_checkbox_20_no" : "macro_4_checkbox_19_yes";
+      const other = document.getElementById(otherId);
+      if (other) {
+        other.checked = false;
+        clearInvalid(other);
+      }
+      clearInvalid(this);
+    });
+  });
 
   // One checkbox per choice group. Keep the latest selected option and
   // normalize any older saved state that contains multiple selections.
