@@ -18,6 +18,22 @@
 <script src="{% static 'core/assets/js/respond.min.js' %}" type="text/javascript" defer></script>
 <![endif]-->
 <link rel="stylesheet" href="{% static 'core/assets/icons/bootstrap-icons/bootstrap-icons.min.css' %}">
+<style id="shared-macrokiosk-application-ui">
+/* MacroKiosk HR view: neutral PDF-like presentation, without coloured fills. */
+.card.card-box{border:1px solid #cfd4da!important;border-radius:8px!important;box-shadow:none!important;margin-bottom:18px!important;background:#fff!important}
+.card.card-box>.card-header{background:#fff!important;border-bottom:1px solid #cfd4da!important;padding:12px 16px!important}
+.card.card-box>.card-header p{color:#20252b!important;font-size:13px!important;font-weight:700!important;margin:0!important;display:flex;align-items:center;gap:9px}
+.card.card-box>.card-body{background:#fff!important;padding:16px!important}
+.card.card-box .bg-silver{background:#fff!important;border:1px solid #d7dce1!important;border-radius:6px!important;padding:14px!important}
+.card.card-box table{width:100%;border-collapse:collapse!important;border:1px solid #cfd4da!important}
+.card.card-box table thead,.card.card-box table thead.table-dark{background:#f3f4f6!important;color:#20252b!important}
+.card.card-box table th,.card.card-box table td{background:#fff!important;color:#20252b!important;border:1px solid #d7dce1!important;padding:8px 10px!important;vertical-align:top}
+.card.card-box table thead th{background:#f3f4f6!important;font-weight:700!important}
+.card.card-box .text-tiny{color:#4b5563!important}
+.macro-hr-photo{width:96px;height:120px;object-fit:cover;border:1px solid #cfd4da;border-radius:4px;background:#fff;padding:3px}
+.macro-hr-signature{max-width:180px;max-height:65px;object-fit:contain;border:1px solid #cfd4da;border-radius:4px;background:#fff;padding:3px}
+.macro-hr-section-icon{font-size:16px;color:#4b5563;display:inline-flex;align-items:center}
+</style>
 </head>
 <body>
 {% if messages %}<div class="position-fixed top-0 end-0 p-3" style="z-index:9999">{% for message in messages %}<div class="alert alert-info shadow-sm">{{ message }}</div>{% endfor %}</div>{% endif %}
@@ -105,7 +121,6 @@
                       <div class="d-flex align-items-center justify-content-between">
                         <div>
                           <p class="text-medium font-weight-600"><span>#{{ application.pk }}</span>{% if position %} - <span>{{ position }}</span>{% endif %}</p>
-                          <p class="text-extra-small font-weight-400 text-muted">{{ application.candidate.full_name|default:application.candidate.email }}</p>
                         </div>
                         <div class="d-flex gap-2"><a href="{% url 'application_detail' application.pk %}?download=pdf" class="brand-button-alt btn-sm" target="_blank" rel="noopener"><i class="bi bi-download"></i>&nbsp;&nbsp;PDF</a><a href="{% url 'application_detail' application.pk %}?download=zip" class="brand-button-alt btn-sm"><i class="bi bi-file-earmark-zip"></i>&nbsp;&nbsp;All Files</a> </div>
                       </div>
@@ -1181,6 +1196,30 @@
     valueP.textContent = resolve(labelP) || EMPTY;
   });
 })();
+</script>
+<script id="shared-application-section-icons">
+document.addEventListener("DOMContentLoaded", function () {
+  const icons = [
+    ["Personal Particulars","bi-person-vcard"], ["Personal Information","bi-person-vcard"],
+    ["Family Information","bi-people"], ["Employment History","bi-briefcase"],
+    ["Employment Experience","bi-briefcase"], ["Education","bi-mortarboard"],
+    ["Academic Qualification","bi-mortarboard"], ["Continuing education","bi-journal-bookmark"],
+    ["Membership","bi-award"], ["Courses","bi-book"], ["Language / Dialect","bi-translate"],
+    ["Documents Submission","bi-folder2-open"], ["Document Submission","bi-folder2-open"],
+    ["Consent","bi-shield-check"], ["Declaration","bi-file-earmark-text"],
+    ["General Assignment","bi-pencil-square"], ["References","bi-person-lines-fill"],
+    ["Employment Particulars","bi-file-earmark-person"]
+  ];
+  document.querySelectorAll(".card.card-box > .card-header p").forEach(function (heading) {
+    const label = (heading.textContent || "").trim().toLowerCase();
+    const match = icons.find(function (item) { return label.includes(item[0].toLowerCase()); });
+    if (match && !heading.querySelector(".shared-application-section-icon")) {
+      const icon = document.createElement("i");
+      icon.className = "bi " + match[1] + " shared-application-section-icon";
+      heading.prepend(icon);
+    }
+  });
+});
 </script>
 </body>
 </html>
