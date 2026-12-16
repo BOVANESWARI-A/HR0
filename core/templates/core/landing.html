@@ -111,23 +111,80 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
 <!-- Fonts -->
 
 <style id="beta-version-ribbon-style">
-  /* Compact red Beta marker: leaves the eDocs logo and navigation unobstructed. */
-  .beta-version-ribbon {
-    position: fixed; top: 0; left: 0; width: 118px; height: 118px;
-    z-index: 2000; pointer-events: none; overflow: hidden;
-    background: #f00000; clip-path: polygon(0 0, 100% 0, 0 100%);
+  /* Force the Beta corner marker to render above the navbar on desktop and mobile. */
+  html body > .beta-version-ribbon {
+    display: block !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 118px !important;
+    height: 118px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    z-index: 2147483647 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+    clip-path: none !important;
+    -webkit-clip-path: none !important;
   }
-  .beta-version-ribbon__text {
-    position: absolute; top: 43px; left: -8px; width: 132px;
-    color: #fff; font-family: Arial, Helvetica, sans-serif;
-    font-size: 16px; font-weight: 800; line-height: 1.05;
-    letter-spacing: 1px; text-align: center; transform: rotate(-45deg);
-    transform-origin: center; text-transform: uppercase;
-    text-shadow: 0 1px 1px rgba(0,0,0,.12);
+  html body > .beta-version-ribbon::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    border-top: 118px solid #f00000;
+    border-right: 118px solid transparent;
   }
-  @media (max-width: 575.98px) {
-    .beta-version-ribbon { width: 92px; height: 92px; }
-    .beta-version-ribbon__text { top: 33px; left: -7px; width: 103px; font-size: 12px; letter-spacing: .7px; }
+  html body > .beta-version-ribbon .beta-version-ribbon__text {
+    display: block !important;
+    position: absolute !important;
+    top: 31px !important;
+    left: -9px !important;
+    width: 112px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #ffffff !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    line-height: 1.05 !important;
+    letter-spacing: .6px !important;
+    text-align: center !important;
+    text-transform: uppercase !important;
+    white-space: normal !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,.25) !important;
+    transform: rotate(-45deg) !important;
+    -webkit-transform: rotate(-45deg) !important;
+    transform-origin: center !important;
+  }
+  @media screen and (max-width: 767.98px) {
+    /* Small corner tag on phones: preserve the original eDocs logo visibility. */
+    html body > .beta-version-ribbon {
+      display: block !important;
+      width: 52px !important;
+      height: 52px !important;
+      z-index: 2147483647 !important;
+    }
+    html body > .beta-version-ribbon::before {
+      border-top-width: 52px !important;
+      border-right-width: 52px !important;
+    }
+    html body > .beta-version-ribbon .beta-version-ribbon__text {
+      display: block !important;
+      top: 14px !important;
+      left: -5px !important;
+      width: 52px !important;
+      font-size: 6.5px !important;
+      letter-spacing: .2px !important;
+      line-height: 1.05 !important;
+    }
   }
 </style>
 
