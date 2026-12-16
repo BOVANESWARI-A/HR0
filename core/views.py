@@ -20,6 +20,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
 from django.core import signing
 from django.core.mail import send_mail
 from django.db import transaction
@@ -2042,9 +2043,9 @@ def _section_field_names(section, request):
                 "elaborate","elaborate_2","elaborate_3","elaborate_4","elaborate_5","elaborate_6",
                 "elaborate_7","elaborate_8","elaborate_9","elaborate_10","lastsalary","lastsalary_2",
                 "expectedsalary","ref1name","ref1pos","ref1com","ref1email","ref1phn",
-                "ref1name_2","ref1pos_2","ref1com_2","ref1email_2","ref1phn_2","appname","dateapplied"
+                "ref1name_2","ref1pos_2","ref1com_2","ref1email_2","ref1phn_2","appname","dateapplied","macro_declaration_signature"
             },
-            "macro_section_5": {"macro_5_yourname","macro_5_nric","macro_5_name","macro_5_date","macro_doc_5_1","name","date","nric","macro_5_consent"},
+            "macro_section_5": {"macro_5_yourname","macro_5_nric","macro_5_name","macro_5_date","macro_doc_5_1","macro_background_signature","name","date","nric","macro_5_consent"},
             "macro_section_6": {"macro_6_text_1"},
             "macro_section_7": {"macro_7_name","macro_7_nric","macro_7_date","name","nric","date","macro_7_consent",
                 "office_full_name","office_permanent_address","office_current_address","office_dob","office_age","office_sex",
@@ -2474,6 +2475,9 @@ def _macro_section_validation(app, section, section_data, request=None, data_con
             errors.append("End date must be on or after start date.")
 
     elif section == "macro_section_4":
+        declaration_signature = str(section_data.get("macro_declaration_signature", "") or "").strip()
+        if not declaration_signature.startswith("data:image/") or len(declaration_signature) > 1500000:
+            errors.append("Please create or upload your applicant declaration signature.")
         for field_name in ("lastsalary_2", "ref1phn", "ref1phn_2"):
             value = str(section_data.get(field_name, "")).strip()
             if value and not value.isdigit():
@@ -2484,10 +2488,14 @@ def _macro_section_validation(app, section, section_data, request=None, data_con
                 errors.append("Please enter a valid reference email address.")
 
     elif section == "macro_section_5":
-        has_signature = app.files.filter(field_name="macro_doc_5_1").exists()
-        new_signature = bool(request and request.FILES.get("macro_doc_5_1"))
-        if not has_signature and not new_signature:
-            errors.append("Candidate signature file is required.")
+        background_signature = str(section_data.get("macro_background_signature", "") or "").strip()
+        has_signature_file = app.files.filter(field_name="macro_doc_5_1").exists()
+        new_signature_file = bool(request and request.FILES.get("macro_doc_5_1"))
+        has_drawn_signature = background_signature.startswith("data:image/") and len(background_signature) <= 1500000
+        if not (has_signature_file or new_signature_file or has_drawn_signature):
+            errors.append("Please create or upload the background check consent signature.")
+        elif background_signature and not has_drawn_signature:
+            errors.append("Please upload a valid background check consent signature image.")
 
         section_nric = _normalise_nric(section_data.get("macro_5_nric"))
         declared = _normalise_nric(section_data.get("nric"))
@@ -2823,6 +2831,45 @@ def candidate_application(request, token):
 
     saved_data = _candidate_defaults(app)
 
+    # InsiteMY only: keep the candidate's latest applicant signature reusable
+    # across later InsiteMY applications. CandidateDocument is already part of
+    # the schema, so this does not require a database migration.
+    insitemy_candidate_signature = None
+    if is_insitemy_application(app):
+        insitemy_candidate_signature = (
+            CandidateDocument.objects.filter(
+                candidate_id=candidate.pk,
+                name="InsiteMY Applicant Signature",
+            ).order_by("-uploaded_at", "-pk").first()
+        )
+
+    # MacroKiosk only: reuse the candidate's previously saved declaration
+    # signature when starting another MacroKiosk application.
+    if is_macro_kiosk_application(app):
+        current_section4 = saved_data.get("macro_section_4", {})
+        current_signature = current_section4.get("macro_declaration_signature", "") if isinstance(current_section4, dict) else ""
+        current_section5 = saved_data.get("macro_section_5", {})
+        current_background_signature = current_section5.get("macro_background_signature", "") if isinstance(current_section5, dict) else ""
+        if not current_signature or not current_background_signature:
+            previous_macro_apps = (
+                JobApplication.objects.filter(candidate_id=app.candidate_id, company__name__icontains="macro")
+                .exclude(pk=app.pk).order_by("-updated_at")
+            )
+            for previous_app in previous_macro_apps:
+                previous_data = previous_app.data if isinstance(previous_app.data, dict) else {}
+                previous_section4 = previous_data.get("macro_section_4", {})
+                previous_signature = previous_section4.get("macro_declaration_signature", "") if isinstance(previous_section4, dict) else ""
+                if isinstance(previous_signature, str) and previous_signature.startswith("data:image/"):
+                    saved_data.setdefault("macro_section_4", {})["macro_declaration_signature"] = previous_signature
+                previous_section5 = previous_data.get("macro_section_5", {})
+                previous_background_signature = previous_section5.get("macro_background_signature", "") if isinstance(previous_section5, dict) else ""
+                current_section5 = saved_data.get("macro_section_5", {})
+                current_background_signature = current_section5.get("macro_background_signature", "") if isinstance(current_section5, dict) else ""
+                if not current_background_signature and isinstance(previous_background_signature, str) and previous_background_signature.startswith("data:image/"):
+                    saved_data.setdefault("macro_section_5", {})["macro_background_signature"] = previous_background_signature
+                if (isinstance(previous_signature, str) and previous_signature.startswith("data:image/")) or (isinstance(previous_background_signature, str) and previous_background_signature.startswith("data:image/")):
+                    break
+
     # ============================================================
     # POST
     # ============================================================
@@ -3095,6 +3142,57 @@ def candidate_application(request, token):
                             "filename": saved_file.file.name,
                         }
                     )
+
+                    # InsiteMY only: persist a candidate-level copy of the
+                    # uploaded/created signature for subsequent InsiteMY forms.
+                    if is_insitemy_application(app) and field_name == "applicant_signature":
+                        try:
+                            with saved_file.file.open("rb") as signature_source:
+                                signature_content = ContentFile(signature_source.read())
+                            signature_name = Path(saved_file.file.name).name
+                            candidate_signature = CandidateDocument(
+                                candidate=candidate,
+                                name="InsiteMY Applicant Signature",
+                            )
+                            candidate_signature.file.save(signature_name, signature_content, save=True)
+                            insitemy_candidate_signature = candidate_signature
+                        except (OSError, ValueError):
+                            # The application upload remains saved; a later
+                            # application can still use its own signature.
+                            pass
+
+            # If the candidate did not upload a replacement, attach their
+            # previously saved InsiteMY signature to this application so the
+            # HR view and PDF continue to use the normal ApplicationFile path.
+            if is_insitemy_application(app) and is_final:
+                has_signature = app.files.filter(field_name="applicant_signature").exists() or any(
+                    key == "applicant_signature" for key in request.FILES.keys()
+                )
+                if not has_signature:
+                    reusable_signature = CandidateDocument.objects.filter(
+                        candidate_id=candidate.pk,
+                        name="InsiteMY Applicant Signature",
+                    ).order_by("-uploaded_at", "-pk").first()
+                    if reusable_signature:
+                        try:
+                            with reusable_signature.file.open("rb") as signature_source:
+                                signature_content = ContentFile(signature_source.read())
+                            signature_copy = ApplicationFile.objects.create(
+                                application=app,
+                                field_name="applicant_signature",
+                            )
+                            signature_copy.file.save(
+                                Path(reusable_signature.file.name).name,
+                                signature_content,
+                                save=True,
+                            )
+                            uploaded_records.append({
+                                "id": signature_copy.id,
+                                "field_name": "applicant_signature",
+                                "filename": signature_copy.file.name,
+                            })
+                        except (OSError, ValueError):
+                            pass
 
             # ----------------------------------------------------
             # ADD UPLOADED FILES TO SAVED DATA
@@ -3401,6 +3499,13 @@ def candidate_application(request, token):
             ),
             "macro_photo": app.files.filter(field_name="macro_doc_1_1").order_by("-uploaded_at").first(),
             "macro_signature": app.files.filter(field_name="macro_doc_5_1").order_by("-uploaded_at").first(),
+            "candidate_signature": (
+                CandidateDocument.objects.filter(
+                    candidate_id=candidate.pk,
+                    name="InsiteMY Applicant Signature",
+                ).order_by("-uploaded_at", "-pk").first()
+                if is_insitemy_application(app) else None
+            ),
             "application_id": app.pk,
             "macro_saved_files": [
                 {"field": f.field_name, "url": f.file.url, "name": f.file.name}
@@ -5279,8 +5384,14 @@ def application_detail(request, pk):
         if not pi.get(key):
             pi[key] = fields.get(key, "")
     
-    pi.setdefault("medical_display", pi.get("medical_condition", ""))
-    pi.setdefault("criminal_display", pi.get("criminal_offence", ""))
+    pi["medical_display"] = _yes_no_details(
+        pi.get("medical_condition"),
+        pi.get("medical_condition_details"),
+    )
+    pi["criminal_display"] = _yes_no_details(
+        pi.get("criminal_offence"),
+        pi.get("criminal_offence_details"),
+    )
     
     # MacroKiosk: restore section-1 values after flattening, because section 3
     # can contain the same legacy keys (`others` / `others_2`).
@@ -5367,7 +5478,7 @@ def application_detail(request, pk):
         field_name__in=("macro_doc_1_1", "macro_doc_5_1")
     ) if is_macro_kiosk_application(app) else app.files.all().order_by("-uploaded_at")
 ),
-"files_by_field": _files_by_field(app) if is_macro_kiosk_application(app) else {},
+"files_by_field": _files_by_field(app) if (is_macro_kiosk_application(app) or is_insitemy_application(app)) else {},
 "macro_photo": (
     app.files.filter(field_name="macro_doc_1_1").order_by("-uploaded_at").first()
     if is_macro_kiosk_application(app) else None

@@ -109,8 +109,32 @@ Digital Productivity, Cloud Technology, Online Document Access, Seamless File Sh
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap">
 </noscript>
 <!-- Fonts -->
+
+<style id="beta-version-ribbon-style">
+  /* Compact red Beta marker: leaves the eDocs logo and navigation unobstructed. */
+  .beta-version-ribbon {
+    position: fixed; top: 0; left: 0; width: 118px; height: 118px;
+    z-index: 2000; pointer-events: none; overflow: hidden;
+    background: #f00000; clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+  .beta-version-ribbon__text {
+    position: absolute; top: 43px; left: -8px; width: 132px;
+    color: #fff; font-family: Arial, Helvetica, sans-serif;
+    font-size: 16px; font-weight: 800; line-height: 1.05;
+    letter-spacing: 1px; text-align: center; transform: rotate(-45deg);
+    transform-origin: center; text-transform: uppercase;
+    text-shadow: 0 1px 1px rgba(0,0,0,.12);
+  }
+  @media (max-width: 575.98px) {
+    .beta-version-ribbon { width: 92px; height: 92px; }
+    .beta-version-ribbon__text { top: 33px; left: -7px; width: 103px; font-size: 12px; letter-spacing: .7px; }
+  }
+</style>
+
 </head>
 <body data-bs-spy="scroll" data-bs-target="#mainNav" data-bs-smooth-scroll="true" tabindex="0">
+<div class="beta-version-ribbon" aria-label="Beta Version"><span class="beta-version-ribbon__text">BETA<br>VERSION</span></div>
+
 <!-- Header -->
 <header class="header">
   <nav class="navbar navbar-expand-lg navbar-dark py-3 fixed-top" id="mainNav" aria-label="Navigation Menu">

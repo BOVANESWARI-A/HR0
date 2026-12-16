@@ -1006,8 +1006,9 @@
 <button class="brand-button-alt" data-bs-target="#chooseModal" data-bs-toggle="modal" id="upload_media_4" type="button">Upload from Media</button>
 </div>
 </div>
+<div class="mb-2" id="academic-certificate-extra-fields"></div>
 <div class="text-end">
-<button class="btn btn-sm btn-outline-dark" type="button">Upload More</button>
+<button class="btn btn-sm btn-outline-dark" data-upload-more="academic_certificate" data-upload-target="academic-certificate-extra-fields" type="button">Upload More</button>
 </div>
 </div>
 <div class="mb-3">
@@ -1018,8 +1019,9 @@
 <button class="brand-button-alt" data-bs-target="#chooseModal" data-bs-toggle="modal" id="upload_media_5" type="button">Upload from Media</button>
 </div>
 </div>
+<div class="mb-2" id="payslip-extra-fields"></div>
 <div class="text-end">
-<button class="btn btn-sm btn-outline-dark" type="button">Upload More</button>
+<button class="btn btn-sm btn-outline-dark" data-upload-more="payslips" data-upload-target="payslip-extra-fields" type="button">Upload More</button>
 </div>
 </div>
 </div>
@@ -1331,11 +1333,29 @@
 <input class="form-control" id="declaration_appname" name="declaration_appname" placeholder="Applicant's Name" type="text"/>
 </div>
 <div>
-<label class="form-label mb-0" for="applicationForm"><sup class="text-danger">*</sup>Applicant's Signatory</label>
-<div class="input-group">
-<input aria-describedby="inputGroupFileAddon04" aria-label="Upload" class="form-control" id="file_applicant_signature" name="applicant_signature" type="file"/>
-<button class="brand-button-alt" data-bs-target="#chooseModal" data-bs-toggle="modal" id="upload_media_6" type="button">Upload from Media</button>
+<label class="form-label mb-2" for="file_applicant_signature"><sup class="text-danger">*</sup>Applicant's Signatory</label>
+{% if candidate_signature %}
+<div class="mb-2 p-2 border rounded bg-light" id="saved-candidate-signature">
+  <small class="d-block text-muted mb-1">Your previously saved InsiteMY signature will be reused automatically.</small>
+  <img src="{{ candidate_signature.file.url }}" alt="Saved applicant signature" style="max-width:240px;max-height:90px;object-fit:contain;"/>
 </div>
+{% endif %}
+<div class="d-flex flex-wrap gap-2 mb-2">
+  <button class="brand-button-alt" id="create-signature-toggle" type="button">Create Signature</button>
+  <label class="brand-button-alt mb-0" for="file_applicant_signature" style="cursor:pointer;">Upload Signature</label>
+</div>
+<div class="border rounded p-2 mb-2" id="signature-pad-wrap" hidden>
+  <small class="text-muted d-block mb-2">Draw your signature below using your mouse, finger, or stylus.</small>
+  <canvas id="applicant-signature-pad" width="620" height="180" style="width:100%;max-width:620px;height:180px;border:1px solid #ced4da;border-radius:4px;touch-action:none;background:#fff;"></canvas>
+  <div class="d-flex gap-2 mt-2">
+    <button class="btn btn-sm btn-outline-secondary" id="clear-signature" type="button">Clear</button>
+    <button class="btn btn-sm btn-primary" id="save-signature" type="button">Use This Signature</button>
+  </div>
+</div>
+<div class="input-group">
+<input aria-label="Upload signature image" class="form-control" id="file_applicant_signature" name="applicant_signature" accept=".png,.jpg,.jpeg,.webp" type="file"/>
+</div>
+<div class="form-text">You can create a signature or upload an image. A saved signature is reused on your next InsiteMY application unless replaced.</div>
 </div>
 </div>
 <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
@@ -1589,6 +1609,89 @@
 </script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+  // InsiteMY only: dynamically add additional academic certificates / payslips.
+  document.querySelectorAll("[data-upload-more]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      const prefix = button.getAttribute("data-upload-more");
+      const target = document.getElementById(button.getAttribute("data-upload-target"));
+      if (!target) return;
+      const count = target.querySelectorAll('input[type="file"]').length + 2;
+      const wrapper = document.createElement("div");
+      wrapper.className = "input-group mb-2";
+      const input = document.createElement("input");
+      input.type = "file";
+      input.className = "form-control";
+      input.name = prefix + "_" + count;
+      input.id = input.name;
+      input.setAttribute("aria-label", "Additional " + prefix.replaceAll("_", " "));
+      wrapper.appendChild(input);
+      target.appendChild(wrapper);
+    });
+  });
+
+  // InsiteMY only: create a signature image in the normal applicant_signature upload.
+  const signatureToggle = document.getElementById("create-signature-toggle");
+  const signatureWrap = document.getElementById("signature-pad-wrap");
+  const signatureCanvas = document.getElementById("applicant-signature-pad");
+  const signatureInput = document.getElementById("file_applicant_signature");
+  if (signatureToggle && signatureWrap && signatureCanvas && signatureInput) {
+    const ctx = signatureCanvas.getContext("2d");
+    ctx.strokeStyle = "#17202a";
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    let drawing = false;
+    let hasInk = false;
+    function point(event) {
+      const rect = signatureCanvas.getBoundingClientRect();
+      return {
+        x: (event.clientX - rect.left) * signatureCanvas.width / rect.width,
+        y: (event.clientY - rect.top) * signatureCanvas.height / rect.height
+      };
+    }
+    signatureToggle.addEventListener("click", function () {
+      signatureWrap.hidden = !signatureWrap.hidden;
+    });
+    signatureCanvas.addEventListener("pointerdown", function (event) {
+      drawing = true;
+      signatureCanvas.setPointerCapture(event.pointerId);
+      const p = point(event);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      event.preventDefault();
+    });
+    signatureCanvas.addEventListener("pointermove", function (event) {
+      if (!drawing) return;
+      const p = point(event);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      hasInk = true;
+      event.preventDefault();
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (name) {
+      signatureCanvas.addEventListener(name, function () { drawing = false; });
+    });
+    document.getElementById("clear-signature").addEventListener("click", function () {
+      ctx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+      hasInk = false;
+    });
+    document.getElementById("save-signature").addEventListener("click", function () {
+      if (!hasInk) {
+        alert("Please draw your signature before using it.");
+        return;
+      }
+      signatureCanvas.toBlob(function (blob) {
+        if (!blob) return;
+        const file = new File([blob], "applicant-signature.png", { type: "image/png" });
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        signatureInput.files = transfer.files;
+        signatureWrap.hidden = true;
+        signatureToggle.textContent = "Signature Created";
+      }, "image/png");
+    });
+  }
+
   const hiddenSection = document.getElementById("application-section");
   document.querySelectorAll('button[name="save_section"]').forEach(function (button) {
     button.addEventListener("click", function () {

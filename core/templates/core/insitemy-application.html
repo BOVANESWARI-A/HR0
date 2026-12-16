@@ -17,6 +17,22 @@
 <script src="{% static "core/assets/js/css3-mediaqueries.js" %}" type="text/javascript" defer></script>
 <script src="{% static "core/assets/js/respond.min.js" %}" type="text/javascript" defer></script>
 <![endif]-->
+<style id="insitemy-hr-macrokiosk-style">
+/* InsiteMY HR view: same clean card, table and spacing treatment as MacroKiosk. */
+.card.card-box{border:1px solid #cfd4da!important;border-radius:8px!important;box-shadow:none!important;margin-bottom:18px!important;background:#fff!important}
+.card.card-box>.card-header{background:#fff!important;border-bottom:1px solid #cfd4da!important;padding:12px 16px!important}
+.card.card-box>.card-header p{color:#20252b!important;font-size:13px!important;font-weight:700!important;margin:0!important;display:flex;align-items:center;gap:9px}
+.card.card-box>.card-body{background:#fff!important;padding:16px!important}
+.card.card-box .bg-silver{background:#fff!important;border:1px solid #d7dce1!important;border-radius:6px!important;padding:14px!important}
+.card.card-box table{width:100%;border-collapse:collapse!important;border:1px solid #cfd4da!important}
+.card.card-box table thead,.card.card-box table thead.table-dark{background:#f3f4f6!important;color:#20252b!important}
+.card.card-box table th,.card.card-box table td{background:#fff!important;color:#20252b!important;border:1px solid #d7dce1!important;padding:8px 10px!important;vertical-align:top}
+.card.card-box table thead th{background:#f3f4f6!important;font-weight:700!important}
+.card.card-box .text-tiny{color:#4b5563!important}
+.insitemy-hr-section-image{max-width:120px;height:auto;object-fit:contain}
+
+.card.card-box .row > div > img{max-width:100%;height:auto}
+</style>
 </head>
 <body>
 <div class="wrapper"> 
@@ -181,8 +197,8 @@
                     <div class="card-body">
                       <div class="d-flex align-items-center justify-content-between">
                         <div>
-                          <p class="text-medium font-weight-600"><span>INM-001</span> - <span>Java Developer</span></p>
-                          <p class="text-extra-small font-weight-400 text-muted">{{ application.candidate.full_name|default:"Candidate" }}</p>
+                          <p class="text-medium font-weight-600 mb-1"><span>#{{ application.id }}</span></p>
+                          <p class="text-extra-small font-weight-600 mb-1">Position Applied: <span id="dynamic-position-summary">Position not specified</span></p>
                         </div>
                         <div><a class="brand-button-alt btn-sm" href="{% url 'application_detail' application.id %}?download=pdf" rel="noopener" target="_blank"><i class="bi bi-download"></i>&nbsp;&nbsp;PDF</a> </div>
                       </div>
@@ -190,7 +206,7 @@
                   </div>
                   <div class="card card-box">
                     <div class="card-header">
-                      <p class="text-extra-small font-weight-500">Personal Information</p>
+                      <p class="text-extra-small font-weight-500">Personal Details</p>
                     </div>
                     <div class="card-body">
                       <div class="row">
@@ -639,7 +655,7 @@
                   </div>
                     <div class="card card-box">
                     <div class="card-header">
-                      <p class="text-extra-small font-weight-600">Documents Submission</p>
+                      <p class="text-extra-small font-weight-600">Documents Submitted</p>
                     </div>
                     <div class="card-body">
                       <div class="row">
@@ -693,12 +709,22 @@
                             </div>
                             <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                               <div>
-                                <button type="button" class="brand-button w-100"><i class="bi bi-download"></i>&nbsp;&nbsp;Academic Certificate</button>
+                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-2">Academic Certificate 2</p>
+                                {% if files_by_field.academic_certificate_2 %}
+                                {% include "core/_file_actions.html" with uploaded=files_by_field.academic_certificate_2 %}
+                                {% else %}
+                                <button type="button" class="brand-button w-100" disabled>No file uploaded</button>
+                                {% endif %}
                               </div>
                             </div>
                             <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                               <div>
-                                <button type="button" class="brand-button w-100"><i class="bi bi-download"></i>&nbsp;&nbsp;Academic Certificate</button>
+                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-2">Academic Certificate 3</p>
+                                {% if files_by_field.academic_certificate_3 %}
+                                {% include "core/_file_actions.html" with uploaded=files_by_field.academic_certificate_3 %}
+                                {% else %}
+                                <button type="button" class="brand-button w-100" disabled>No file uploaded</button>
+                                {% endif %}
                               </div>
                             </div>
                             <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -718,12 +744,30 @@
                             </div>
                             <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                               <div>
-                                <button type="button" class="brand-button w-100"><i class="bi bi-download"></i>&nbsp;&nbsp;Pay Slip 2</button>
+                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-2">Pay Slip 2</p>
+                                {% if files_by_field.payslips_2 or files_by_field.payslip_2 %}
+                                {% if files_by_field.payslips_2 %}
+                                {% include "core/_file_actions.html" with uploaded=files_by_field.payslips_2 %}
+                                {% else %}
+                                {% include "core/_file_actions.html" with uploaded=files_by_field.payslip_2 %}
+                                {% endif %}
+                                {% else %}
+                                <button type="button" class="brand-button w-100" disabled>No file uploaded</button>
+                                {% endif %}
                               </div>
                             </div>
                             <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                               <div>
-                                <button type="button" class="brand-button w-100"><i class="bi bi-download"></i>&nbsp;&nbsp;Pay Slip 3</button>
+                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-2">Pay Slip 3</p>
+                                {% if files_by_field.payslips_3 or files_by_field.payslip_3 %}
+                                {% if files_by_field.payslips_3 %}
+                                {% include "core/_file_actions.html" with uploaded=files_by_field.payslips_3 %}
+                                {% else %}
+                                {% include "core/_file_actions.html" with uploaded=files_by_field.payslip_3 %}
+                                {% endif %}
+                                {% else %}
+                                <button type="button" class="brand-button w-100" disabled>No file uploaded</button>
+                                {% endif %}
                               </div>
                             </div>
                           </div>
@@ -1012,163 +1056,6 @@
 </div>
 {% endif %}
 
-<!-- ============================================================
-     DYNAMIC SAVED APPLICATION DATA
-     This reads application.data supplied by application_detail()
-     and displays every saved field without hard-coding field names.
-     ============================================================ -->
-<div class="card card-box mt-4" id="dynamic-application-data-card">
-  <div class="card-header">
-    <p class="text-extra-small font-weight-600 mb-0">Saved Application Details</p>
-  </div>
-  <div class="card-body">
-    <div id="dynamic-application-data">
-      <p class="text-muted mb-0">Loading saved application details...</p>
-    </div>
-  </div>
-</div>
-
-<script>
-(function () {
-  function flattenObject(value, prefix, output) {
-    output = output || {};
-
-    if (value === null || value === undefined) {
-      if (prefix) output[prefix] = "";
-      return output;
-    }
-
-    if (Array.isArray(value)) {
-      if (value.length === 0) {
-        if (prefix) output[prefix] = "";
-        return output;
-      }
-
-      value.forEach(function (item, index) {
-        var key = prefix ? prefix + "[" + index + "]" : "[" + index + "]";
-        if (item !== null && typeof item === "object") {
-          flattenObject(item, key, output);
-        } else {
-          output[key] = item;
-        }
-      });
-      return output;
-    }
-
-    if (typeof value === "object") {
-      Object.keys(value).forEach(function (key) {
-        var next = prefix ? prefix + "." + key : key;
-        var item = value[key];
-
-        if (item !== null && typeof item === "object") {
-          flattenObject(item, next, output);
-        } else {
-          output[next] = item;
-        }
-      });
-      return output;
-    }
-
-    if (prefix) output[prefix] = value;
-    return output;
-  }
-
-  function humanize(key) {
-    var clean = key
-      .replace(/\[(\d+)\]/g, " $1")
-      .replace(/[._-]+/g, " ");
-
-    return clean.replace(/\b\w/g, function (letter) {
-      return letter.toUpperCase();
-    });
-  }
-
-  function displayValue(value) {
-    if (value === null || value === undefined || value === "") {
-      return "—";
-    }
-
-    if (Array.isArray(value)) {
-      return value.join(", ");
-    }
-
-    if (typeof value === "object") {
-      return JSON.stringify(value);
-    }
-
-    return String(value);
-  }
-
-  function renderSavedData() {
-    var node = document.getElementById("application-detail-data");
-    var target = document.getElementById("dynamic-application-data");
-
-    if (!target) return;
-
-    if (!node) {
-      target.innerHTML =
-        '<p class="text-muted mb-0">No application data was supplied by the server.</p>';
-      return;
-    }
-
-    try {
-      var saved = JSON.parse(node.textContent || "{}");
-      var flat = flattenObject(saved);
-      var keys = Object.keys(flat);
-
-      if (!keys.length) {
-        target.innerHTML =
-          '<p class="text-muted mb-0">No saved application details found.</p>';
-        return;
-      }
-
-      var table = document.createElement("div");
-      table.className = "table-responsive";
-
-      var rows = document.createElement("div");
-      rows.className = "row";
-
-      keys.forEach(function (key) {
-        var col = document.createElement("div");
-        col.className =
-          "col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3";
-
-        var box = document.createElement("div");
-        box.className = "border rounded p-3 h-100";
-
-        var label = document.createElement("p");
-        label.className =
-          "text-tiny theme-color-1 font-weight-500 text-uppercase mb-1";
-        label.textContent = humanize(key);
-
-        var value = document.createElement("p");
-        value.className =
-          "text-extra-small font-weight-600 text-muted mb-0";
-        value.textContent = displayValue(flat[key]);
-
-        box.appendChild(label);
-        box.appendChild(value);
-        col.appendChild(box);
-        rows.appendChild(col);
-      });
-
-      table.appendChild(rows);
-      target.innerHTML = "";
-      target.appendChild(table);
-    } catch (error) {
-      console.error("Could not render saved application data:", error);
-      target.innerHTML =
-        '<p class="text-danger mb-0">Could not read the saved application data.</p>';
-    }
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", renderSavedData);
-  } else {
-    renderSavedData();
-  }
-})();
-</script>
 
 <!-- Footer -->
             <footer id="footer" class="footer">
@@ -1262,22 +1149,28 @@
 </script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-  // The old InsiteMy receiving HTML contains sample/demo answers. Never show
-  // those values to HR; the saved application.data renderer below is the source
-  // of truth for this application.
-  // document.querySelectorAll(".content-section").forEach(function (section) {
-  //   section.style.display = "none";
-  // });
-
   const dataNode = document.getElementById("application-detail-data");
   const positionNode = document.getElementById("dynamic-position-summary");
-  if (dataNode && positionNode) {
-    try {
-      const data = JSON.parse(dataNode.textContent || "{}");
-      const personal = data.personal_information || {};
-      const position = personal.position_applied || personal.position || personal.others || "";
-      positionNode.textContent = position || "Position not specified";
-    } catch (e) {}
+  if (!dataNode || !positionNode) return;
+  try {
+    const data = JSON.parse(dataNode.textContent || "{}");
+    const personal = data.personal_information || data.personalInformation || data;
+    let position = personal.position_applied;
+    if (Array.isArray(position)) position = position.join(", ");
+    if (position && typeof position === "object") {
+      position = position.label || position.name || position.title || "";
+    }
+    // When the candidate selects "Others", show the custom position they entered,
+    // not the literal word "Others" and never a candidate/person name from another field.
+    if (String(position || "").trim().toLowerCase() === "others") {
+      position = personal.others || personal.position_applied_other || personal.other_position ||
+        data.others || data.position_applied_other || data.other_position || "";
+    }
+    positionNode.textContent = position && String(position).trim()
+      ? String(position).trim()
+      : "Position not specified";
+  } catch (e) {
+    positionNode.textContent = "Position not specified";
   }
 });
 </script>

@@ -1,4 +1,5 @@
 from io import BytesIO
+import base64
 from pathlib import Path
 import re
 import shutil
@@ -23,6 +24,7 @@ from reportlab.platypus import (
     TableStyle,
     KeepTogether,
     PageBreak,
+    CondPageBreak,
     Flowable,
 )
 
@@ -611,6 +613,37 @@ class _FixedLogo(Flowable):
 
 def _scaled_image(path, max_width, max_height):
     return _FixedLogo(path, max_width, max_height)
+
+
+def _macro_signature_flowable(styles, value, max_width=48 * mm, max_height=18 * mm):
+    """Render a MacroKiosk signature saved as an image data URI."""
+    if not isinstance(value, str):
+        return None
+    match = re.fullmatch(
+        r"data:image/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=\s]+)",
+        value.strip(),
+        flags=re.IGNORECASE,
+    )
+    if not match:
+        return None
+    try:
+        raw = base64.b64decode(re.sub(r"\s+", "", match.group(2)), validate=True)
+        from PIL import Image as PILImage
+        with PILImage.open(BytesIO(raw)) as source:
+            source.load()
+            image = source.convert("RGBA")
+            width, height = image.size
+            output = BytesIO()
+            image.save(output, format="PNG")
+        if not width or not height:
+            return None
+        scale = min(max_width / float(width), max_height / float(height))
+        output.seek(0)
+        flowable = Image(output, width=width * scale, height=height * scale)
+        flowable.hAlign = "LEFT"
+        return flowable
+    except Exception:
+        return None
 
 
 def _file_flowable(styles, uploaded, max_width=70 * mm, max_height=40 * mm):
@@ -1292,7 +1325,8 @@ def _build_insite(styles, app, ctx):
     payslip_file = files.get("payslips") or files.get("payslip") or files.get("payslip_1")
     known_document_keys = {
         "personality_test_result", "updated_resume", "identity_document",
-        "academic_certificate", "payslips", "payslip", "payslip_1",
+        "academic_certificate", "academic_certificate_2", "academic_certificate_3",
+        "payslips", "payslips_2", "payslips_3", "payslip", "payslip_1",
         "payslip_2", "payslip_3", "applicant_signature",
     }
     other_uploads = [
@@ -1320,6 +1354,8 @@ def _build_insite(styles, app, ctx):
             ("Updated Resume", files.get("updated_resume")),
             ("MyKad/NRIC/Passport", files.get("identity_document")),
             ("Academic Certificate", files.get("academic_certificate")),
+            ("Academic Certificate 2", files.get("academic_certificate_2")),
+            ("Academic Certificate 3", files.get("academic_certificate_3")),
         ], 3, width=CONTENT_COL),
         _banner(styles, "Last 3 Months Payslip", width=CONTENT_COL),
         _file_grid(styles, [
@@ -5539,12 +5575,45 @@ def _build_macro(styles, app, ctx):
         _field_grid(styles, [("Reference 1 Email Address", fields.get("ref1email")),
                             ("Reference 2 Email Address", fields.get("ref1email_2"))], 2),
         logo="reference-details.png"))
+    # MacroKiosk only: applicant signature is saved as an image data URI.
+    macro_section4 = macro_saved.get("macro_section_4", {}) if isinstance(macro_saved.get("macro_section_4"), dict) else {}
+    macro_declaration_signature = _macro_signature_flowable(
+        styles, macro_section4.get("macro_declaration_signature"),
+        max_width=48 * mm, max_height=18 * mm,
+    )
+    if not macro_declaration_signature:
+        declaration_upload = _first_file(
+            files, "macro_declaration_signature", "macro_doc_4_1", "applicant_signature"
+        )
+        macro_declaration_signature = (
+            _file_flowable(styles, declaration_upload, max_width=48 * mm, max_height=18 * mm)
+            if declaration_upload else Paragraph("&nbsp;", styles["value"])
+        )
+    declaration_signature_cell = Table(
+        [[macro_declaration_signature], [Paragraph("<b>Signature of Applicant</b>", styles["label"])]],
+        colWidths=[CONTENT_COL * .62],
+    )
+    declaration_signature_cell.setStyle(TableStyle([
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 1),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
+    ]))
+    declaration_footer = Table(
+        [[declaration_signature_cell,
+          _field(styles, "Date", fields.get("dateapplied") or fields.get("date"))]],
+        colWidths=[CONTENT_COL * .62, CONTENT_COL * .38],
+    )
+    declaration_footer.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 2),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 2),
+        ("TOPPADDING", (0, 0), (-1, -1), 2),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+    ]))
     story.extend(macro_section(styles, "Applicant Declaration",
         Paragraph("The particulars which I have stated are true and correct to the best of my knowledge and made on my own behalf. Any false or inaccurate information given will render any subsequent employment contract null and void.", styles["body"]),
-        _field_grid(styles, [
-            ("Signature of Applicant", fields.get("appname") or candidate_name),
-            ("Date", fields.get("dateapplied") or fields.get("date")),
-        ], 2, width=CONTENT_COL),
+        declaration_footer,
         logo="contract.png",
     ))
     # MacroKiosk-only consent forms. Keep the source wording intact and
@@ -5687,6 +5756,11 @@ def _build_macro(styles, app, ctx):
         consent_body_style,
     ))
 
+    macro_section5 = macro_saved.get("macro_section_5", {}) if isinstance(macro_saved.get("macro_section_5"), dict) else {}
+    macro_background_signature = _macro_signature_flowable(
+        styles, macro_section5.get("macro_background_signature"),
+        max_width=48 * mm, max_height=18 * mm,
+    )
     macro_signature_upload = _first_file(
         files, "pdpa_signature", "macro_doc_5_1", "applicant_signature",
         "signature_of_applicant", "declaration_signature", "consent_signature",
@@ -5697,8 +5771,10 @@ def _build_macro(styles, app, ctx):
             if uploaded and any(token in str(key).casefold() for token in ("signature", "signatory", "pdpa"))
         ), None)
     macro_signature_flowable = (
-        _file_flowable(styles, macro_signature_upload, max_width=48 * mm, max_height=18 * mm)
-        if macro_signature_upload else Paragraph("&nbsp;", consent_footer_style)
+        macro_background_signature
+        or (_file_flowable(styles, macro_signature_upload, max_width=48 * mm, max_height=18 * mm)
+            if macro_signature_upload else None)
+        or Paragraph("&nbsp;", consent_footer_style)
     )
     macro_signature_cell = Table(
         [
@@ -5740,15 +5816,38 @@ def _build_macro(styles, app, ctx):
     ]))
     story.append(signature_footer)
 
-    # Keep a visible gap between the Background Consent form and General Assignment.
-    story.append(Spacer(1, 5 * mm))
-    story.extend(macro_section(styles, "General Assignment",
-        Paragraph("If you are selected for the applied position, please share with us on what you can contribute to MACROKIOSK.", styles["body"]),
-        Paragraph(_escape(fields.get("macro_6_text_1")), styles["value"]),
-        logo="writing.png",
-    ))
-    # 2) MACROKIOSK Personal Data Consent for Job Applicants (reference PDF 2).
+    # MacroKiosk only: place General Assignment on its own page immediately
+    # after the Corporate Background Screening Consent Form.
     story.append(PageBreak())
+    assignment_text = str(fields.get("macro_6_text_1") or "").strip()
+    assignment_style = ParagraphStyle(
+        "MacroGeneralAssignmentResponse", parent=styles["value"],
+        fontName="Helvetica", fontSize=9.5, leading=15,
+        alignment=TA_LEFT, textColor=INK,
+        spaceAfter=9, wordWrap="LTR",
+    )
+    # Keep candidate-entered paragraphs separate and readable in the PDF.
+    assignment_paragraphs = []
+    if assignment_text:
+        normalized_assignment = assignment_text.replace("\r\n", "\n").replace("\r", "\n")
+        for paragraph_text in re.split(r"\n\s*\n+", normalized_assignment):
+            paragraph_text = paragraph_text.strip()
+            if paragraph_text:
+                assignment_paragraphs.append(Paragraph(
+                    _escape(paragraph_text).replace("\n", "<br/>"),
+                    assignment_style,
+                ))
+    else:
+        assignment_paragraphs.append(Paragraph("—", assignment_style))
+
+    story.append(KeepTogether(macro_section(styles, "General Assignment",
+        Paragraph("If you are selected for the applied position, please share with us on what you can contribute to MACROKIOSK.", styles["body"]),
+        *assignment_paragraphs,
+        logo="writing.png",
+    )))
+    # Keep the HR Personal Data Consent (PDPA) on the following page as usual.
+    story.append(PageBreak())
+    # 2) MACROKIOSK Personal Data Consent for Job Applicants (reference PDF 2).
     pdpa_title_style = ParagraphStyle(
         "MacroApplicantPDPAHeading", parent=styles["body"],
         fontName="Helvetica-Bold", fontSize=10, leading=12,
@@ -5782,8 +5881,8 @@ def _build_macro(styles, app, ctx):
     story.append(Spacer(1, 5 * mm))
     story.append(Paragraph("I have read and consent to the above.", pdpa_footer_style))
     story.append(Spacer(1, 5 * mm))
-    if macro_signature_upload:
-        story.append(_file_flowable(styles, macro_signature_upload, max_width=48 * mm, max_height=18 * mm))
+    if macro_signature_flowable:
+        story.append(macro_signature_flowable)
     story.append(Paragraph("________________________", pdpa_footer_style))
     story.append(Spacer(1, 2 * mm))
     pdpa_values = Table(
