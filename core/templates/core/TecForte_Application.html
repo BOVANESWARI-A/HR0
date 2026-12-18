@@ -138,6 +138,7 @@
 <div class="card-body">
 <div class="d-flex align-items-center justify-content-between">
 <div>
+{% for uploaded in uploaded_files %}{% if uploaded.field_name == "upload_photo" %}<div class="text-end mb-3"><img src="{{ uploaded.file.url }}" alt="Candidate passport photograph" class="macro-hr-photo"></div>{% endif %}{% endfor %}
 <p class="text-medium font-weight-600"><span>#{{ application.id }}</span> - <span>{{ occupation_label|default:"—" }}</span></p>
 </div>
 <div><a class="brand-button-alt btn-sm" href="{% url 'application_detail' application.id %}?download=pdf" rel="noopener" target="_blank"><i class="bi bi-download"></i>  PDF</a> </div>
@@ -334,7 +335,7 @@
 <p class="text-extra-small text-muted mb-2">I declare that all above declaration is accurate and to my best knowledge. If I’m found providing false info, the company has the right to terminate my employment.</p>
 <div class="row">
 <div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Full Name</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.health_declaration_full_name|default:"—" }}</p></div>
-<div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Signature</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.health_declaration_signature|default:"—" }}</p></div>
+<div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Signature</p><p class="text-extra-small font-weight-600 text-muted">{% if fields.health_declaration_signature %}<img class="macro-hr-signature" src="{{ fields.health_declaration_signature }}" alt="Health declaration signature">{% else %}—{% endif %}</p></div>
 <div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date</p><p class="text-extra-small font-weight-600 text-muted">{{ fields.health_declaration_date|default:"—" }}</p></div>
 </div>
 </div>
@@ -955,7 +956,7 @@
 <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Applicant Signature</p>
-<p class="text-extra-small font-weight-600 text-muted" data-field="applicant_signature">{{ fields.applicant_signature|default:"—" }}</p>
+<p class="text-extra-small font-weight-600 text-muted" data-field="applicant_signature">{% if fields.applicant_signature %}<img class="macro-hr-signature" src="{{ fields.applicant_signature }}" alt="Applicant signature">{% else %}—{% endif %}</p>
 </div>
 </div>
 <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -973,6 +974,7 @@
 
 
 
+{% if role == "hr" or role == "administration" %}
 <form method="post" class="card card-box mb-4 tecforte-office-use-details">
 {% csrf_token %}
 <input type="hidden" name="save_tecforte_office_use" value="1">
@@ -994,26 +996,9 @@
 <div class="col-md-4 mb-3"><label class="form-label mb-1">Assessed By</label><input class="form-control" name="office_use_assessed_by" value="{{ fields.office_use_assessed_by|default:'' }}"></div>
 <div class="col-12 text-end"><button type="submit" class="btn btn-primary">Save Office Details</button></div>
 </div></div></form>
-
-{% if tecforte_all_fields %}
-<div class="card card-box mb-4">
-<div class="card-header">
-<p class="text-extra-small font-weight-600 mb-0">Complete Saved Application Responses</p>
-</div>
-<div class="card-body">
-<div class="row">
-{% for item in tecforte_all_fields %}
-<div class="col-xxl-4 col-xl-4 col-lg-6 col-md-12 mb-3">
-<div>
-<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">{{ item.label }}</p>
-<p class="text-extra-small font-weight-600 text-muted mb-0" style="white-space:pre-wrap;overflow-wrap:anywhere;">{{ item.value }}</p>
-</div>
-</div>
-{% endfor %}
-</div>
-</div>
-</div>
 {% endif %}
+
+
 
 <div class="card card-box">
 <div class="card-header">

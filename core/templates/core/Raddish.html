@@ -230,7 +230,9 @@
                                   <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                                     <label for="payslips" class="form-label mb-0"><sup class="text-danger">*</sup>Upload Passport Size Photo</label>
                                     <div class="input-group">
-                                      <input form="applicationForm" type="file" class="form-control" id="inputGroupFile04" aria-describedby="inputGroupFileAddon04" aria-label="Upload">
+                                      <input form="applicationForm" type="file" class="form-control" id="inputGroupFile04" name="passport_photo" aria-describedby="inputGroupFileAddon04" aria-label="Upload" accept="image/*">
+                                      {% if passport_photo_file %}<div class="mt-2"><img src="{{ passport_photo_file.file.url }}" alt="Saved passport-size photograph" style="width:110px;height:135px;object-fit:cover;border:1px solid #ced4da;border-radius:4px;"></div>{% endif %}
+                                      <img id="passportPhotoPreview" alt="Passport photo preview" style="display:none;width:110px;height:135px;object-fit:cover;border:1px solid #ced4da;border-radius:4px;margin-top:8px;">
                                       <button class="brand-button-alt" type="button" id="inputGroupFileAddon04"  data-bs-toggle="modal" data-bs-target="#chooseModal">Saved Files</button>
                                     </div>
                                   </div>
@@ -1320,7 +1322,13 @@
                                     <div class="mb-3">
                                       <label for="applicant_signature" class="form-label mb-0"><sup class="text-danger">*</sup>Signature of the applicant</label>
                                       <div class="input-group">
-                                        <input form="applicationForm" type="file" name="applicant_signature" class="form-control" id="applicant_signature" aria-describedby="inputGroupFileAddon04" aria-label="Upload">
+                                        {% if signature_file %}<div class="mb-2"><img src="{{ signature_file.file.url }}" alt="Saved applicant signature" style="max-width:220px;max-height:85px;object-fit:contain;border:1px solid #ced4da;border-radius:4px;padding:4px;"><p class="text-extra-small text-muted mb-0">Previously saved signature. Draw a new one or upload another image to replace it.</p></div>{% endif %}
+                                         <div class="border rounded p-2 mb-2">
+                                           <canvas id="applicantSignatureCanvas" width="520" height="150" style="width:100%;height:110px;touch-action:none;cursor:crosshair;background:#fff;"></canvas>
+                                           <div class="text-end"><button type="button" class="btn btn-sm btn-outline-secondary" id="clearApplicantSignature">Clear signature</button></div>
+                                         </div>
+                                         <input form="applicationForm" type="file" name="applicant_signature" class="form-control" id="applicant_signature" accept="image/png,image/jpeg,image/webp" aria-label="Upload signature image">
+                                         <small class="text-muted">Draw your signature above or upload a signature picture. A saved signature remains available next time unless replaced.</small>
                                         <button class="brand-button-alt" type="button" id="inputGroupFileAddon04" data-bs-toggle="modal" data-bs-target="#chooseModal">Saved Files</button>
                                       </div>
                                     </div>
@@ -1474,6 +1482,41 @@
 {{ form_saved_data|json_script:"saved-form-data" }}
 <script>
 (function () {
+  const canvas = document.getElementById('applicantSignatureCanvas');
+  const form = document.getElementById('applicationForm');
+  const fileInput = document.getElementById('applicant_signature');
+  if (!canvas || !form || !fileInput) return;
+  const ctx = canvas.getContext('2d');
+  ctx.strokeStyle = '#111827'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  let drawing = false, hasInk = false;
+  const point = (event) => { const rect=canvas.getBoundingClientRect(); return {x:(event.clientX-rect.left)*(canvas.width/rect.width),y:(event.clientY-rect.top)*(canvas.height/rect.height)}; };
+  canvas.addEventListener('pointerdown', (event) => {drawing=true;hasInk=true;canvas.setPointerCapture(event.pointerId);const p=point(event);ctx.beginPath();ctx.moveTo(p.x,p.y);});
+  canvas.addEventListener('pointermove', (event) => {if(!drawing)return;const p=point(event);ctx.lineTo(p.x,p.y);ctx.stroke();});
+  const stop=()=>{drawing=false;}; canvas.addEventListener('pointerup',stop); canvas.addEventListener('pointercancel',stop);
+  document.getElementById('clearApplicantSignature')?.addEventListener('click',()=>{ctx.clearRect(0,0,canvas.width,canvas.height);hasInk=false;});
+  let signatureResubmitting=false;
+  form.addEventListener('submit',(event)=>{
+    if(signatureResubmitting||!hasInk||fileInput.files.length)return;
+    const originalSubmitter=event.submitter;
+    event.preventDefault();
+    canvas.toBlob((blob)=>{
+      if(!blob)return;
+      try{
+        const transfer=new DataTransfer();
+        transfer.items.add(new File([blob],'applicant_signature.png',{type:'image/png'}));
+        fileInput.files=transfer.files;
+        signatureResubmitting=true;
+        if(form.requestSubmit)form.requestSubmit(originalSubmitter);
+        else {const final= document.createElement('input');final.type='hidden';final.name=originalSubmitter?.name||'action';final.value=originalSubmitter?.value||'draft';form.appendChild(final);form.submit();}
+      }catch(e){signatureResubmitting=true;if(form.requestSubmit)form.requestSubmit(originalSubmitter);else form.submit();}
+    },'image/png');
+  });
+  const photoInput=document.getElementById('inputGroupFile04'), photoPreview=document.getElementById('passportPhotoPreview');
+  photoInput?.addEventListener('change',()=>{const file=photoInput.files?.[0];if(!file||!photoPreview)return;photoPreview.src=URL.createObjectURL(file);photoPreview.style.display='block';});
+})();
+</script>
+<script>
+(function () {
   const master = document.getElementById('applicationForm');
   if (!master) return;
   const repeatCounts = {};
@@ -1488,7 +1531,7 @@
     const key = 'repeat' + index;
     repeatCounts[key] = 0;
     const addRow = () => {
-      if (!source || repeatCounts[key] >= 20) return [];
+      if (!source || repeatCounts[key] >= 10) return [];
       const clone = source.cloneNode(true);
       const number = ++repeatCounts[key];
       const fields = Array.from(clone.querySelectorAll('input, select, textarea'));
@@ -1501,7 +1544,7 @@
       button.parentElement.before(clone);
       return fields;
     };
-    for (let row = 0; row < Math.min(Number(repeatSaved[key]) || 0, 20); row++) addRow();
+    for (let row = 0; row < Math.min(Number(repeatSaved[key]) || 0, 10); row++) addRow();
     return {button, addRow};
   });
   const repeatInput = document.createElement('input');

@@ -133,7 +133,7 @@
                           <p class="text-extra-small font-weight-500">Personal Information</p>
                         </div>
                         <div>
-                          {% if photo_file %}<a class="brand-button w-100" href="{% url 'application_detail' application.pk %}?file={{ photo_file.pk }}" target="_blank" rel="noopener"><i class="bi bi-download"></i>&nbsp;&nbsp;Photo</a>{% endif %}
+                          {% if photo_file %}<div class="d-flex flex-column align-items-end gap-2"><img class="raddish-hr-photo" src="{{ photo_file.file.url }}" alt="Candidate passport-size photograph" style="width:110px;height:135px;object-fit:cover;border:1px solid #ced4da;border-radius:4px;"><a class="brand-button w-100" href="{% url 'application_detail' application.pk %}?file={{ photo_file.pk }}" target="_blank" rel="noopener"><i class="bi bi-download"></i>&nbsp;&nbsp;Photo</a></div>{% endif %}
                         </div>
                       </div>
                     </div>
@@ -599,6 +599,12 @@
                                   <p class="text-extra-small font-weight-600 text-muted"></p>
                                 </div>
                               </div>
+                              <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
+                                <div>
+                                  <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Nature of Business</p>
+                                  <p class="text-extra-small font-weight-600 text-muted"></p>
+                                </div>
+                              </div>
                               <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
                                 <div>
                                   <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Job Titles, Nature of Work, Accountabilities</p>
@@ -939,7 +945,7 @@
                             <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
                               <div class="mb-3">
                                 <label for="applicationForm" class="form-label mb-0"><sup class="text-danger">*</sup>Signature of the applicant</label>
-                                {% if files_by_field.applicant_signature %}<a class="brand-button w-100" href="{% url 'application_detail' application.pk %}?file={{ files_by_field.applicant_signature.pk }}" target="_blank" rel="noopener"><i class="bi bi-download"></i>&nbsp;&nbsp;Download Signature</a>{% else %}<p class="text-extra-small text-muted mb-0">No signature uploaded.</p>{% endif %}
+                                {% if signature_file %}<div class="d-flex flex-column align-items-start gap-2"><img src="{{ signature_file.file.url }}" alt="Candidate signature" style="width:220px;max-width:100%;height:85px;object-fit:contain;border:1px solid #ced4da;border-radius:4px;padding:6px;background:#fff;"><a class="brand-button" href="{% url 'application_detail' application.pk %}?file={{ signature_file.pk }}" target="_blank" rel="noopener"><i class="bi bi-download"></i>&nbsp;&nbsp;Download Signature</a></div>{% else %}<p class="text-extra-small text-muted mb-0">No signature uploaded.</p>{% endif %}
                               </div>
                               <div>
                                 <label for="appname" class="form-label mb-0"><sup class="text-danger">*</sup>Candidate's Name</label>
@@ -1123,6 +1129,46 @@
     return '';
   };
   const EMPTY = '-';
+  const cleanKey = (key) => String(key || '').replace(/^repeat\d+_row\d+_/i, '').replace(/__\d+$/,'').toLowerCase();
+  const repeatRow = (key) => { const m=String(key||'').match(/^(repeat\d+)_row(\d+)_/i); return m ? [m[1].toLowerCase(),Number(m[2])] : ['base',0]; };
+  const collectRecords = (fieldMap) => {
+    const records=new Map();
+    Object.keys(saved).forEach((key)=>{
+      if(key.startsWith('_'))return;
+      const target=fieldMap[cleanKey(key)]; if(!target)return;
+      const value=display(saved[key]); if(!value||value==='false'||value==='0')return;
+      const [group,row]=repeatRow(key),id=group+':'+row;
+      if(!records.has(id))records.set(id,{group,row,values:{}});
+      records.get(id).values[target]=value;
+    });
+    return Array.from(records.values()).sort((a,b)=>a.group.localeCompare(b.group)||a.row-b.row);
+  };
+  const fillBlock = (block, values, aliases) => {
+    block.querySelectorAll('p.text-tiny.theme-color-1').forEach((label,index)=>{
+      const key=norm(label.textContent).replace(/\s+/g,' ');
+      const target=aliases[key]||key;
+      const value=block.querySelectorAll('p.text-muted')[index];
+      if(value)value.textContent=values[target]||EMPTY;
+    });
+  };
+  const renderRepeatedCards = () => {
+    const configs=[
+      {container:document.getElementById('educationBlocks'),fields:{education_institution_1:'school',education_highest_standard_1:'standard',education_date_joined_1:'from',education_date_graduated_1:'to'},aliases:{'college / university':'school','highest standard passed (certificate, diploma, degree / grade)':'standard','year from':'from','year to':'to'},limit:10},
+      {heading:'Other Academic or Professional Qualifications',fields:{professional_qualification_1:'particulars',professional_qualification_year_from_1:'from',professional_qualification_year_to_1:'to'},aliases:{'particulars':'particulars','year from':'from','year to':'to'},limit:10},
+      {heading:'Employment History',fields:{employment_date_from_1:'from',employment_date_to_1:'to',employer_name_1:'employer',employer_address_1:'address',employer_business_1:'business',employment_work_1:'work',last_drawn_salary_1:'salary',reason_for_leaving_1:'reason'},aliases:{'date from':'from','date to':'to','name of employer':'employer','address':'address','nature of business':'business','job titles, nature of work, accountabilities':'work','last drawn salary':'salary','reasons for leaving':'reason','last reasons for leaving':'reason'},limit:10}
+    ];
+    configs.forEach(cfg=>{
+      let container=cfg.container;
+      if(!container){const card=Array.from(document.querySelectorAll('.card.card-box')).find(el=>norm(el.querySelector('.card-header')?.innerText).includes(norm(cfg.heading)));container=card?.querySelector('.col-xxl-9');}
+      if(!container)return;
+      const template=container.querySelector('.bg-silver');if(!template)return;
+      const records=collectRecords(cfg.fields).slice(0,cfg.limit);
+      const displayRows=records.length?records:[{values:{}}];
+      container.querySelectorAll('.bg-silver').forEach(node=>node.remove());
+      displayRows.forEach(record=>{const block=template.cloneNode(true);fillBlock(block,record.values,cfg.aliases);container.appendChild(block);});
+    });
+  };
+  renderRepeatedCards();
   // Family rows: "name, age, occupation"
   const familyIdx = { father: 0, mother: 1, spouse: 2, children: 3, brothers: 4, sisters: 5 };
   document.querySelectorAll('[data-family]').forEach((el) => {
@@ -1141,7 +1187,7 @@
   // Free-text answer cards.
   const answerKeys = {
     jobrole: ['briefly describe your current / most recent job role & responsibilities'],
-    leisure: ['please enter your leisure acivities', 'leisure acivities'],
+    leisure: ['please enter your leisure activities', 'leisure activities', 'leisure_activities', 'please enter your leisure acivities', 'leisure acivities', 'hobbies'],
     additional: ['please enter additional information'],
   };
   document.querySelectorAll('[data-answer]').forEach((el) => {
@@ -1170,6 +1216,14 @@
   });
   const languageLevels = ['fair', 'good', 'excellent'];
   const languagePicked = {};
+  const activeLanguageAliases={bm:0,en:1,mandarin:2,other1:3,other2:4};
+  Object.keys(saved).forEach(key=>{
+    const m=key.match(/^language_(bm|en|mandarin|other1|other2)_(oral|written)$/i);
+    if(!m)return;
+    const idx=activeLanguageAliases[m[1].toLowerCase()], col=m[2].toLowerCase()==='oral'?0:1, value=display(saved[key]).toLowerCase();
+    if(languageLevels.includes(value))(languagePicked[idx+':'+col] ||= new Set()).add(value);
+  });
+  ['language_other_1','language_other_2'].forEach((key,i)=>{const value=display(saved[key]);if(value&&value!==EMPTY)languageRows[3+i]=value;});
   Object.keys(saved).forEach((key) => {
     const match = key.match(/^field_(fair|good|excellent)_(\d+)$/i);
     if (!match) return;
@@ -1195,6 +1249,14 @@
     if (!valueP || valueP.hasAttribute('data-family')) return;
     valueP.textContent = resolve(labelP) || EMPTY;
   });
+  // Re-apply the explicit repeated-row mapping after generic label matching.
+  renderRepeatedCards();
+  const referenceCard=Array.from(document.querySelectorAll('.card.card-box')).find(el=>norm(el.querySelector('.card-header')?.innerText).includes('references details'));
+  if(referenceCard){
+    const vals=[saved.ref1name,saved.ref1pos,saved.ref1com,saved.ref1email,saved.ref1phn,saved.ref1relationship,saved.ref2name,saved.ref2pos,saved.ref2com,saved.ref2email,saved.ref2phone,saved.ref2relationship];
+    const targets=referenceCard.querySelectorAll('p.text-muted');
+    vals.forEach((value,index)=>{if(targets[index])targets[index].textContent=display(value)||EMPTY;});
+  }
 })();
 </script>
 <script id="shared-application-section-icons">

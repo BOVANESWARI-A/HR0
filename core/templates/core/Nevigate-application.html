@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 {% load static %}
 <!DOCTYPE html>
 
@@ -24,7 +25,7 @@
 .macro-invalid{border-color:#dc3545!important;box-shadow:0 0 0 .12rem rgba(220,53,69,.12)!important}
 .macro-field-error{color:#dc3545;font-size:.78rem;margin-top:.25rem}
 .macro-save-done{opacity:.75;pointer-events:none}
-</style><link rel="stylesheet" href="{% static 'core/assets/icons/bootstrap-icons/bootstrap-icons.min.css' %}">
+</style><link href="{% static 'core/assets/icons/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet"/>
 <style id="shared-macrokiosk-application-ui">
 /* MacroKiosk HR view: neutral PDF-like presentation, without coloured fills. */
 .card.card-box{border:1px solid #cfd4da!important;border-radius:8px!important;box-shadow:none!important;margin-bottom:18px!important;background:#fff!important}
@@ -41,8 +42,13 @@
 .macro-hr-signature{max-width:180px;max-height:65px;object-fit:contain;border:1px solid #cfd4da;border-radius:4px;background:#fff;padding:3px}
 .macro-hr-section-icon{font-size:16px;color:#4b5563;display:inline-flex;align-items:center}
 </style>
+<style id="nevigate-pdf-table-style">
+.nevigate-pdf-table{width:100%;border-collapse:collapse!important;border:1px solid #222!important;background:#fff!important}
+.nevigate-pdf-table thead th{background:#fff!important;color:#111!important;font-weight:700!important;text-align:center!important;border:1px solid #222!important}
+.nevigate-pdf-table th,.nevigate-pdf-table td{background:#fff!important;color:#111!important;border:1px solid #222!important;padding:6px 7px!important;vertical-align:middle!important}
+</style>
 </head>
-<body><form id="applicationForm" method="post" enctype="multipart/form-data" style="display:none">{% csrf_token %}<input type="hidden" name="action" id="formAction" value="submit"></form>
+<body><form enctype="multipart/form-data" id="applicationForm" method="post" style="display:none">{% csrf_token %}<input id="formAction" name="action" type="hidden" value="submit"/></form>
 {% if messages %}<div class="position-fixed top-0 end-0 p-3" style="z-index:9999">{% for message in messages %}<div class="alert alert-info shadow-sm">{{ message }}</div>{% endfor %}</div>{% endif %}
 <div class="wrapper">
 <!-- Sidebar -->
@@ -109,1186 +115,709 @@
 </div>
 </div></header>
 <!-- Header -->
-  <!-- Content Body -->
-    <div class="content-wrapper">
-      <div class="container-fluid px-4">
-        <div class="py-4">
-          <section class="page-container"> 
-            <!-- Title -->
-            <div class="pagetitle pt-2 mb-3">
-              <p class="text-medium font-weight-500">View Application</p>
-            </div>
-            <!-- center body -->
-            <div class="content-section">
-              <div class="row">
-                <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
-                  <div class="card card-box">
-                    <div class="card-body">
-                      <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                          <p class="text-medium font-weight-600"><span>#{{ application.pk }}</span>{% if position %} - <span>{{ position }}</span>{% endif %}</p>
-                        </div>
-                        <div class="d-flex gap-2"><a href="{% url 'application_detail' application.pk %}?download=pdf" class="brand-button-alt btn-sm" target="_blank" rel="noopener"><i class="bi bi-download"></i>&nbsp;&nbsp;PDF</a><a href="{% url 'application_detail' application.pk %}?download=zip" class="brand-button-alt btn-sm"><i class="bi bi-file-earmark-zip"></i>&nbsp;&nbsp;All Files</a> </div>
+<!-- Content Body -->
+<div class="content-wrapper">
+<div class="container-fluid px-4">
+<div class="py-4">
+<section class="page-container">
+<!-- Title -->
+<div class="pagetitle pt-2 mb-3">
+<p class="text-medium font-weight-500">View Application</p>
+</div>
+<!-- center body -->
+<div class="content-section">
+<div class="row">
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+<div class="card card-box">
+<div class="card-body">
+<div class="d-flex align-items-center justify-content-between">
+<div>
+<p class="text-medium font-weight-600"><span>#{{ application.pk }}</span>{% if position %} - <span>{{ position }}</span>{% endif %}</p>
+</div>
+<div class="d-flex gap-2"><a class="brand-button-alt btn-sm" href="{% url 'application_detail' application.pk %}?download=pdf" rel="noopener" target="_blank"><i class="bi bi-download"></i>  PDF</a><a class="brand-button-alt btn-sm" href="{% url 'application_detail' application.pk %}?download=zip"><i class="bi bi-file-earmark-zip"></i>  All Files</a> </div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<div class="d-flex gap-4 align-items-center justify-content-between">
+<div>
+<p class="text-extra-small font-weight-500">Personal Information</p>
+</div>
+                        {% if photo_file %}
+                        <div class="d-flex align-items-center gap-2">
+<img alt="Passport size photo" class="macro-hr-photo" src="{{ photo_file.file.url }}" style="width:56px;height:70px;"/>
+<a class="brand-button-alt btn-sm" href="{% url 'application_detail' application.pk %}?file={{ photo_file.pk }}" rel="noopener" target="_blank"><i class="bi bi-download"></i> Photo</a>
+</div>
+                        {% endif %}
                       </div>
-                    </div>
-                  </div>
-                  <div class="card card-box">
-                    <div class="card-header">
-                      <div class="d-flex gap-4 align-items-center justify-content-between">
-                        <div>
-                          <p class="text-extra-small font-weight-500">Personal Information</p>
-                        </div>
-                        <div>
-                          {% if photo_file %}<a class="brand-button w-100" href="{% url 'application_detail' application.pk %}?file={{ photo_file.pk }}" target="_blank" rel="noopener"><i class="bi bi-download"></i>&nbsp;&nbsp;Photo</a>{% endif %}
-                        </div>
-                      </div>
-                    </div>
-                    <div class="card-body">
-                      <div class="row">
-                        <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                          <div><img src="{% static 'core/assets/images/personal-details.png' %}" alt="Stalwart Business Solutions" width="120"></div>
-                        </div>
-                        <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                          <div class="row">
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Name as in NRIC</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Prakash Sundar</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">NRIC No. </p>
-                                <p class="text-extra-small font-weight-600 text-muted">S890765T</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Passport No. </p>
-                                <p class="text-extra-small font-weight-600 text-muted">A2096457</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div class="bg-light rounded p-2">
-                                <p class="text-tiny text-secondary font-weight-500 mb-0">&nbsp;&nbsp;Residence Address</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Address</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Level 28, G Tower, #199 Jalan Tun Razak, Kaula Lampur, Selangor, Malaysia - 5000</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div class="width-100pct height-2px bg-light-50"></div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Email Address </p>
-                                <p class="text-extra-small font-weight-600 text-muted">prakash@gmail.com</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Residence Contact No. </p>
-                                <p class="text-extra-small font-weight-600 text-muted">+603 2725 9216</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Mobile Number </p>
-                                <p class="text-extra-small font-weight-600 text-muted">+603 2725 9216</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div class="width-100pct height-2px bg-light-50"></div>
-                            </div>
-                            <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date of Birth</p>
-                                <p class="text-extra-small font-weight-600 text-muted">10/10/1995</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Place of Birth </p>
-                                <p class="text-extra-small font-weight-600 text-muted">Malaysia</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Race</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Malaysian Chinese</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Religion</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Hindu</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div class="width-100pct height-2px bg-light-50"></div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Gender </p>
-                                <p class="text-extra-small font-weight-600 text-muted">Male</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Marital Status</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Married</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">EPF No. </p>
-                                <p class="text-extra-small font-weight-600 text-muted">MH/BAN/1234567/000/1234</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div class="width-100pct height-2px bg-light-50"></div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Income Tax No. </p>
-                                <p class="text-extra-small font-weight-600 text-muted">ABC1234567</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">SHeight (cm) </p>
-                                <p class="text-extra-small font-weight-600 text-muted">182</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Weight (kg) </p>
-                                <p class="text-extra-small font-weight-600 text-muted">80</p>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="card card-box">
-                    <div class="card-header">
-                      <p class="text-extra-small font-weight-500">Family Information (Parents, Brothers. Sisters, Spouse, Children)</p>
-                    </div>
-                    <div class="card-body">
-                      <form>
-                        <div class="row">
-                          <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div><img src= "{% static 'core/assets/images/family.png' %}" alt="Stalwart Business Solutions" width="120"></div>
-                          </div>
-                          <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div class="row">
-                              <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                <div>
-                                  <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Father</p>
-                                  <p class="text-extra-small font-weight-600 text-muted">Sundar, 65, Govt. Retired, +603 2725 9216</p>
-                                </div>
-                              </div>
-                              <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                <div>
-                                  <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Mother</p>
-                                  <p class="text-extra-small font-weight-600 text-muted">Sara, 60, Housewife, +603 2725 9216</p>
-                                </div>
-                              </div>
-                              <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                <div>
-                                  <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Spouse</p>
-                                  <p class="text-extra-small font-weight-600 text-muted">Nil</p>
-                                </div>
-                              </div>
-                              <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                <div>
-                                  <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Children</p>
-                                  <p class="text-extra-small font-weight-600 text-muted">Nil</p>
-                                </div>
-                              </div>
-                              <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                <div>
-                                  <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Siblings</p>
-                                  <p class="text-extra-small font-weight-600 text-muted">Nil</p>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                  <div class="card card-box">
-                    <div class="card-header">
-                      <p class="text-extra-small font-weight-500">Education</p>
-                    </div>
-                    <div class="card-body">
-                      <form>
-                        <div class="row">
-                          <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div><img src="{% static 'core/assets/images/college.png' %}" alt="Stalwart Business Solutions" width="120"></div>
-                          </div>
-                          <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div class="bg-silver p-4 rounded mb-3">
-                              <div class="row">
-                                <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0"> Month / Year From</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">2023</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0"> Month / Year To</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">2025</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">School, College, University Attended</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">University of Nalaysia</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Highest Qualification</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">M.B.A</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Course Studied</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">Business Administration</p>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                            <div class="bg-silver p-4 rounded mb-3">
-                              <div class="row">
-                                <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0"> Month / Year From</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">2023</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0"> Month / Year To</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">2025</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">School, College, University Attended</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">University of Nalaysia</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Highest Qualification</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">B.B.A</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Course Studied</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">Business Administration</p>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                            <div class="bg-silver p-4 rounded mb-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-2">Are you currently pursuing further education?</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Yes, Lorem Ipsum is simply dummy text of the printing and typesetting industry.</p>
-                              </div>
-                            </div>
-                            <div class="bg-silver p-4 rounded mb-0">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-2">Do you intend to pursue other courses/qualifications in the future?</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Yes, Lorem Ipsum is simply dummy text of the printing and typesetting industry.</p>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                  <div class="card card-box">
-                    <div class="card-header">
-                      <p class="text-extra-small font-weight-500">Technical / Professional Qualification</p>
-                    </div>
-                    <div class="card-body">
-                      <form>
-                        <div class="row">
-                          <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div><img src="{% static 'core/assets/images/education.png' %}" alt="Stalwart Business Solutions" width="120"></div>
-                          </div>
-                          <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div class="bg-silver p-4 rounded mb-3">
-                              <div class="row">
-                                <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0"> Month / Year From</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">2023</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0"> Month / Year To</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">2025</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Title of Course</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">Diploma in Animation</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">College Attended</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">University of Nalaysia</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Year of Qualification</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">2025</p>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                            <div class="bg-silver p-4 rounded mb-3">
-                              <div class="row">
-                                <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0"> Month / Year From</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">2023</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0"> Month / Year To</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">2025</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Title of Course</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">Diploma in Animation</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">College Attended</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">University of Nalaysia</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Year of Qualification</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">2025</p>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                  <div class="card card-box">
-                    <div class="card-header">
-                      <p class="text-extra-small font-weight-500">Computer / Software Skills</p>
-                      <p class="text-extra-small font-weight-400">Please indicate level of competency in computer usage.</p>
-                    </div>
-                    <div class="card-body">
-                      <form>
-                        <div class="row">
-                          <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div><img src="{% static 'core/assets/images/computer.png' %}" alt="Stalwart Business Solutions" width="120"></div>
-                          </div>
-                          <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div class="row">
-                              <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                <div>
-                                  <table class="table table-borderless table-hover table-striped mb-0">
-                                    <thead>
-                                      <tr>
-                                        <th scope="col">Software</th>
-                                        <th scope="col">Usage Level</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody>
-                                      <tr>
-                                        <th scope="row">Microsoft Word</th>
-                                        <td><div> Good </div></td>
-                                      </tr>
-                                      <tr>
-                                        <th scope="row">Microsoft Excel</th>
-                                        <td><div> Good </div></td>
-                                      </tr>
-                                      <tr>
-                                        <th scope="row">Microsoft Power Point</th>
-                                        <td><div> Moderate </div></td>
-                                      </tr>
-                                      <tr>
-                                        <th scope="row"> Microsoft Access</th>
-                                        <td><div> Good </div></td>
-                                      </tr>
-                                      <tr>
-                                        <th scope="row"> Email / Internet</th>
-                                        <td><div> Good </div></td>
-                                      </tr>
-                                    </tbody>
-                                  </table>
-                                </div>
-                              </div>
-                              <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
-                                <div class="bg-silver p-4 rounded mb-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-2">Please stated your software experience: (Especially for Audit/Tax/Secretarial)</p>
-                                    <p class="text-extra-small font-weight-600 text-muted"> Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since 1966, when designers at Letraset and James Mosley, the librarian at St Bride Printing Library in London, took a 1914 Cicero translation and scrambled it to make dummy text for Letraset's Body Type sheets. It has survived not only many decades, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised thanks to these sheets and more recently with desktop publishing software like Aldus PageMaker and Microsoft Word including versions of Lorem Ipsum.</p>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                  <div class="card card-box">
-                    <div class="card-header">
-                      <p class="text-extra-small font-weight-500">Membership of Professional Bodies, Societies, Clubs, Associations, Resident's and Other Committees.</p>
-                    </div>
-                    <div class="card-body">
-                      <form>
-                        <div class="row">
-                          <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div><img src="{% static 'core/assets/images/membership.png' %}"alt="Stalwart Business Solutions" width="120"></div>
-                          </div>
-                          <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div class="bg-silver p-4 rounded mb-3">
-                              <div class="row">
-                                <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Particulars</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">University of Malaysia</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Position Held</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">Administrator</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0"> Month / Year From</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">2023</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0"> Month / Year To</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">2025</p>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                            <div class="bg-silver p-4 rounded mb-3">
-                              <div class="row">
-                                <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Particulars</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">University of Malaysia</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Position Held</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">Administrator</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0"> Month / Year From</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">2023</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0"> Month / Year To</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">2025</p>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                  <div class="card card-box">
-                    <div class="card-header">
-                      <p class="text-extra-small font-weight-500">Activities / Interest / Hobbies</p>
-                    </div>
-                    <div class="card-body">
-                      <div class="row align-items-center">
-                        <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                          <div><img src="{% static 'core/assets/images/hobbies.png' %}" alt="Stalwart Business Solutions" width="100"></div>
-                        </div>
-                        <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                          <div class="row">
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
-                              <div>
-                                <p class="text-extra-small font-weight-500 text-muted" data-answer="hobbies"></p>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="card card-box">
-                    <div class="card-header">
-                      <p class="text-extra-small font-weight-500">Language / Dialects</p>
-                    </div>
-                    <div class="card-body">
-                      <form>
-                        <div class="row">
-                          <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div><img src="{% static 'core/assets/images/language.png' %}" alt="Stalwart Business Solutions" width="120"></div>
-                          </div>
-                          <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div class="row">
-                              <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                <div>
-                                  <table class="table table-borderless table-hover table-striped mb-0" id="languageTable">
-                                    <thead>
-                                      <tr>
-                                        <th scope="col">Language / Dialects</th>
-                                        <th scope="col">Oral</th>
-                                        <th scope="col">Written</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody>
-                                      <tr>
-                                        <th scope="row"></th>
-                                        <td><div></div></td>
-                                        <td><div></div></td>
-                                      </tr>
-                                      <tr>
-                                        <th scope="row"></th>
-                                        <td><div></div></td>
-                                        <td><div></div></td>
-                                      </tr>
-                                      <tr>
-                                        <th scope="row"></th>
-                                        <td><div></div></td>
-                                        <td><div></div></td>
-                                      </tr>
-                                      <tr>
-                                        <th scope="row"></th>
-                                        <td><div></div></td>
-                                        <td><div></div></td>
-                                      </tr>
-                                      <tr>
-                                        <th scope="row"></th>
-                                        <td><div></div></td>
-                                        <td><div></div></td>
-                                      </tr>
-                                    </tbody>
-                                  </table>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                  <div class="card card-box">
-                    <div class="card-header">
-                      <p class="text-extra-small font-weight-500">Awards</p>
-                      <p class="text-extra-small font-weight-400">Scholarships / Awards / Prizes / Special Recognition / Designations / Sports Achievements etc</p>
-                    </div>
-                    <div class="card-body">
-                      <form>
-                        <div class="row">
-                          <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div><img src="{% static 'core/assets/images/trophy.png' %}" alt="Stalwart Business Solutions" width="120"></div>
-                          </div>
-                          <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div class="bg-silver p-4 rounded mb-3">
-                              <div class="row">
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Year</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">University of 2021</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Title / Description / Basis for the Awards</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">Best Achievement for Drawing</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Organization / Country</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">Malaysia University, Malaysia</p>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                            <div class="bg-silver p-4 rounded mb-3">
-                              <div class="row">
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Year</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">University of 2021</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Title / Description / Basis for the Awards</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">Best Achievement for Drawing</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Organization / Country</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">Malaysia University, Malaysia</p>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                  <div class="card card-box">
-                    <div class="card-header">
-                      <p class="text-extra-small font-weight-500">Employment History</p>
-                    </div>
-                    <div class="card-body">
-                      <form>
-                        <div class="row">
-                          <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div><img src="{% static 'core/assets/images/experience.png' %}" alt="Stalwart Business Solutions" width="120"></div>
-                          </div>
-                          <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div class="bg-silver p-4 rounded mb-3">
-                              <div class="row">
-                                <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date From</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">10/01/2023</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date To</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">10/01/2024</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Company Name / Principal Activities</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">TCS</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Address</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">Kuala Ketil, 6000</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Job Designation</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">Web Developer</p>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Job Designation (Leaving)</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">-</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Last Starting Salary</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">RM5000</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Last Drawn Salary</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">RM6000</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Last Reasons For Leaving</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">Looking for new position</p>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                            <div class="bg-silver p-4 rounded mb-3">
-                              <div class="row">
-                                <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date From</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">10/01/2023</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date To</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">10/01/2024</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Company Name / Principal Activities</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">TCS</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Address</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">Kuala Ketil, 6000</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Job Designation</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">Web Developer</p>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Job Designation (Leaving)</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">-</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Last Starting Salary</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">RM5000</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Last Drawn Salary</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">RM6000</p>
-                                  </div>
-                                </div>
-                                <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
-                                  <div>
-                                    <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Last Reasons For Leaving</p>
-                                    <p class="text-extra-small font-weight-600 text-muted">Looking for new position</p>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                  <div class="card card-box">
-                    <div class="card-header">
-                      <p class="text-extra-small font-weight-500">Notice Period</p>
-                    </div>
-                    <div class="card-body">
-                      <form>
-                        <div class="row align-items-center">
-                          <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div><img src="{% static 'core/assets/images/calendar.png' %}" alt="Stalwart Business Solutions" width="120"></div>
-                          </div>
-                          <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div class="row">
-                              <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                <div>
-                                  <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Resignation Notice Period</p>
-                                  <p class="text-extra-small font-weight-600 text-muted">30 Days</p>
-                                </div>
-                              </div>
-                              <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                <div>
-                                  <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Earliest Commencement Date</p>
-                                  <p class="text-extra-small font-weight-600 text-muted">01 November 2026</p>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                  <div class="card card-box">
-                    <div class="card-header">
-                      <p class="text-extra-small font-weight-600">References Details</p>
-                    </div>
-                    <div class="card-body">
-                      <div class="row">
-                        <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                          <div><img src="{% static 'core/assets/images/reference-details.png' %}" alt="Stalwart Business Solutions" width="120"></div>
-                        </div>
-                        <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                          <div class="row">
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div class="bg-light rounded p-2">
-                                <p class="text-tiny text-secondary font-weight-500 mb-0">&nbsp;&nbsp;Reference 1</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Name</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Suresh</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Occupation</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Team Lead</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Company Name</p>
-                                <p class="text-extra-small font-weight-600 text-muted">TCS</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Email Address</p>
-                                <p class="text-extra-small font-weight-600 text-muted">suresh@tcs.com</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Phone Number</p>
-                                <p class="text-extra-small font-weight-600 text-muted">+91 98800 98844</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">No. of years of Acquaintance</p>
-                                <p class="text-extra-small font-weight-600 text-muted">10</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div class="bg-light rounded p-2">
-                                <p class="text-tiny text-secondary font-weight-500 mb-0">&nbsp;&nbsp;Reference 2</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Name</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Suresh</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Occupation</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Team Lead</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Company Name</p>
-                                <p class="text-extra-small font-weight-600 text-muted">TCS</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Email Address</p>
-                                <p class="text-extra-small font-weight-600 text-muted">suresh@tcs.com</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Phone Number</p>
-                                <p class="text-extra-small font-weight-600 text-muted">+91 98800 98844</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">No. of years of Acquaintance</p>
-                                <p class="text-extra-small font-weight-600 text-muted">5</p>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                   <div class="card card-box">
-                    <div class="card-header">
-                      <p class="text-extra-small font-weight-600">Documents Submission</p>
-                    </div>
-                    <div class="card-body">
-                      <div class="row">
-                        <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                          <div><img src="{% static 'core/assets/images/document-submission.png' %}" alt="Stalwart Business Solutions" width="120"></div>
-                        </div>
-                        <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/personal-details.png' %}" width="120"/></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="row">
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Name as in NRIC</p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.name }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">NRIC No. </p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.nric }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Passport No. </p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.passportnumber }}</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div class="bg-light rounded p-2">
+<p class="text-tiny text-secondary font-weight-500 mb-0">  Residence Address</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Address</p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.residence_address }}</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div class="width-100pct height-2px bg-light-50"></div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Email Address </p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.email }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Residence Contact No. </p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.residence_contact_no }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Mobile Number </p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.mobile_number }}</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div class="width-100pct height-2px bg-light-50"></div>
+</div>
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date of Birth</p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.date_of_birth }}</p>
+</div>
+</div>
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Place of Birth </p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.place_of_birth }}</p>
+</div>
+</div>
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Race</p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.race }}</p>
+</div>
+</div>
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Religion</p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.religion }}</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div class="width-100pct height-2px bg-light-50"></div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Gender </p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.gender }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Marital Status</p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.marital_status }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">EPF No. </p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.epf_no }}</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div class="width-100pct height-2px bg-light-50"></div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Income Tax No. </p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.income_tax_no }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">SOCSO No.</p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.socsonumber }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Height (cm) </p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.height_cm }}</p>
+</div>
+</div>
+<div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Weight (kg) </p>
+<p class="text-extra-small font-weight-600 text-muted">{{ form_saved_data.weight_kg }}</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">Family Information (Parents, Brothers. Sisters, Spouse, Children)</p>
+</div>
+<div class="card-body">
+<form>
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/family.png' %}" width="120"/></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="table-responsive"><table class="table table-bordered table-sm mb-0 nevigate-pdf-table"><thead><tr><th></th><th>Name</th><th>Age</th><th>Previous / Present Occupation</th><th>Contact No.</th></tr></thead><tbody>
+                              {% for row in nevigate_family_rows %}<tr><th>{{ row.relation }}</th><td>{{ row.name }}</td><td>{{ row.age }}</td><td>{{ row.occupation }}</td><td>{{ row.contact }}</td></tr>{% empty %}<tr><td colspan="5">No family information provided.</td></tr>{% endfor %}
+                            </tbody></table></div>
+</div>
+</div>
+</form>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">Education</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/college.png' %}" width="120"/></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="table-responsive">
+<table class="table table-bordered table-sm mb-3 nevigate-pdf-table"><thead><tr>
+<th>Month / Year From</th><th>Month / Year To</th><th>School, College, University Attended</th><th>Highest Qualification</th><th>Course Studied</th>
+</tr></thead><tbody>
+          {% for row in nevigate_table_rows.education %}<tr><td>{{ row.from }}</td><td>{{ row.to }}</td><td>{{ row.institution }}</td><td>{{ row.qualification }}</td><td>{{ row.course }}</td></tr>{% empty %}<tr><td colspan="5">No education records provided.</td></tr>{% endfor %}
+        </tbody></table>
+</div>
+<div class="bg-silver p-3 rounded mb-2"><strong>Are you currently pursuing further education?</strong><p class="mb-0">{{ form_saved_data.currently_pursuing }}{% if nevigate_current_education_details %} — {{ nevigate_current_education_details }}{% endif %}</p></div>
+<div class="bg-silver p-3 rounded"><strong>Do you intend to pursue other courses/qualifications in the future?</strong><p class="mb-0">{{ form_saved_data.intend_to_pursue }}{% if nevigate_future_education_reasons %} — {{ nevigate_future_education_reasons }}{% endif %}</p></div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">Technical / Professional Qualification</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/education.png' %}" width="120"/></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="table-responsive"><table class="table table-bordered table-sm mb-0 nevigate-pdf-table"><thead><tr>
+<th>Month / Year From</th><th>Month / Year To</th><th>Title of Course</th><th>College Attended</th><th>Year of Qualification</th>
+</tr></thead><tbody>
+        {% for row in nevigate_table_rows.technical %}<tr><td>{{ row.from }}</td><td>{{ row.to }}</td><td>{{ row.title }}</td><td>{{ row.college }}</td><td>{{ row.year }}</td></tr>{% empty %}<tr><td colspan="5">No technical / professional qualifications provided.</td></tr>{% endfor %}
+      </tbody></table></div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">Computer / Software Skills</p>
+<p class="text-extra-small font-weight-400">Please indicate level of competency in computer usage.</p>
+</div>
+<div class="card-body">
+<form>
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/computer.png' %}" width="120"/></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="row">
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<table class="table table-bordered table-sm mb-0 nevigate-pdf-table">
+<thead>
+<tr>
+<th scope="col">Software</th><th scope="col">Good</th><th scope="col">Moderate</th><th scope="col">Poor</th>
+</tr>
+</thead>
+<tbody>
+        {% for row in nevigate_computer_skills %}<tr><th scope="row">{{ row.name }}</th><td>{% if row.good %}✓{% endif %}</td><td>{% if row.moderate %}✓{% endif %}</td><td>{% if row.poor %}✓{% endif %}</td></tr>{% empty %}<tr><td colspan="4">No computer / software skills provided.</td></tr>{% endfor %}
+      </tbody>
+</table>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+<div class="bg-silver p-4 rounded mb-0">
+<div>
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-2">Please stated your software experience: (Especially for Audit/Tax/Secretarial)</p>
+<p class="text-extra-small font-weight-600 text-muted">{{ nevigate_software_experience|default:"—" }}</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</form>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">Membership of Professional Bodies, Societies, Clubs, Associations, Resident's and Other Committees.</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/membership.png' %}" width="120"/></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="table-responsive"><table class="table table-bordered table-sm mb-0 nevigate-pdf-table"><thead><tr>
+<th>Name of Society / Club / Association</th><th>Month / Year From</th><th>Month / Year To</th><th>Position Held</th>
+</tr></thead><tbody>
+        {% for row in nevigate_table_rows.membership %}<tr><td>{{ row.particulars }}</td><td>{{ row.from }}</td><td>{{ row.to }}</td><td>{{ row.position }}</td></tr>{% empty %}<tr><td colspan="4">No memberships provided.</td></tr>{% endfor %}
+      </tbody></table></div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">Activities / Interest / Hobbies</p>
+</div>
+<div class="card-body">
+<div class="row align-items-center">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/hobbies.png' %}" width="100"/></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="row">
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+<div>
+<p class="text-extra-small font-weight-500 text-muted" data-answer="hobbies"></p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">Language / Dialects</p>
+</div>
+<div class="card-body">
+<form>
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/language.png' %}" width="120"/></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="row">
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<table class="nevigate-pdf-table table table-borderless table-hover table-striped mb-0" id="languageTable">
+<thead>
+<tr>
+<th scope="col">Language / Dialects</th>
+<th scope="col">Oral</th>
+<th scope="col">Written</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row"></th>
+<td><div></div></td>
+<td><div></div></td>
+</tr>
+<tr>
+<th scope="row"></th>
+<td><div></div></td>
+<td><div></div></td>
+</tr>
+<tr>
+<th scope="row"></th>
+<td><div></div></td>
+<td><div></div></td>
+</tr>
+<tr>
+<th scope="row"></th>
+<td><div></div></td>
+<td><div></div></td>
+</tr>
+<tr>
+<th scope="row"></th>
+<td><div></div></td>
+<td><div></div></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+</form>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">Awards</p>
+<p class="text-extra-small font-weight-400">Scholarships / Awards / Prizes / Special Recognition / Designations / Sports Achievements etc</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/trophy.png' %}" width="120"/></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="table-responsive"><table class="table table-bordered table-sm mb-0"><thead><tr>
+<th>Year</th><th>Title / Description / Basis for Awards</th><th>Organization / Country</th>
+</tr></thead><tbody>
+        {% for row in nevigate_table_rows.awards %}<tr><td>{{ row.year }}</td><td>{{ row.description }}</td><td>{{ row.organization }}</td></tr>{% empty %}<tr><td colspan="3">No awards provided.</td></tr>{% endfor %}
+      </tbody></table></div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">Employment History</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/experience.png' %}" width="120"/></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="table-responsive"><table class="table table-bordered table-sm mb-0 nevigate-pdf-table"><thead>
+<tr><th colspan="2">Month / Year</th><th rowspan="2">Company Name &amp; Address / Principal Activities</th><th rowspan="2">Designation</th><th colspan="2">Monthly Salary</th><th rowspan="2">Reason for Leaving</th></tr>
+<tr><th>From</th><th>To</th><th>Starting</th><th>Last Drawn</th></tr>
+</thead><tbody>
+        {% for row in nevigate_table_rows.employment %}<tr><td rowspan="2">{{ row.from }}</td><td rowspan="2">{{ row.to }}</td><td rowspan="2">{{ row.company }}{% if row.address %}<br/>{{ row.address }}{% endif %}</td><td>1. Joining: {{ row.joining }}</td><td rowspan="2">{{ row.starting }}</td><td rowspan="2">{{ row.last }}</td><td rowspan="2">{{ row.reason }}</td></tr><tr><td>2. Leaving: {{ row.leaving }}</td></tr>{% empty %}<tr><td colspan="7">No employment history provided.</td></tr>{% endfor %}
+      </tbody></table></div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">Notice Period</p>
+</div>
+<div class="card-body"><div class="row"><div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0"><div><img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/calendar.png' %}" width="120"/></div></div><div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0"><div class="table-responsive"><table class="table table-bordered table-sm mb-0 nevigate-pdf-table"><thead><tr><th>Resignation Notice Period</th><th>Earliest Commencement Date</th></tr></thead><tbody><tr><td>{{ nevigate_notice.notice }}</td><td>{{ nevigate_notice.commencement }}</td></tr></tbody></table></div></div></div></div>
+
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-600">References Details</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/reference-details.png' %}" width="120"/></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="table-responsive"><table class="table table-bordered table-sm mb-0 nevigate-pdf-table"><thead><tr>
+<th>Name</th><th>Occupation</th><th>Company Name</th><th>Contact No. / Email Address</th><th>No. of Years of Acquaintance</th>
+</tr></thead><tbody>
+        {% for row in nevigate_reference_rows %}<tr><td>{{ row.name }}</td><td>{{ row.occupation }}</td><td>{{ row.company }}</td><td>{{ row.phone }}{% if row.email %}<br/>{{ row.email }}{% endif %}</td><td>{{ row.years }}</td></tr>{% empty %}<tr><td colspan="5">No reference details provided.</td></tr>{% endfor %}
+      </tbody></table></div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-600">Documents Submission</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/document-submission.png' %}" width="120"/></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
                           {% if uploaded_files %}
                             <div class="list-group">
                               {% for uploaded in uploaded_files %}
                               <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
-                                <div>
-                                  <span><i class="bi bi-paperclip me-2"></i>{{ uploaded.field_name|default:"Document" }} — {{ uploaded.file.name|cut:"applications/" }}</span>
-                                  <span class="text-muted small d-block">{{ uploaded.uploaded_at|date:"d M Y H:i" }}</span>
-                                </div>
-                                <div class="d-flex gap-2 flex-wrap">
-                                  <a href="{% url 'application_detail' application.pk %}?file={{ uploaded.pk }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i> View</a>
-                                  <a href="{% url 'application_detail' application.pk %}?file={{ uploaded.pk }}&download=1" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download"></i> Download</a>
-                                </div>
-                              </div>
+<div>
+<span><i class="bi bi-paperclip me-2"></i>{{ uploaded.field_name|default:"Document" }} — {{ uploaded.file.name|cut:"applications/" }}</span>
+<span class="text-muted small d-block">{{ uploaded.uploaded_at|date:"d M Y H:i" }}</span>
+</div>
+<div class="d-flex gap-2 flex-wrap">
+<a class="btn btn-sm btn-outline-primary" href="{% url 'application_detail' application.pk %}?file={{ uploaded.pk }}" rel="noopener noreferrer" target="_blank"><i class="bi bi-eye"></i> View</a>
+<a class="btn btn-sm btn-outline-secondary" href="{% url 'application_detail' application.pk %}?file={{ uploaded.pk }}&amp;download=1"><i class="bi bi-download"></i> Download</a>
+</div>
+</div>
                               {% endfor %}
                             </div>
                           {% else %}
                             <p class="text-muted mb-0">No files were uploaded with this application.</p>
                           {% endif %}
                         </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="card card-box">
-                    <div class="card-header">
-                      <p class="text-extra-small font-weight-500">Additional  Information</p>
-                      <p class="text-extra-small font-weight-400">Please provide any additional information relevant to your job application, including your background, employment history, availability, and salary expectations.</p>
-                    </div>
-                    <div class="card-body">
-                      <div class="row">
-                        <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                          <div><img src= "{% static 'core/assets/images/others.png' %}" alt="Stalwart Business Solutions" width="120"></div>
-                        </div>
-                        <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                          <div class="row">
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-extra-small text-dark-85 font-weight-500 mb-0">Remuneation / Salary expected</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-extra-small text-dark-85 font-weight-500 mb-0">Career goals</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-extra-small text-dark-85 font-weight-500 mb-0">Names of friends or relatives working in this Company</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-extra-small text-dark-85 font-weight-500 mb-0">Other useful information to support your application</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-extra-small text-dark-85 font-weight-500 mb-0">Do you have your own transport?</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-extra-small text-dark-85 font-weight-500 mb-0">Are you willing to travel outstation or being allocated?</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-extra-small text-dark-85 font-weight-500 mb-0">Have you have any criminal record and or bankruptcy action?</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-extra-small text-dark-85 font-weight-500 mb-0">Have you ever been issued warning letter, suspended & dismissed from work?</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
-                              </div>
-                            </div>
-                            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                              <div>
-                                <p class="text-extra-small text-dark-85 font-weight-500 mb-0">Are you currently undergoing long term medical treatment?</p>
-                                <p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="card card-box">
-                    <div class="card-header">
-                      <p class="text-extra-small font-weight-600">Applicant Declaration</p>
-                    </div>
-                    <div class="card-body">
-                      <form>
-                        <div class="row align-items-center">
-                          <div class="col-xxl-5 col-xl-5 col-lg-5 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div class="text-center"><img src="{% static 'core/assets/images/declaration.png' %}" alt="Stalwart Business Solutions" width="450"></div>
-                          </div>
-                          <div class="col-xxl-7 col-xl-7 col-lg-7 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div class="row">
-                              <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-4">
-                                <p class="text-extra-small font-weight-400 mb-0">I certify that the above information is correct and can be treated as part of any subsequent contract of my employment made between the employer and me. <br>
-                                  <br>
-                                  I understand that should I have willfully suppressed or falsely stated any material information, my application would be disqualified, or if I am employed by the Company, I would be liable to dismissal immediately without any reason assigned.<br>
-                                  <br>
-                                  I understand to inform the employer should there be any change in the above information after my employment.</p>
-                              </div>
-                              <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                <div class="mb-3">
-                                  <label for="applicationForm" class="form-label mb-0"><sup class="text-danger">*</sup>Signature of the applicant</label>
-                                  {% if files_by_field.applicant_signature %}<a class="brand-button w-100" href="{% url 'application_detail' application.pk %}?file={{ files_by_field.applicant_signature.pk }}" target="_blank" rel="noopener"><i class="bi bi-download"></i>&nbsp;&nbsp;View Signature</a>{% else %}<p class="text-extra-small text-muted mb-0">No signature uploaded.</p>{% endif %}
-                                </div>
-                                <div>
-                                  <label for="appname" class="form-label mb-0"><sup class="text-danger">*</sup>Candidate's Name</label>
-                                  <input type="text" class="form-control" id="appname" name="appname" placeholder="Applicant's Name" value="{{ form_saved_data.declaration_name }}" disabled>
-                                </div>
-                              </div>
-                              <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                <div class="mb-3">
-                                  <label for="dateapplied" class="form-label mb-0"><sup class="text-danger">*</sup>Date</label>
-                                  <input type="date" class="form-control" id="dateapplied" name="dateapplied" placeholder="Date" value="{{ form_saved_data.declaration_date }}" disabled>
-                                </div>
-                                <div>
-                                  <label for="appplace" class="form-label mb-0"><sup class="text-danger">*</sup>NRIC/Passport No.</label>
-                                  <input type="text" class="form-control" id="appplace" name="appplace" placeholder="Applicant's Place" value="{{ form_saved_data.declaration_nric }}" disabled>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                  <div class="card card-box">
-                    <div class="card-header">
-                      <p class="text-extra-small font-weight-600">Nevigate Personal Data Consent for Job Applicants</p>
-                    </div>
-                    <div class="card-body">
-                      <form>
-                        <div class="row">
-                          <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div><img src="{% static 'core/assets/images/backgroundcheck.png' %}" alt="Stalwart Business Solutions" width="120"></div>
-                          </div>
-                          <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-                            <div class="row">
-                              <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                <div>
-                                  <p class="text-extra-small font-weight-400 mb-3"> The purpose of this letter are explicitly inform you and to obtain your express consent to the collection of your personal data including your sensitive personal data (as defined under the Personal Data Protection Act 2010 (“PDPA”) (“Personal Data”) by NEVIGATE GLOBAL NETWORK SDN.BHD. from third parties in the course of or in relation to your application for recruitment by employment with us (“Collection”).<br>
-                                    <br>
-                                    NEVIGATE GLOBAL NETWORK SDN.BHD. may obtain your Personal Data by conducting searches and verification on your background information, which may include information concerning your employment details and your employment history, your civil and criminality records, local language media information, credit records, driving license offence records, driving license verification, education, and credential verification, and any other background information on you as may be required by us (the “Collected Personal Data”) for purposes in relation to the processing and evaluation of your application for recruitment or employment by us.<br>
-                                    <br>
-                                    You hereby authorize NEVIGATE GLOBAL NETWORK SDN.BHD. and/or agents engaged by NEVIGATE GLOBAL NETWORK SDN.BHD. (the “Agent”) to contact various government agencies, any relevant corporations, former employers, educational institutions, consumer credit information agencies, law enforcement agencies, the courts and other Contributors (the Contributors”) in order to obtain the Collected Personal data for the purposes as set out above.<br>
-                                    <br>
-                                    NEVIGATE GLOBAL NETWORK SDN.BHD. may release this consent form (as signed by you) to the Contributors and such other persons as may be necessary for the purposes of performing such searches and verification. The Agents may further to their collection of the Collected Information on our behalf, furnish to us a report containing the collected Personal Data (the “Report”). The Report shall be the property of the NEVIGATE GLOBAL NETWORK SDN.BHD.<br>
-                                    <br>
-                                    In signing this form, you confirm that your consent to the Collection is given voluntarily and shall remain valid and effective until and unless it is withdrawn by you by written notice. You are advised to obtain independent legal advice on your rights under the PDPA and the legal effect of this letter before signing this letter.</p>
-                                </div>
-                              </div>
-                              <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                <div class="mb-3">
-                                  <label for="applicationForm" class="form-label mb-0"><sup class="text-danger">*</sup>Signature </label>
-                                  {% if files_by_field.pdpa_signature %}<a class="brand-button w-100" href="{% url 'application_detail' application.pk %}?file={{ files_by_field.pdpa_signature.pk }}" target="_blank" rel="noopener"><i class="bi bi-download"></i>&nbsp;&nbsp;View Signature</a>{% else %}<p class="text-extra-small text-muted mb-0">No signature uploaded.</p>{% endif %}
-                                </div>
-                                <div>
-                                  <label for="appname" class="form-label mb-0"><sup class="text-danger">*</sup>Name</label>
-                                  <input type="text" class="form-control" id="appname" name="appname" placeholder="Applicant's Name" value="{{ form_saved_data.pdpa_name }}" disabled>
-                                </div>
-                              </div>
-                              <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-                                <div class="mb-3">
-                                  <label for="dateapplied" class="form-label mb-0"><sup class="text-danger">*</sup>Date</label>
-                                  <input type="date" class="form-control" id="dateapplied" name="dateapplied" placeholder="Date" value="{{ form_saved_data.pdpa_date }}" disabled>
-                                </div>
-                                <div>
-                                  <label for="appplace" class="form-label mb-0"><sup class="text-danger">*</sup>NRIC No.</label>
-                                  <input type="text" class="form-control" id="appplace" name="appplace" placeholder="Applicant's Place" value="{{ form_saved_data.pdpa_nric }}" disabled>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <!-- center body --> 
-            <!-- Footer -->
-            <footer id="footer" class="footer">
-              <div class="container-fluid px-4">
-                <div class="row">
-                  <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12">
-                    <div class="d-flex align-items-center justify-content-between">
-                      <div>
-                        <p class="text-extra-small font-weight-400"> &copy; <span id="current-year"></span> Stalwart Business Solutions.</p>
-                      </div>
-                      <div>
-                        <p class="text-extra-small font-weight-400 backtotop" id="toTop">To top
-                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
-                            <path fill-rule="evenodd" d="M8 12a.5.5 0 0 0 .5-.5V5.707l2.146 2.147a.5.5 0 0 0 .708-.708l-3-3a.5.5 0 0 0-.708 0l-3 3a.5.5 0 1 0 .708.708L7.5 5.707V11.5a.5.5 0 0 0 .5.5"/>
-                          </svg>
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </footer>
-            <!-- Footer --> 
-          </section>
-        </div>
-      </div>
-    </div>
-  </div>
 </div>
-<!-- Main --> 
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-500">Additional  Information</p>
+<p class="text-extra-small font-weight-400">Please provide any additional information relevant to your job application, including your background, employment history, availability, and salary expectations.</p>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/others.png' %}" width="120"/></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="row">
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-extra-small text-dark-85 font-weight-500 mb-0">Remuneation / Salary expected</p>
+<p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-extra-small text-dark-85 font-weight-500 mb-0">Career goals</p>
+<p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-extra-small text-dark-85 font-weight-500 mb-0">Names of friends or relatives working in this Company</p>
+<p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-extra-small text-dark-85 font-weight-500 mb-0">Other useful information to support your application</p>
+<p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-extra-small text-dark-85 font-weight-500 mb-0">Do you have your own transport?</p>
+<p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-extra-small text-dark-85 font-weight-500 mb-0">Are you willing to travel outstation or being allocated?</p>
+<p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-extra-small text-dark-85 font-weight-500 mb-0">Have you have any criminal record and or bankruptcy action?</p>
+<p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-extra-small text-dark-85 font-weight-500 mb-0">Have you ever been issued warning letter, suspended &amp; dismissed from work?</p>
+<p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
+</div>
+</div>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-extra-small text-dark-85 font-weight-500 mb-0">Are you currently undergoing long term medical treatment?</p>
+<p class="text-extra-small font-weight-600 text-muted">Answer will be displayed here</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-600">Applicant Declaration</p>
+</div>
+<div class="card-body">
+<form>
+<div class="row align-items-center">
+<div class="col-xxl-5 col-xl-5 col-lg-5 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="text-center"><img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/declaration.png' %}" width="450"/></div>
+</div>
+<div class="col-xxl-7 col-xl-7 col-lg-7 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="row">
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-4">
+<p class="text-extra-small font-weight-400 mb-0">I certify that the above information is correct and can be treated as part of any subsequent contract of my employment made between the employer and me. <br/>
+<br/>
+                                  I understand that should I have willfully suppressed or falsely stated any material information, my application would be disqualified, or if I am employed by the Company, I would be liable to dismissal immediately without any reason assigned.<br/>
+<br/>
+                                  I understand to inform the employer should there be any change in the above information after my employment.</p>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div class="mb-3">
+<label class="form-label mb-0" for="applicationForm"><sup class="text-danger">*</sup>Signature of the applicant</label>
+                                  {% if files_by_field.applicant_signature %}<div class="mb-2"><img alt="Applicant signature" src="{{ files_by_field.applicant_signature.file.url }}" style="max-width:220px;max-height:70px;object-fit:contain;border:1px solid #cfd4da;padding:3px;border-radius:4px;"/></div><a class="brand-button w-100" href="{% url 'application_detail' application.pk %}?file={{ files_by_field.applicant_signature.pk }}" rel="noopener" target="_blank"><i class="bi bi-download"></i>  View Signature</a>{% elif signature_file %}<div class="mb-2"><img alt="Applicant signature" src="{{ signature_file.file.url }}" style="max-width:220px;max-height:70px;object-fit:contain;border:1px solid #cfd4da;padding:3px;border-radius:4px;"/></div>{% else %}<p class="text-extra-small text-muted mb-0">No signature uploaded.</p>{% endif %}
+                                </div>
+<div>
+<label class="form-label mb-0" for="appname"><sup class="text-danger">*</sup>Candidate's Name</label>
+<input class="form-control" disabled="" id="appname" name="appname" placeholder="Applicant's Name" type="text" value="{{ form_saved_data.declaration_name }}"/>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div class="mb-3">
+<label class="form-label mb-0" for="dateapplied"><sup class="text-danger">*</sup>Date</label>
+<input class="form-control" disabled="" id="dateapplied" name="dateapplied" placeholder="Date" type="date" value="{{ form_saved_data.declaration_date }}"/>
+</div>
+<div>
+<label class="form-label mb-0" for="appplace"><sup class="text-danger">*</sup>NRIC/Passport No.</label>
+<input class="form-control" disabled="" id="appplace" name="appplace" placeholder="Applicant's Place" type="text" value="{{ form_saved_data.declaration_nric }}"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+</form>
+</div>
+</div>
+<div class="card card-box">
+<div class="card-header">
+<p class="text-extra-small font-weight-600">Nevigate Personal Data Consent for Job Applicants</p>
+</div>
+<div class="card-body">
+<form>
+<div class="row">
+<div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div><img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/backgroundcheck.png' %}" width="120"/></div>
+</div>
+<div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
+<div class="row">
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<p class="text-extra-small font-weight-400 mb-3"> The purpose of this letter are explicitly inform you and to obtain your express consent to the collection of your personal data including your sensitive personal data (as defined under the Personal Data Protection Act 2010 (“PDPA”) (“Personal Data”) by NEVIGATE GLOBAL NETWORK SDN.BHD. from third parties in the course of or in relation to your application for recruitment by employment with us (“Collection”).<br/>
+<br/>
+                                    NEVIGATE GLOBAL NETWORK SDN.BHD. may obtain your Personal Data by conducting searches and verification on your background information, which may include information concerning your employment details and your employment history, your civil and criminality records, local language media information, credit records, driving license offence records, driving license verification, education, and credential verification, and any other background information on you as may be required by us (the “Collected Personal Data”) for purposes in relation to the processing and evaluation of your application for recruitment or employment by us.<br/>
+<br/>
+                                    You hereby authorize NEVIGATE GLOBAL NETWORK SDN.BHD. and/or agents engaged by NEVIGATE GLOBAL NETWORK SDN.BHD. (the “Agent”) to contact various government agencies, any relevant corporations, former employers, educational institutions, consumer credit information agencies, law enforcement agencies, the courts and other Contributors (the Contributors”) in order to obtain the Collected Personal data for the purposes as set out above.<br/>
+<br/>
+                                    NEVIGATE GLOBAL NETWORK SDN.BHD. may release this consent form (as signed by you) to the Contributors and such other persons as may be necessary for the purposes of performing such searches and verification. The Agents may further to their collection of the Collected Information on our behalf, furnish to us a report containing the collected Personal Data (the “Report”). The Report shall be the property of the NEVIGATE GLOBAL NETWORK SDN.BHD.<br/>
+<br/>
+                                    In signing this form, you confirm that your consent to the Collection is given voluntarily and shall remain valid and effective until and unless it is withdrawn by you by written notice. You are advised to obtain independent legal advice on your rights under the PDPA and the legal effect of this letter before signing this letter.</p>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div class="mb-3">
+<label class="form-label mb-0" for="applicationForm"><sup class="text-danger">*</sup>Signature </label>
+                                  {% if files_by_field.pdpa_signature %}<div class="mb-2"><img alt="PDPA signature" src="{{ files_by_field.pdpa_signature.file.url }}" style="max-width:220px;max-height:70px;object-fit:contain;border:1px solid #cfd4da;padding:3px;border-radius:4px;"/></div><a class="brand-button w-100" href="{% url 'application_detail' application.pk %}?file={{ files_by_field.pdpa_signature.pk }}" rel="noopener" target="_blank"><i class="bi bi-download"></i>  View Signature</a>{% elif pdpa_signature_file %}<div class="mb-2"><img alt="PDPA signature" src="{{ pdpa_signature_file.file.url }}" style="max-width:220px;max-height:70px;object-fit:contain;border:1px solid #cfd4da;padding:3px;border-radius:4px;"/></div>{% else %}<p class="text-extra-small text-muted mb-0">No signature uploaded.</p>{% endif %}
+                                </div>
+<div>
+<label class="form-label mb-0" for="appname"><sup class="text-danger">*</sup>Name</label>
+<input class="form-control" disabled="" id="appname" name="appname" placeholder="Applicant's Name" type="text" value="{{ form_saved_data.pdpa_name }}"/>
+</div>
+</div>
+<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div class="mb-3">
+<label class="form-label mb-0" for="dateapplied"><sup class="text-danger">*</sup>Date</label>
+<input class="form-control" disabled="" id="dateapplied" name="dateapplied" placeholder="Date" type="date" value="{{ form_saved_data.pdpa_date }}"/>
+</div>
+<div>
+<label class="form-label mb-0" for="appplace"><sup class="text-danger">*</sup>NRIC No.</label>
+<input class="form-control" disabled="" id="appplace" name="appplace" placeholder="Applicant's Place" type="text" value="{{ form_saved_data.pdpa_nric }}"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+</form>
+</div>
+</div>
+</div>
+</div>
+</section></div>
+<!-- center body -->
+<!-- Footer -->
+<footer class="footer" id="footer">
+<div class="container-fluid px-4">
+<div class="row">
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12">
+<div class="d-flex align-items-center justify-content-between">
+<div>
+<p class="text-extra-small font-weight-400"> © <span id="current-year"></span> Stalwart Business Solutions.</p>
+</div>
+<div>
+<p class="text-extra-small font-weight-400 backtotop" id="toTop">To top
+                          <svg fill="currentColor" height="24" viewbox="0 0 16 16" width="24" xmlns="http://www.w3.org/2000/svg">
+<path d="M8 12a.5.5 0 0 0 .5-.5V5.707l2.146 2.147a.5.5 0 0 0 .708-.708l-3-3a.5.5 0 0 0-.708 0l-3 3a.5.5 0 1 0 .708.708L7.5 5.707V11.5a.5.5 0 0 0 .5.5" fill-rule="evenodd"></path>
+</svg>
+</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</footer>
+<!-- Footer -->
+
+</div>
+</div>
+</div>
+</div>
+
+<!-- Main -->
 <!-- logout -->
 <div class="custom-modal">
-  <div class="modal fade" id="logoutModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="logoutModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h1 class="modal-title fs-5" id="logoutModalLabel">Confirm</h1>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body">
-          <div class="row">
-            <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
-              <div class="py-3">
-                <p class="text-small font-weight-400">Are you sure you want to log out?</p>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="brand-button me-1" data-bs-dismiss="modal">Stay Connected</button>
-          <button type="button" class="brand-button-alt">Logout</button>
-        </div>
-      </div>
-    </div>
-  </div>
+<div aria-hidden="true" aria-labelledby="logoutModalLabel" class="modal fade" data-bs-backdrop="static" data-bs-keyboard="false" id="logoutModal" tabindex="-1">
+<div class="modal-dialog modal-dialog-centered">
+<div class="modal-content">
+<div class="modal-header">
+<h1 class="modal-title fs-5" id="logoutModalLabel">Confirm</h1>
+<button aria-label="Close" class="btn-close" data-bs-dismiss="modal" type="button"></button>
 </div>
-<!-- logout --> 
-<!-- js --> 
-<script src="{% static 'core/assets/js/bundle.js' %}" type="text/javascript"></script> 
-<script src="{% static 'core/assets/js/scripts.js' %}" type="text/javascript"></script> 
+<div class="modal-body">
+<div class="row">
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
+<div class="py-3">
+<p class="text-small font-weight-400">Are you sure you want to log out?</p>
+</div>
+</div>
+</div>
+</div>
+<div class="modal-footer">
+<button class="brand-button me-1" data-bs-dismiss="modal" type="button">Stay Connected</button>
+<button class="brand-button-alt" type="button">Logout</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- logout -->
+<!-- js -->
+<script src="{% static 'core/assets/js/bundle.js' %}" type="text/javascript"></script>
+<script src="{% static 'core/assets/js/scripts.js' %}" type="text/javascript"></script>
 <!-- js -->
 {{ form_saved_data|json_script:"saved-form-data" }}
 <script>

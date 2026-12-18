@@ -1871,10 +1871,32 @@ def _build_tecforte(styles, app, ctx):
     story.extend(_section(styles,"I. REFRENCES (At least two persons not related to you)",
         table(["Name","Address","Tel No:"],refs,[CONTENT_COL*.34,CONTENT_COL*.42,CONTENT_COL*.24]),logo="reference-details.png"))
 
-    story.extend(_section(styles,"J. EMPLOYMENT PARTICULARS",
+    # TecForte signatures are image data URIs. Render as bounded images, not
+    # Paragraph text: base64 strings otherwise create unbreakable giant rows.
+    tec_signature = _macro_signature_flowable(styles, val("signature_of_applicant"),
+                                               max_width=48 * mm, max_height=16 * mm)
+    if tec_signature is None:
+        tec_signature = Paragraph("", styles["value"])
+    # TecForte-only signature headings: use dark text for readability.
+    tec_signature_label = ParagraphStyle(
+        "TecForteSignatureLabel", parent=styles["table_head"],
+        textColor=INK, fontName="Helvetica-Bold",
+    )
+    tec_signature_table = Table(
+        [[Paragraph("Signature of Applicant", tec_signature_label), Paragraph("Date", tec_signature_label)],
+         [tec_signature, ptxt(val("declaration_date"))]],
+        colWidths=[CONTENT_COL * .65, CONTENT_COL * .35], hAlign="LEFT")
+    tec_signature_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), HEADER_BG),
+        ("GRID", (0, 0), (-1, -1), .35, LINE),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+    ]))
+    story.extend(tsection("J. EMPLOYMENT PARTICULARS",
         table(["Employment Particulars","Details"],[[labels[k],val(k) or ""] for k in ["expected_salary","date_of_commencement","notice_of_termination"]],[CONTENT_COL*.48,CONTENT_COL*.52]),
         Paragraph("I hereby declare that all statements made in this application are accurate and true to the best. I agree and understand that any misstatement of materials facts herein will cause rejection and termination from the Company's employment. I authorize Tecforte Sdn Bhd where necessary to obtain from any other educational institution evidence of my academy record or seek other corroborating evidence with respect to my application.",styles["meta"]),
-        table(["Signature of Applicant","Date"],[[val("signature_of_applicant") or "",val("declaration_date") or ""]],[CONTENT_COL*.65,CONTENT_COL*.35]),logo="declaration.png"))
+        tec_signature_table, logo="declaration.png"))
 
     if _hr_view(ctx):
         office=fields
@@ -1931,10 +1953,24 @@ def _build_tecforte(styles, app, ctx):
               spans=[(0, 0, 2, 0), (0, 2, 2, 2)], repeat_rows=1),
         logo="personal-health-metrics.png"))
 
-    story.extend(_section(styles,"Declaration - To be completed by applicant",
+    health_signature = _macro_signature_flowable(styles, val("health_declaration_signature"),
+                                                 max_width=38 * mm, max_height=14 * mm)
+    if health_signature is None:
+        health_signature = Paragraph("", styles["value"])
+    health_signature_table = Table(
+        [[Paragraph("Full Name:", tec_signature_label), Paragraph("Signature:", tec_signature_label), Paragraph("Date:", tec_signature_label)],
+         [ptxt(val("health_declaration_full_name")), health_signature, ptxt(val("health_declaration_date"))]],
+        colWidths=[CONTENT_COL / 3] * 3, hAlign="LEFT")
+    health_signature_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), HEADER_BG),
+        ("GRID", (0, 0), (-1, -1), .35, LINE),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+    ]))
+    story.extend(tsection("Declaration - To be completed by applicant",
         Paragraph("I declare that all above declaration is accurate and to my best knowledge. If I’m found providing false info, the company has the right to terminate my employment.",styles["meta"]),
-        table(["Full Name:","Signature:","Date:"],[[val("health_declaration_full_name") or "",val("health_declaration_signature") or "",val("health_declaration_date") or ""]],[CONTENT_COL/3]*3),
-        logo="personal-health-metrics.png"))
+        health_signature_table, logo="personal-health-metrics.png"))
 
     uploaded_items=[]
     for uploaded in app.files.all().order_by("uploaded_at","id"):
@@ -2163,7 +2199,7 @@ def _find_nevigate_passport_photo(app, ctx):
 
     # Confirmed from Nevigate Saved Files: the passport-photo control is stored
     # under this generated field name by the existing form JavaScript.
-    photo = _first_file(files_by_field, "upload_upload_1")
+    photo = _first_file(files_by_field, "nevigate_passport_size_photo", "upload_upload_1")
     if photo:
         return photo
 
@@ -2175,7 +2211,7 @@ def _find_nevigate_passport_photo(app, ctx):
         uploaded_files = list(ctx.get("uploaded_files") or [])
 
     for uploaded in uploaded_files:
-        if str(getattr(uploaded, "field_name", "") or "").strip().casefold() == "upload_upload_1":
+        if str(getattr(uploaded, "field_name", "") or "").strip().casefold() in {"nevigate_passport_size_photo", "upload_upload_1"}:
             if Path(_uploaded_name(uploaded)).suffix.casefold() in IMAGE_EXTS:
                 return uploaded
 
@@ -2190,7 +2226,7 @@ def _is_nevigate_passport_photo(uploaded):
     if any(token in field or token in filename for token in ("signature", "signatory", "pdpa")):
         return False
     return (
-        "uploadupload1" in field
+        "nevigatepassportsizephoto" in field or "uploadupload1" in field
         or any(token in field or token in filename for token in (
             "passportphoto", "passportsizephoto", "recentpassport",
             "nevigatepassportphoto", "candidatephoto", "passportphotograph",
@@ -2264,6 +2300,21 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
             if title_norm and (label_norm == title_norm or label_norm.startswith(title_norm + " ")):
                 return idx
 
+        if slug == "nevigate":
+            compact_key = re.sub(r"^repeat\d+_row\d+_", "", str(key), flags=re.I)
+            compact_key = re.sub(r"__\d+$", "", compact_key).casefold()
+            if compact_key.startswith("technical_"):
+                return 3
+            if compact_key.startswith("membership_"):
+                return 4
+            if compact_key.startswith("computer_skill_") or compact_key == "software_experience":
+                return 7
+            if compact_key in {"spouse_name", "spouse_age", "spouse_occupation", "spouse_contact",
+                               "father_name", "father_age", "father_occupation", "father_contact",
+                               "mother_name", "mother_age", "mother_occupation", "mother_contact",
+                               "children_name", "children_age", "children_occupation", "children_contact",
+                               "siblings_name", "siblings_age", "siblings_occupation", "siblings_contact"}:
+                return 1
         if slug == "nevigate" and re.match(r"ref[12]", key_norm):
             return 11
         if slug == "nevigate" and (
@@ -2410,17 +2461,21 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
         levels = ("good", "average", "limited")
         for key, _, _ in ordered:
             label = norm(field_labels.get(key) or "")
-            suffix = re.search(r"_(\\d+)$", str(key))
+            suffix = re.search(r"_(\d+)$", str(key))
             number = int(suffix.group(1)) if suffix else -1
-            if (key.startswith("others") and label.startswith("language dialects")) or (
-                key.startswith("field_") and 24 <= number <= 53
+            is_language_rating = (
+                "language dialect" in label
+                and re.search(r"\b(good|average|limited)$", label)
+            )
+            if (key.startswith("others") and "language dialect" in label) or (
+                key.startswith("field_") and (is_language_rating or 24 <= number <= 53)
             ):
                 language_keys.add(key)
 
         levels = ("good", "average", "limited")
         language_levels = {row: {0: [], 1: []} for row in range(5)}
         for key, _, value in ordered:
-            suffix = re.search(r"_(\\d+)$", str(key))
+            suffix = re.search(r"_(\d+)$", str(key))
             number = int(suffix.group(1)) if suffix else -1
             if not (key.startswith("field_") and 24 <= number <= 53):
                 continue
@@ -2428,7 +2483,10 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
             row_index = offset // 6
             col_index = (offset % 6) // 3
             rating = levels[offset % 3].title()
-            if str(value or "").strip().casefold() == "true":
+            checkbox_value = value
+            if isinstance(checkbox_value, (list, tuple, set)):
+                checkbox_value = next((part for part in reversed(list(checkbox_value)) if str(part).strip()), "")
+            if str(checkbox_value or "").strip().casefold() in {"true", "1", "yes", "on", "checked", "selected", "option1", "✓", "✔"}:
                 language_levels[row_index][col_index].append(rating)
 
         language_head = ParagraphStyle(
@@ -2656,12 +2714,37 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
                             checked.setdefault((lang_idx, col_idx), set()).add(val.title())
                 continue
 
-            # Custom language name controls (Others) may be separate from their ratings.
-            if key_n.startswith("others") or "other language" in haystack or "others" in haystack:
+            # Custom language name controls (Others) are stored as language_other_1/2.
+            if ("language other 1" in key_n or "language other1" in key_n):
+                custom_index = 3
+            elif ("language other 2" in key_n or "language other2" in key_n):
+                custom_index = 4
+            elif key_n.startswith("others") or "other language" in haystack or "others" in haystack:
+                custom_index = 3 if 3 not in custom_languages else 4
+            else:
+                custom_index = None
+            if custom_index is not None:
                 name = ", ".join(v for v in vals if v.casefold() not in {"true", "false", "0", "none", "null", "—"})
                 if name:
-                    target = 3 if 3 not in custom_languages else 4
-                    custom_languages[target] = name
+                    custom_languages[custom_index] = name
+
+        # Current Raddish form field names are stable; read them directly as a
+        # second pass so Bahasa Malaysia and Mandarin are retained even when
+        # an older submission has incomplete/malformed _field_labels metadata.
+        for saved_key, saved_value in fields.items():
+            match = re.fullmatch(r"language_(bm|en|mandarin|other1|other2)_(oral|written)", str(saved_key or ""), re.I)
+            if not match:
+                continue
+            language_index = aliases[match.group(1).casefold()]
+            column_index = 0 if match.group(2).casefold() == "oral" else 1
+            for saved_level in values(saved_value):
+                normalized_level = saved_level.strip().casefold()
+                if normalized_level in rating_words:
+                    checked.setdefault((language_index, column_index), set()).add(normalized_level.title())
+        for saved_key, language_index in (("language_other_1", 3), ("language_other_2", 4)):
+            saved_name = str(fields.get(saved_key) or "").strip()
+            if saved_name and saved_name.casefold() not in {"true", "false", "none", "null", "—", "-"}:
+                custom_languages[language_index] = saved_name
 
         languages = fixed_languages + [custom_languages[i] for i in (3, 4) if i in custom_languages or any(checked.get((i, c)) for c in (0, 1))]
         order = {"Fair": 0, "Good": 1, "Excellent": 2}
@@ -2716,20 +2799,31 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
                 and str(value_for(key) or "").strip()
                 and str(value_for(key) or "").strip().casefold() not in {"true", "false", "yes", "no"}
             ]
-        # The HTML's language matrix uses 30 generated checkbox controls
-        # (field_24..field_53). Sort by their numeric suffix rather than dict
-        # insertion order: form payloads can arrive in a different order.
-        # Some deployments retain the human label, others only the field id.
+        # The form assigns generated field_* names to the unnamed language
+        # checkboxes. Their numeric suffix is a global DOM counter, not a fixed
+        # field_24..field_53 range, so select them by the saved section label.
         checkbox_keys = []
         for key in fields:
             if not str(key).startswith("field_"):
                 continue
+            saved_label = norm(field_labels.get(key) or "")
+            rating_label = re.search(r"\b(good|average|limited)$", saved_label)
             match = re.search(r"_(\d+)$", str(key))
-            if match and 24 <= int(match.group(1)) <= 53:
+            if "language dialect" in saved_label and rating_label and match:
                 checkbox_keys.append((int(match.group(1)), key))
         checkbox_keys = [key for _, key in sorted(checkbox_keys, key=lambda item: item[0])]
+        # Legacy fallback for records that predate saved _field_labels.
+        if not checkbox_keys:
+            legacy_keys = []
+            for key in fields:
+                match = re.search(r"_(\d+)$", str(key))
+                if str(key).startswith("field_") and match and 24 <= int(match.group(1)) <= 53:
+                    legacy_keys.append((int(match.group(1)), key))
+            checkbox_keys = [key for _, key in sorted(legacy_keys, key=lambda item: item[0])]
 
         def language_checkbox_checked(raw):
+            if isinstance(raw, (list, tuple, set)):
+                raw = next((part for part in reversed(list(raw)) if str(part).strip()), "")
             if isinstance(raw, bool):
                 return raw
             value = str(raw or "").strip().casefold()
@@ -3004,39 +3098,43 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
         ]))
         return table
 
+    def raddish_repeat_record_key(saved_key):
+        """Return a stable row identity for Raddish Add More fields."""
+        key = str(saved_key or "")
+        repeat = re.search(r"(repeat\d+)_row(\d+)_", key, re.I)
+        if repeat:
+            return (repeat.group(1).lower(), int(repeat.group(2)))
+        return ("base", 0)
+
     def raddish_education_table(items):
-        """Group repeated school fields by their saved row suffix."""
-        records, loose = {}, []
+        """Render every Raddish education entry, including Add More rows."""
+        field_map = {
+            "education_institution_1": "school",
+            "education_highest_standard_1": "standard",
+            "education_date_joined_1": "joined",
+            "education_date_graduated_1": "graduated",
+        }
+        records = {}
         for label, answer, *extra in items:
-            ln, val = norm(label), str(answer)
-            if any(x in ln for x in ("upload", "transcript", "certificate attachment", "results")):
-                continue
-            target = None
-            if "date joined" in ln or "date from" in ln: target = "joined"
-            elif any(x in ln for x in ("school", "institution", "college", "university")): target = "school"
-            elif any(x in ln for x in ("date graduated", "graduation", "date to")): target = "graduated"
-            elif any(x in ln for x in ("highest standard", "certificate", "diploma", "degree", "grade")): target = "standard"
+            key = str(extra[0] or "") if extra else ""
+            compact = re.sub(r"^repeat\d+_row\d+_", "", key, flags=re.I)
+            compact = re.sub(r"__\d+$", "", compact)
+            target = field_map.get(compact.casefold())
             if not target:
+                ln = norm(label)
+                if "date joined" in ln or "date from" in ln: target = "joined"
+                elif "date graduated" in ln or "date to" in ln: target = "graduated"
+                elif any(x in ln for x in ("school", "institution", "college", "university")): target = "school"
+                elif any(x in ln for x in ("highest standard", "certificate", "diploma", "degree", "grade")): target = "standard"
+            value = str(answer or "").strip()
+            if not target or not value or value in {"—", "-", "true", "false"}:
                 continue
-            key = str(extra[0]) if extra else ""
-            match = re.search(r"_(\d+)$", key)
-            if match:
-                row_index = int(match.group(1))
-                records.setdefault(row_index, {"school": "", "joined": "", "graduated": "", "standard": ""})[target] = val
-            else:
-                loose.append((target, val))
-        rows = [[record["school"], record["joined"], record["graduated"], record["standard"]]
-                for _, record in sorted(records.items())]
-        if loose:
-            current = {"school": "", "joined": "", "graduated": "", "standard": ""}
-            for target, val in loose:
-                if current[target]:
-                    rows.append([current["school"], current["joined"], current["graduated"], current["standard"]])
-                    current = {"school": "", "joined": "", "graduated": "", "standard": ""}
-                current[target] = val
-            if any(current.values()):
-                rows.append([current["school"], current["joined"], current["graduated"], current["standard"]])
-        while len(rows) < 5:
+            row_key = raddish_repeat_record_key(key)
+            records.setdefault(row_key, {"school": "", "joined": "", "graduated": "", "standard": ""})[target] = value
+        rows = [[rec["school"], rec["joined"], rec["graduated"], rec["standard"]]
+                for _, rec in sorted(records.items(), key=lambda item: (item[0][0], item[0][1]))]
+        # Retain the original two writing rows when fewer entries were submitted.
+        while len(rows) < 2:
             rows.append(["", "", "", ""])
         return raddish_grid(
             ["Name of School/Institution/College/University", "Date Joined (dd/mm/yy)",
@@ -3175,6 +3273,11 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
     # from the Raddish branch so no other company's PDF layout is changed.
     def nevigate_text(item):
         value = item[1] if len(item) > 1 else ""
+        if slug == "nevigate":
+            if isinstance(value, (list, tuple, set)):
+                value = next((part for part in reversed(list(value)) if str(part).strip()), "")
+            if isinstance(value, bool):
+                return "Yes" if value else ""
         text = str(value or "").strip()
         if text.casefold() in {"true", "option1", "1", "on"}:
             return "Yes"
@@ -3267,51 +3370,16 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
                 return "No"
             return nevigate_text(("education answer", value))
 
-        def find_education_answer(terms, yes_no=False):
-            for key, raw in fields.items():
-                if str(key).startswith("_") or isinstance(raw, (dict, list, tuple)):
-                    continue
-                label = str(field_labels.get(key) or "")
-                combined = norm(f"{label} {key}")
-                if any(term in combined for term in terms):
-                    answer = education_value(raw) if yes_no else nevigate_text((key, raw))
-                    if answer:
-                        return answer
-            for label, raw in items:
-                combined = norm(label)
-                if any(term in combined for term in terms):
-                    answer = education_value(raw) if yes_no else nevigate_text((label, raw))
-                    if answer:
-                        return answer
-            return ""
+        def exact_education_value(key, yes_no=False):
+            raw = fields.get(key, "")
+            if isinstance(raw, (list, tuple)):
+                raw = next((item for item in reversed(raw) if str(item).strip()), "")
+            return education_value(raw) if yes_no else nevigate_text((key, raw))
 
-        current_answer = find_education_answer(
-            ("are you currently pursuing", "currently pursuing further education",
-             "currently pursuing education"), yes_no=True
-        )
-        current_details = find_education_answer(
-            ("course studying", "course study university", "please stated course",
-             "please state course", "university studying", "if yes please state")
-        )
-        future_answer = find_education_answer(
-            ("do you intend to pursue", "intend to pursue other courses",
-             "intend to pursue courses", "intend pursue"), yes_no=True
-        )
-        future_details = find_education_answer(
-            ("please give reasons", "reasons for pursuing", "reason for pursuing",
-             "future course reason", "reason to pursue")
-        )
-
-        orphan_answers = []
-        for label, raw in items:
-            if norm(label) in {"yes", "no"}:
-                answer = education_value(raw)
-                if answer:
-                    orphan_answers.append(answer)
-        if not current_answer and orphan_answers:
-            current_answer = orphan_answers[0]
-        if not future_answer and len(orphan_answers) > 1:
-            future_answer = orphan_answers[1]
+        current_answer = exact_education_value("currently_pursuing", yes_no=True)
+        current_details = exact_education_value("currently_pursuing_details")
+        future_answer = exact_education_value("intend_to_pursue", yes_no=True)
+        future_details = exact_education_value("intend_to_pursue_reasons")
 
         parts = [nevigate_grid(
             ["Month / Year From", "Month / Year To", "School, College, University Attended", "Highest Qualification", "Course Studied"],
@@ -3329,35 +3397,128 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
         ])
         return parts
 
-    def nevigate_technical_table(items):
-        vals = [nevigate_text(item) for item in items]
+    def nevigate_repeat_records(items, section_index, columns):
+        """Build stable Nevigate repeated rows from each saved field key and label."""
+        records = {}
+        seen = set()
+
+        def record_key(key):
+            match = re.search(r"(repeat\d+)_row(\d+)_", str(key), re.I)
+            return (match.group(1).lower(), int(match.group(2))) if match else ("base", 0)
+
+        def classify(label, key):
+            # Prefer the actual Nevigate input name. Some saved _field_labels
+            # entries are generic/reused, so label-first matching can map both
+            # From and To to the same column.
+            key_base = re.sub(r"^repeat\d+_row\d+_", "", str(key), flags=re.I)
+            key_base = re.sub(r"__\d+$", "", key_base).casefold()
+            key_base = re.sub(r"_\d+$", "", key_base)
+            exact_suffixes = (
+                ("from", ("_month_year_from", "_date_from", "_year_from", "_from")),
+                ("to", ("_month_year_to", "_date_to", "_year_to", "_to")),
+                ("particulars", ("_particulars",)),
+                ("position", ("_position_held", "_membership_position")),
+                ("title", ("_course_title", "_title_of_course")),
+                ("college", ("_college_attended", "_institution_attended")),
+                ("year", ("_year_of_qualification", "_qualification_year")),
+            )
+            for column, suffixes in exact_suffixes:
+                if any(key_base.endswith(suffix) for suffix in suffixes):
+                    if column in columns:
+                        return column
+            combined = norm(f"{label} {key}")
+            for column, terms in columns.items():
+                if any(term in combined for term in terms):
+                    return column
+            return None
+
+        # Saved fields preserve DOM order, including all dynamically-added rows.
+        for key, raw in fields.items():
+            if str(key).startswith("_"):
+                continue
+            label = str(field_labels.get(key) or _human_pdf_label(key))
+            key_base = re.sub(r"^repeat\d+_row\d+_", "", str(key), flags=re.I)
+            key_base = re.sub(r"__\d+$", "", key_base).casefold()
+            direct_prefixes = {
+                3: ("technical_",), 4: ("membership_",), 9: ("employment_",)
+            }.get(section_index, ())
+            if not (direct_prefixes and key_base.startswith(direct_prefixes)):
+                if section_for(label, key) != section_index:
+                    continue
+            value = nevigate_text((key, raw))
+            if not value:
+                continue
+            column = classify(label, key)
+            if not column:
+                continue
+            if column in {"from", "to"}:
+                date_match = re.fullmatch(r"(\d{4})-(\d{2})-\d{2}", value)
+                if date_match:
+                    value = f"{date_match.group(2)}/{date_match.group(1)}"
+                else:
+                    # Date inputs may be saved as YYYY-MM or MM/YYYY.
+                    month_match = re.fullmatch(r"(\d{4})-(\d{2})", value)
+                    if month_match:
+                        value = f"{month_match.group(2)}/{month_match.group(1)}"
+            row_key = record_key(key)
+            record = records.setdefault(row_key, {})
+            if not record.get(column):
+                record[column] = value
+                seen.add((row_key, column))
+
+        # Compatibility fallback for legacy submissions only when no labelled
+        # fields could be mapped. Never mix repeat rows into the base record.
+        if not records:
+            for label, raw in items:
+                value = nevigate_text((label, raw))
+                if not value:
+                    continue
+                column = classify(label, "")
+                if column:
+                    records.setdefault(("base", 0), {})[column] = value
+
+        ordered = sorted(records.items(), key=lambda item: (0 if item[0][0] == "base" else 1, item[0][1]))
+        return [[record.get(column, "") for column in columns] for _, record in ordered if any(record.values())]
+
+    def nevigate_family_table(items):
+        relations = ("spouse", "father", "mother", "children", "siblings")
+        headers = ["", "Name", "Age", "Previous / Present Occupation", "Contact Number"]
         rows = []
-        for start in range(0, len(vals), 5):
-            chunk = vals[start:start + 5]
-            if any(chunk):
-                chunk += [""] * (5 - len(chunk))
-                rows.append([chunk[0], chunk[1], chunk[2], chunk[3], chunk[4]])
-        while len(rows) < 8:
-            rows.append(["", "", "", "", ""])
+        for relation in relations:
+            values = []
+            for suffix in ("name", "age", "occupation", "contact"):
+                raw = fields.get(f"{relation}_{suffix}", "")
+                if isinstance(raw, (list, tuple)):
+                    raw = next((item for item in reversed(raw) if str(item).strip()), "")
+                values.append(nevigate_text((f"{relation}_{suffix}", raw)))
+            if any(values):
+                rows.append([relation.title()] + values)
+        if not rows:
+            return Paragraph("—", styles["muted"])
+        return nevigate_grid(headers, rows, [0.85, 1.4, 0.55, 2.3, 1.1])
+
+    def nevigate_technical_table(items):
+        columns = {
+            "from": ("month year from", "date from", "year from"),
+            "to": ("month year to", "date to", "year to"),
+            "title": ("title of course", "course title"),
+            "college": ("college attended", "institution attended", "school attended"),
+            "year": ("year of qualification", "qualification year"),
+        }
+        rows = nevigate_repeat_records(items, 3, columns)
         return nevigate_grid(
             ["Month / Year From", "Month / Year To", "Title of Course", "College Attended", "Year of Qualification"],
             rows, [.75, .75, 1.7, 2.0, 1.3]
         )
 
     def nevigate_membership_table(items):
-        vals = [nevigate_text(item) for item in items]
-        rows = []
-        for start in range(0, len(vals), 4):
-            chunk = vals[start:start + 4]
-            if any(chunk):
-                rows.append([
-                    chunk[0] if len(chunk) > 0 else "",
-                    chunk[1] if len(chunk) > 1 else "",
-                    chunk[2] if len(chunk) > 2 else "",
-                    chunk[3] if len(chunk) > 3 else "",
-                ])
-        while len(rows) < 5:
-            rows.append(["", "", "", ""])
+        columns = {
+            "particulars": ("particulars", "name of society", "name of professional body", "membership of"),
+            "from": ("month year from", "date from", "year from"),
+            "to": ("month year to", "date to", "year to"),
+            "position": ("position held", "membership position"),
+        }
+        rows = nevigate_repeat_records(items, 4, columns)
         return nevigate_grid(
             ["Name of Society / Club / Association", "Month / Year From", "Month / Year To", "Position Held"],
             rows, [2.5, .75, .75, 1.35]
@@ -3370,6 +3531,8 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
 
         def record_skill(label, raw_value):
             label_norm = norm(label)
+            if isinstance(raw_value, (list, tuple, set)):
+                raw_value = next((item for item in reversed(list(raw_value)) if str(item).strip()), "")
             raw = str(raw_value or "").strip().casefold()
             if raw not in {"true", "1", "yes", "on", "option1", "checked", "✓"}:
                 return
@@ -3395,21 +3558,14 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
                 for name in skill_names]
         parts = [nevigate_grid(["Software", "Good", "Moderate", "Poor"], rows, [2.5, 1, 1, 1])]
 
-        software_experience = []
-        for key, raw in fields.items():
-            if str(key).startswith("_"):
-                continue
-            label_norm = norm(f"{field_labels.get(key, '')} {key}")
-            if "software experience" in label_norm or "stated your software" in label_norm:
-                value = nevigate_text((key, raw))
-                if value:
-                    software_experience.append(value)
-        for label, raw in items:
-            label_norm = norm(label)
-            value = nevigate_text((label, raw))
-            if value and ("software experience" in label_norm or "stated your software" in label_norm):
-                if value not in software_experience:
-                    software_experience.append(value)
+        # This textarea has one canonical Nevigate field name. Read only that
+        # field from this application's own data; broad label matching can pull
+        # similarly-labelled legacy/duplicate values into the PDF.
+        software_raw = fields.get("software_experience", "")
+        if isinstance(software_raw, (list, tuple)):
+            software_raw = next((item for item in reversed(software_raw) if str(item).strip()), "")
+        software_value = nevigate_text(("software_experience", software_raw))
+        software_experience = [software_value] if software_value else []
 
         prompt = Paragraph(
             "Please stated your software experience: <i>(Especially for Audit/Tax/Secretarial)</i>",
@@ -3438,82 +3594,86 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
         return parts
 
     def nevigate_awards_table(items):
-        vals = [nevigate_text(item) for item in items]
-        rows = []
-        for start in range(0, len(vals), 3):
-            chunk = vals[start:start + 3]
-            if any(chunk):
-                rows.append((chunk + [""] * 3)[:3])
-        while len(rows) < 5:
-            rows.append(["", "", ""])
-        return nevigate_grid(["Year", "Title / Description / Basis for Awards", "Organization / Country"], rows, [0.8, 2.8, 1.7])
+        columns = {
+            "year": ("year",),
+            "description": ("title description basis for the awards", "description basis for awards", "award title", "award description"),
+            "organization": ("organization country", "organization", "country"),
+        }
+        rows = nevigate_repeat_records(items, 8, columns)
+        return nevigate_grid(
+            ["Year", "Title / Description / Basis for Awards", "Organization / Country"],
+            rows, [0.8, 2.8, 1.7]
+        )
 
     def nevigate_employment_table(items, notice_items=None):
-        """Recreate the original two-line employment record layout for Nevigate."""
-        aliases = {
-            "from": ("date from", "from date", "month year from"),
-            "to": ("date to", "to date", "month year to"),
-            "company": ("company name principal activities", "company name", "principal activities"),
-            "address": ("company address", "employer address", "address"),
-            "designation_joining": ("designation joining", "joining designation", "designation 1 joining", "designation 1"),
-            "designation_leaving": ("designation leaving", "leaving designation", "designation 2 leaving", "designation 2"),
-            "designation": ("designation",),
-            "starting": ("starting salary", "salary starting"),
-            "last": ("last drawn salary", "salary last drawn"),
-            "reason": ("reasons for leaving", "reason for leaving"),
-        }
-        pools = {key: [] for key in aliases}
-        for label, answer in items:
-            ln = norm(label)
-            value = nevigate_text((label, answer))
-            if not value:
-                continue
-            # Match the more specific designation labels before generic designation.
-            matched = False
-            for key in ("designation_joining", "designation_leaving"):
-                if any(phrase in ln for phrase in aliases[key]):
-                    pools[key].append(value)
-                    matched = True
-                    break
-            if matched:
-                continue
-            for key in ("from", "to", "company", "address", "starting", "last", "reason"):
-                if any(phrase in ln for phrase in aliases[key]):
-                    pools[key].append(value)
-                    matched = True
-                    break
-            if not matched and "designation" in ln:
-                pools["designation"].append(value)
+        """Render each Nevigate employment entry once, grouped by its repeat-row key."""
+        records = {}
 
-        # Some form versions store the two designation controls under generated
-        # field_* keys, while the grouped section labels are incomplete. Read the
-        # original saved key and its _field_labels entry as a second source.
+        def employment_row_key(key):
+            match = re.search(r"(repeat\d+)_row(\d+)_", str(key), re.I)
+            return (match.group(1).lower(), int(match.group(2))) if match else ("base", 0)
+
         for raw_key, raw_value in fields.items():
             if str(raw_key).startswith("_"):
                 continue
-            raw_label = str(field_labels.get(raw_key) or "")
+            raw_label = str(field_labels.get(raw_key) or _human_pdf_label(raw_key))
             combined = norm(f"{raw_label} {raw_key}")
+            if not any(term in norm(raw_label) for term in ("employment record", "employment history", "employer")):
+                continue
             value = nevigate_text((raw_key, raw_value))
             if not value:
                 continue
-            if any(term in combined for term in (
-                 "designation leaving", "leaving designation", "designation 2 leaving",
-                "designation 2", "designation second", "position on leaving", "leaving position",
-            )):
-                if value not in pools["designation_leaving"]:
-                    pools["designation_leaving"].append(value)
-            elif any(term in combined for term in (
-                 "designation joining", "joining designation", "designation 1 joining",
-                "designation 1", "position on joining", "joining position",
-            )):
-                if value not in pools["designation_joining"]:
-                    pools["designation_joining"].append(value)
-            elif any(term in combined for term in ("reason for leaving", "reasons for leaving")):
-                if value not in pools["reason"]:
-                    pools["reason"].append(value)
 
-        count = max((len(values) for values in pools.values()), default=0)
-        count = max(count, 5)
+            column = None
+            if any(term in combined for term in ("designation leaving", "leaving designation")) or "designation_leaving" in str(raw_key):
+                column = "leaving"
+            elif any(term in combined for term in ("designation joining", "joining designation")) or "designation_joining" in str(raw_key):
+                column = "joining"
+            elif "designation" in combined:
+                column = "joining"
+            elif any(term in combined for term in ("date from", "month year from", "employment date from")):
+                column = "from"
+            elif any(term in combined for term in ("date to", "month year to", "employment date to")):
+                column = "to"
+            elif any(term in combined for term in ("company name principal activities", "company name", "principal activities")):
+                column = "company"
+            elif "address" in combined:
+                column = "address"
+            elif any(term in combined for term in ("starting salary", "salary starting")):
+                column = "starting"
+            elif any(term in combined for term in ("last drawn salary", "salary last drawn")):
+                column = "last"
+            elif any(term in combined for term in ("reasons for leaving", "reason for leaving")):
+                column = "reason"
+
+            if column:
+                row = records.setdefault(employment_row_key(raw_key), {})
+                if not row.get(column):
+                    row[column] = value
+
+        # Compatibility fallback for legacy saved applications with no usable field labels.
+        if not records:
+            aliases = {
+                "from": ("date from", "from date", "month year from"),
+                "to": ("date to", "to date", "month year to"),
+                "company": ("company name principal activities", "company name", "principal activities"),
+                "address": ("company address", "employer address", "address"),
+                "leaving": ("designation leaving", "leaving designation"),
+                "joining": ("designation joining", "joining designation", "designation"),
+                "starting": ("starting salary", "salary starting"),
+                "last": ("last drawn salary", "salary last drawn"),
+                "reason": ("reasons for leaving", "reason for leaving"),
+            }
+            for label, answer in items:
+                ln = norm(label)
+                value = nevigate_text((label, answer))
+                if not value:
+                    continue
+                column = next((name for name, terms in aliases.items()
+                               if any(term in ln for term in terms)), None)
+                if column:
+                    records.setdefault(("base", 0), {})[column] = value
+
         head = ParagraphStyle(
             "NevigateEmploymentHead", parent=styles["value"],
             fontName="Helvetica-Bold", fontSize=7.4, leading=8.5,
@@ -3525,7 +3685,7 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
             textColor=colors.black,
         )
         def cell(value, style=body):
-            return Paragraph(_escape(value or "").replace("\n", "<br/>"), style)
+            return Paragraph(_escape(value or "").replace("\\n", "<br/>"), style)
 
         data = [
             [cell("Month / Year", head), "", cell("Company Name & Address / Principal Activities", head),
@@ -3534,51 +3694,28 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
              cell("Starting", head), cell("Last Drawn", head), ""],
         ]
         commands = [
-            ("SPAN", (0, 0), (1, 0)),
-            ("SPAN", (2, 0), (2, 1)),
-            ("SPAN", (3, 0), (3, 1)),
-            ("SPAN", (4, 0), (5, 0)),
-            ("SPAN", (6, 0), (6, 1)),
-            ("BOX", (0, 0), (-1, -1), .55, colors.black),
+            ("SPAN", (0, 0), (1, 0)), ("SPAN", (2, 0), (2, 1)),
+            ("SPAN", (3, 0), (3, 1)), ("SPAN", (4, 0), (5, 0)),
+            ("SPAN", (6, 0), (6, 1)), ("BOX", (0, 0), (-1, -1), .55, colors.black),
             ("INNERGRID", (0, 0), (-1, -1), .35, colors.black),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("ALIGN", (0, 0), (-1, 1), "CENTER"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 3),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 3),
-            ("TOPPADDING", (0, 0), (-1, -1), 3),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("ALIGN", (0, 0), (-1, 1), "CENTER"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3),
+            ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
         ]
 
-        for i in range(count):
-            from_value = pools["from"][i] if i < len(pools["from"]) else ""
-            to_value = pools["to"][i] if i < len(pools["to"]) else ""
-            company_parts = [
-                pools["company"][i] if i < len(pools["company"]) else "",
-                pools["address"][i] if i < len(pools["address"]) else "",
-            ]
-            company_value = "\n".join(part for part in company_parts if part)
-            joining = pools["designation_joining"][i] if i < len(pools["designation_joining"]) else ""
-            leaving = pools["designation_leaving"][i] if i < len(pools["designation_leaving"]) else ""
-            if i < len(pools["designation"]):
-                if not joining:
-                    joining = pools["designation"][i]
-                elif not leaving:
-                    leaving = pools["designation"][i]
-            starting = pools["starting"][i] if i < len(pools["starting"]) else ""
-            last = pools["last"][i] if i < len(pools["last"]) else ""
-            reason = pools["reason"][i] if i < len(pools["reason"]) else ""
+        ordered_records = sorted(records.items(), key=lambda item: (0 if item[0][0] == "base" else 1, item[0][1]))
+        for _, record in ordered_records:
+            if not any(record.values()):
+                continue
+            company_value = "\\n".join(x for x in (record.get("company", ""), record.get("address", "")) if x)
             row1 = len(data)
             data.append([
-                cell(from_value), cell(to_value), cell(company_value),
-                cell(f"1. Joining: {joining}" if joining else "1. Joining"),
-                cell(starting), cell(last), cell(reason),
+                cell(record.get("from", "")), cell(record.get("to", "")), cell(company_value),
+                cell("1. Joining: " + record.get("joining", "") if record.get("joining") else "1. Joining"),
+                cell(record.get("starting", "")), cell(record.get("last", "")), cell(record.get("reason", "")),
             ])
             row2 = len(data)
-            data.append([
-                "", "", "",
-                cell(f"2. Leaving: {leaving}" if leaving else "2. Leaving"),
-                "", "", "",
-            ])
+            data.append(["", "", "", cell("2. Leaving: " + record.get("leaving", "") if record.get("leaving") else "2. Leaving"), "", "", ""])
             for col in (0, 1, 2, 4, 5, 6):
                 commands.append(("SPAN", (col, row1), (col, row2)))
 
@@ -4052,11 +4189,36 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
             section_content = raddish_personal_table(grouped[idx])
         elif title == "Family Information (Parents, Brothers. Sisters, Spouse, Children)":
             section_content = (raddish_family_matrix(grouped[idx]) if slug == "raddish"
-                               else family_matrix(grouped[idx]))
+                               else nevigate_family_table(grouped[idx]))
         elif slug == "raddish" and title == "Education":
             section_content = raddish_education_table(grouped[idx])
         elif slug == "raddish" and title.startswith("Other Academic or Professional Qualifications"):
-            section_content = raddish_form_table(grouped[idx], ["Particulars", "From", "To"], [0.54, 0.23, 0.23])
+            academic_rows = {}
+            academic_fields = {
+                "professional_qualification_1": "particulars",
+                "professional_qualification_year_from_1": "from",
+                "professional_qualification_year_to_1": "to",
+            }
+            for label, answer, *extra in grouped[idx]:
+                key = str(extra[0] or "") if extra else ""
+                compact = re.sub(r"^repeat\d+_row\d+_", "", key, flags=re.I)
+                compact = re.sub(r"__\d+$", "", compact)
+                target = academic_fields.get(compact.casefold())
+                if not target:
+                    ln = norm(label)
+                    target = ("particulars" if "particular" in ln else
+                              "from" if "date from" in ln or "year from" in ln else
+                              "to" if "date to" in ln or "year to" in ln else None)
+                value = str(answer or "").strip()
+                if not target or not value or value in {"—", "-", "true", "false"}:
+                    continue
+                row_key = raddish_repeat_record_key(key)
+                academic_rows.setdefault(row_key, {"particulars": "", "from": "", "to": ""})[target] = value
+            rows = [[rec["particulars"], rec["from"], rec["to"]]
+                    for _, rec in sorted(academic_rows.items(), key=lambda item: (item[0][0], item[0][1]))]
+            while len(rows) < 2:
+                rows.append(["", "", ""])
+            section_content = raddish_grid(["Particulars", "From", "To"], rows, [0.54, 0.23, 0.23])
         elif slug == "raddish" and title.startswith("Professional Memberships"):
             section_content = raddish_form_table(grouped[idx], ["Name of Professional Body", "Membership Position", "Date Admitted"], [0.40, 0.34, 0.26])
         elif slug == "raddish" and title == "Employment History":
@@ -4105,8 +4267,6 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
             # (for example from_1, employer_1, job_title_1). Resolve those
             # aliases from both the saved key and its stored field label.
             employment_aliases = {
-                "employment_date_from_1": ("date from", "from date", "start date", "employment from", "from"),
-                "employment_date_to_1": ("date to", "to date", "end date", "employment to", "to"),
                 "employer_name_1": ("employer name", "company name", "name of employer"),
                 "employer_address_1": ("employer address", "company address", "business address"),
                 "employer_business_1": ("nature of business", "business nature", "type of business"),
@@ -4125,6 +4285,19 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
                 target = next((field for field, aliases in employment_aliases.items()
                                if any(re.search(rf"\b{re.escape(norm(alias))}\b", haystack)
                                       for alias in aliases)), None)
+                # "Year From/To" and "Date From/To" labels also occur in
+                # other Raddish sections. Accept legacy date aliases only when
+                # the saved key itself identifies employment history.
+                key_context = norm(key_text)
+                has_employment_context = any(token in key_context for token in (
+                    "employment", "employer", "work_history", "job_history",
+                    "employment_history", "experience"
+                ))
+                if not target and has_employment_context:
+                    if re.search(r"\b(date from|from date|start date|employment from)\b", haystack):
+                        target = "employment_date_from_1"
+                    elif re.search(r"\b(date to|to date|end date|employment to)\b", haystack):
+                        target = "employment_date_to_1"
                 if not target and re.search(r"\bemployer\b", haystack) and not any(
                     token in haystack for token in ("address", "business", "nature")
                 ):
@@ -4192,7 +4365,14 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
             # (including its original spelling); older records may use a
             # shorter leisure/hobbies key. Do not alter the card image.
             leisure_items = []
+            direct_leisure = fields.get("leisure_activities")
+            if isinstance(direct_leisure, (list, tuple)):
+                direct_leisure = ", ".join(str(value) for value in direct_leisure if str(value).strip())
+            if str(direct_leisure or "").strip() and str(direct_leisure).strip().casefold() not in {"—", "-", "true", "false", "none", "null"}:
+                leisure_items.append(("Leisure Activities", str(direct_leisure).strip(), "leisure_activities", "Leisure Activities"))
             for key, raw_value in fields.items():
+                if leisure_items:
+                    break
                 if str(key).startswith("_") or raw_value in (None, "", False):
                     continue
                 saved_label = str(field_labels.get(key) or "")
@@ -4324,6 +4504,8 @@ def _build_raddish_nevigate(styles, app, ctx, slug):
                 ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4),
                 ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
             ]))
+        elif slug == "nevigate" and title.startswith("Family Information"):
+            section_content = nevigate_family_table(grouped[idx])
         elif slug == "nevigate" and title == "Education":
             section_content = nevigate_education_table(grouped[idx])
         elif slug == "nevigate" and title == "Technical / Professional Qualification":
@@ -5085,10 +5267,18 @@ def build_application_pdf(app, ctx):
             photo_path = _uploaded_path(raddish_photo) if raddish_photo else None
             return bool(uploaded_path and photo_path and uploaded_path == photo_path)
 
+        def _is_raddish_inline_signature(uploaded):
+            field_name = re.sub(r"[^a-z0-9]", "", str(getattr(uploaded, "field_name", "") or "").casefold())
+            filename = re.sub(r"[^a-z0-9]", "", _uploaded_name(uploaded).casefold())
+            return any(token in field_name or token in filename for token in (
+                "applicantsignature", "signatureofapplicant", "declarationsignature"
+            ))
+
         uploaded_files = [
             uploaded for uploaded in uploaded_files
             if not _is_same_raddish_photo(uploaded)
             and not _is_raddish_passport_photo(uploaded)
+            and not _is_raddish_inline_signature(uploaded)
             and not _is_inline_only_upload(uploaded)
         ]
 

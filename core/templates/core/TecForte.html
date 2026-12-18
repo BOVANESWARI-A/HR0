@@ -93,6 +93,9 @@
 /* Section icons copied from the TecForte application details layout. */
 #tecforteApplicationForm .card-header img { display:block; }
 #tecforteApplicationForm .tecforte-office-use .card-header { display:block !important; }
+
+.tec-signature-widget{max-width:520px}.tec-signature-canvas{display:block;width:100%;height:130px;border:1px solid #adb5bd;border-radius:4px;background:#fff;touch-action:none;cursor:crosshair}.tec-signature-widget [data-signature-clear]{cursor:pointer}
+.tec-required-error{color:#dc3545;font-size:.82rem;margin-top:5px}
 </style></head>
 <body>{% if messages %}<div class="position-fixed top-0 end-0 p-3" style="z-index:9999">{% for message in messages %}<div class="alert alert-info shadow-sm">{{ message }}</div>{% endfor %}</div>{% endif %}
 <div class="wrapper">
@@ -209,7 +212,7 @@
                                         <p class="text-extra-small font-weight-500 mb-0">Employment Application Form</p>
                                     </div><div class="card-body">
                                         <p class="text-extra-small text-muted"> </p><div class="row"><div class="col-md-6 col-lg-6 mb-3">
-                                            <label class="form-label mb-1">Position Applied For</label>
+                                            <label class="form-label mb-1">Position Applied For <span class="text-danger">*</span></label>
                                             <input class="form-control" name="position_applied_for" placeholder="Position Applied For" type="text"/></div><div class="col-md-6 col-lg-6 mb-3"><label class="form-label mb-1">Date</label><input class="form-control" name="date" placeholder="Date" type="date"/>
                                             </div><div class="col-12 mb-3">
                                                 <label class="form-label mb-1">Employee Referral – Employee Name and Work Location</label>
@@ -284,11 +287,11 @@
                                                                                             <input class="form-control" name="fax_number" placeholder="Fax Number" type="text"/>
                                                                                         </div></div></div></div>
                                                                                         <div class="card card-box mb-3">
-    
+
                                                                                         <div class="card-header">
                                                                                             <p class="text-extra-small font-weight-500 mb-0">Photograph</p>
                                                                                         </div>
-                                                                                        
+
                                                                                         <div class="card-body">
                                                                                             <div class="row">
                                                                                                 <div class="col-12 mb-3">
@@ -303,7 +306,7 @@
  <div class="col-12 mb-3"><label class="form-label mb-1">Upload Academic Certificates</label><div class="tecforte-upload-group" id="tecforte_certificates_uploads"><div class="tecforte-upload-item"><input class="form-control" type="file" name="tecforte_academic_certificates" accept="image/*" aria-label="Academic certificate image"/></div></div><div class="text-end"><button class="btn btn-sm btn-outline-dark" type="button" data-add-upload="tecforte_certificates_uploads" data-field-name="tecforte_academic_certificates" data-label="Academic certificate">Add More</button></div></div>
  <div class="col-12 mb-3"><label class="form-label mb-1">Upload Testimonials</label><div class="tecforte-upload-group" id="tecforte_testimonials_uploads"><div class="tecforte-upload-item"><input class="form-control" type="file" name="tecforte_testimonials" accept="image/*" aria-label="Testimonial image"/></div></div><div class="text-end"><button class="btn btn-sm btn-outline-dark" type="button" data-add-upload="tecforte_testimonials_uploads" data-field-name="tecforte_testimonials" data-label="Testimonial">Add More</button></div></div>
 </div></div>
-                                                                                        
+
 
                                                                                     </div>
                                                                                 </div>
@@ -446,7 +449,7 @@
                                                                                     <div aria-labelledby="job-tab-3" class="tab-pane fade" id="home-tab-3" role="tabpanel" tabindex="0">
                                                                                         <div class="card card-box mb-4">
                                                                                             <div class="card-header d-flex align-items-center gap-3"><img src="{% static 'core/assets/images/language.png' %}" alt="Skills and language" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex:0 0 54px;">
-                                                                                                <p class="text-extra-small font-weight-500 mb-0">E. Skills / Language</p>
+                                                                                                <p class="text-extra-small font-weight-500 mb-0">E. Skills / Language <span class="text-danger">*</span></p>
                                                                                             </div>
                                                                                             <div class="card-body">
                                                                                                 <p class="text-extra-small text-muted"></p>
@@ -476,7 +479,7 @@
 </tbody>
                                                                                             </table>
                                                                                         </div>
-                                                                                        
+
                                                                                     </div>
                                                                                 </div>
                                                                                 <div class="card card-box mb-4">
@@ -532,7 +535,7 @@
                                                                                                                             <input aria-label="Grade Received" class="form-control form-control-sm" name="tec_grade_received_2"/>
                                                                                                                         </td>
                                                                                                                     </tr>
-                                                                                                                
+
                                                                                                                 <tr>
                                                                                                                     <td>
                                                                                                                         <input aria-label="Year" class="form-control form-control-sm" name="tec_year_3"/>
@@ -654,7 +657,7 @@
                                                                                                                                                                             <p class="text-extra-small font-weight-500 mb-0">G. Skills – Security Tools</p>
                                                                                                                                                                         </div>
                                                                                                                                                                         <div class="card-body">
-                                                                                                                                                                            
+
                                                                                                                                                                             <div class="row">
                                                                                                                                                                                 <div class="col-md-6 col-lg-6 mb-3">
                                                                                                                                                                                     <label class="form-label mb-1">Security Tools 1</label>
@@ -754,7 +757,7 @@
                                                                                                                                                                                                                                                                                                 <div class="text-end">
                                                                                                                                                                                                                                                                                                     <button class="btn btn-sm btn-outline-dark" type="button">Add More</button>
                                                                                                                                                                                                                                                                                                 </div></div></div></div>
-                                                                                                                                                                                                                                                                                                <div aria-labelledby="job-tab-6" class="tab-pane fade" id="home-tab-6" role="tabpanel" tabindex="0"><div class="card card-box mb-4"><div class="card-header d-flex align-items-center gap-3"><img src="{% static 'core/assets/images/contract.png' %}" alt="Employment particulars" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex:0 0 54px;"><p class="text-extra-small font-weight-500 mb-0">J. Employment Particulars</p></div>
+                                                                                                                                                                                                                                                                                                <div aria-labelledby="job-tab-6" class="tab-pane fade" id="home-tab-6" role="tabpanel" tabindex="0"><div class="card card-box mb-4"><div class="card-header d-flex align-items-center gap-3"><img src="{% static 'core/assets/images/contract.png' %}" alt="Employment particulars" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex:0 0 54px;"><p class="text-extra-small font-weight-500 mb-0">J. Employment Particulars <span class="text-danger">*</span></p></div>
                                                                                                                                                                                                                                                                                                 <div class="card-body"><div class="row"><div class="col-md-6 col-lg-6 mb-3">
                                                                                                                                                                                                                                                                                                     <label class="form-label mb-1">Expected Salary</label>
                                                                                                                                                                                                                                                                                                     <input class="form-control" name="expected_salary" placeholder="Expected Salary" type="text"/>
@@ -773,28 +776,15 @@
                                                                                                                                                                                                                                                                                                             <p>I hereby declare that all statements made in this application are accurate and true to the best. I agree and understand that any misstatement of material facts herein will cause rejection and termination from the Company’s employment. I authorize Tecforte Sdn Bhd, where necessary, to obtain from any other educational institution evidence of my academic record or seek other corroborating evidence with respect to my application.</p>
                                                                                                                                                                                                                                                                                                             <div class="row">
                                                                                                                                                                                                                                                                                                                 <div class="col-12 mb-3">
-                                                                                                                                                                                                                                                                                                                    <label class="form-label mb-1">Signature of Applicant</label>
-                                                                                                                                                                                                                                                                                                                    <input class="form-control" name="signature_of_applicant" placeholder="Signature of Applicant" type="text"/></div>
-                                                                                                                                                                                                                                                                                                                    <div class="col-md-6 col-lg-6 mb-3">
-                                                                                                                                                                                                                                                                                                                        <label class="form-label mb-1">Date</label>
-                                                                                                                                                                                                                                                                                                                        <input class="form-control" name="declaration_date" placeholder="Date" type="date"/></div></div></div></div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
-                                                                                                                                                                                                                                                                                                                                                                <div class="card card-box mb-4 tecforte-office-use"><div class="card-header"><p class="text-extra-small font-weight-500 mb-0">FOR OFFICE USE ONLY</p></div><div class="card-body"><div class="row">
-<div class="col-md-6 mb-3"><label class="form-label mb-1">Interviewed By</label><input class="form-control" name="office_use_interviewed_by" type="text"></div>
-<div class="col-md-6 mb-3"><label class="form-label mb-1">Probationary Period</label><input class="form-control" name="office_use_probationary_period" type="text"></div>
-<div class="col-md-6 mb-3"><label class="form-label mb-1">Interview Date</label><input class="form-control" name="office_use_interview_date" type="date"></div>
-<div class="col-md-6 mb-3"><label class="form-label mb-1">Salary Awarded (RM)</label><input class="form-control" name="office_use_salary_awarded" type="text"></div>
-<div class="col-md-6 mb-3"><label class="form-label mb-1">Job Grade</label><input class="form-control" name="office_use_job_grade" type="text"></div>
-<div class="col-md-6 mb-3"><label class="form-label mb-1">Allowance (RM)</label><input class="form-control" name="office_use_allowance" type="text"></div>
-<div class="col-md-6 mb-3"><label class="form-label mb-1">Job Title</label><input class="form-control" name="office_use_job_title" type="text"></div>
-<div class="col-md-6 mb-3"><label class="form-label mb-1">Department / Section</label><input class="form-control" name="office_use_department_section" type="text"></div>
-<div class="col-md-6 mb-3"><label class="form-label mb-1">Date of Employment Commences</label><input class="form-control" name="office_use_employment_commencement_date" type="date"></div>
-<div class="col-md-6 mb-3"><label class="form-label mb-1">Approved by Head of Department</label><input class="form-control" name="office_use_approved_by_head_of_department" type="text"></div>
-<div class="col-12 mb-3"><label class="form-label mb-1">Remarks</label><textarea class="form-control" name="office_use_remarks" rows="3"></textarea></div>
-<div class="col-md-4 mb-3"><label class="form-label mb-1">Approved By</label><input class="form-control" name="office_use_approved_by" type="text"></div>
-<div class="col-md-4 mb-3"><label class="form-label mb-1">Verified By</label><input class="form-control" name="office_use_verified_by" type="text"></div>
-<div class="col-md-4 mb-3"><label class="form-label mb-1">Assessed By</label><input class="form-control" name="office_use_assessed_by" type="text"></div>
-</div></div></div>
+                                                                                                                                                                                                                                                                                                                    <label class="form-label mb-1">Signature of Applicant <span class="text-danger">*</span></label>
+<div class="tec-signature-widget" data-tec-signature-widget>
+  <small class="text-muted">Draw Signature</small><canvas class="tec-signature-canvas" aria-label="Draw applicant signature"></canvas>
+  <div class="d-flex flex-wrap gap-2 mt-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-signature-clear>Clear</button><label class="btn btn-sm btn-outline-secondary mb-0">Upload Signature<input type="file" accept="image/png,image/jpeg,image/webp" data-signature-upload hidden></label></div>
+  <input type="hidden" name="signature_of_applicant" data-signature-value>
+</div></div>
+<div class="col-md-6 col-lg-6 mb-3">
+<label class="form-label mb-1">Date</label>
+<input class="form-control" name="declaration_date" placeholder="Date" type="date"/></div></div></div>
 </div>
 
 <div aria-labelledby="job-tab-7" class="tab-pane fade" id="home-tab-7" role="tabpanel" tabindex="0">
@@ -834,7 +824,12 @@
             <p>I declare that all above declaration is accurate and to my best knowledge. If I’m found providing false info, the company has the right to terminate my employment.</p>
             <div class="row">
                 <div class="col-md-4 mb-3"><label class="form-label mb-1">Full Name</label><input class="form-control" name="health_declaration_full_name" placeholder="Full Name" type="text"></div>
-                <div class="col-md-4 mb-3"><label class="form-label mb-1">Signature</label><input class="form-control" name="health_declaration_signature" placeholder="Signature" type="text"></div>
+                <div class="col-md-4 mb-3"><label class="form-label mb-1">Signature <span class="text-danger">*</span></label>
+<div class="tec-signature-widget" data-tec-signature-widget>
+  <small class="text-muted">Draw Signature</small><canvas class="tec-signature-canvas" aria-label="Draw health declaration signature"></canvas>
+  <div class="d-flex flex-wrap gap-2 mt-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-signature-clear>Clear</button><label class="btn btn-sm btn-outline-secondary mb-0">Upload Signature<input type="file" accept="image/png,image/jpeg,image/webp" data-signature-upload hidden></label></div>
+  <input type="hidden" name="health_declaration_signature" data-signature-value>
+</div></div>
                 <div class="col-md-4 mb-3"><label class="form-label mb-1">Date</label><input class="form-control" name="health_declaration_date" type="date"></div>
             </div>
         </div>
@@ -1214,6 +1209,47 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initTecforteAddMoreRows);
   else initTecforteAddMoreRows();
+})();
+</script>
+<script id="tecforte-signature-and-required-validation">
+(function(){
+ "use strict";
+ function init(){
+  var form=document.getElementById('tecforteApplicationForm');if(!form)return;
+  var widgets=[].slice.call(form.querySelectorAll('[data-tec-signature-widget]'));
+  var storageKey='tecforte_signature_user_{{ request.user.pk }}';
+ var current="{{ tecforte_saved_signature|default:''|escapejs }}";
+  function drawImage(canvas,data){var ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);if(!data)return;var im=new Image();im.onload=function(){ctx.clearRect(0,0,canvas.width,canvas.height);var ratio=Math.min((canvas.width-12)/im.width,(canvas.height-12)/im.height);var w=im.width*ratio,h=im.height*ratio;ctx.drawImage(im,(canvas.width-w)/2,(canvas.height-h)/2,w,h);};im.src=data;}
+  function sync(data,source){current=data||'';widgets.forEach(function(w){var hidden=w.querySelector('[data-signature-value]');if(hidden)hidden.value=current;var canvas=w.querySelector('canvas');if(canvas&&canvas!==source)drawImage(canvas,current);});if(current){try{localStorage.setItem(storageKey,current);}catch(e){}}else{try{localStorage.removeItem(storageKey);}catch(e){}}}
+  widgets.forEach(function(w){var canvas=w.querySelector('canvas'),ctx=canvas.getContext('2d'),drawing=false,last=null;
+   function resize(){var rect=canvas.getBoundingClientRect();canvas.width=Math.max(1,Math.round(rect.width));canvas.height=Math.max(1,Math.round(rect.height));ctx.setTransform(1,0,0,1,0,0);ctx.lineWidth=2.4;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#111';drawImage(canvas,current);}
+   function point(e){var r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+   canvas.addEventListener('pointerdown',function(e){e.preventDefault();drawing=true;last=point(e);canvas.setPointerCapture(e.pointerId);ctx.beginPath();ctx.arc(last.x,last.y,1.2,0,Math.PI*2);ctx.fillStyle='#111';ctx.fill();});
+   canvas.addEventListener('pointermove',function(e){if(!drawing)return;e.preventDefault();var p=point(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;sync(canvas.toDataURL('image/png'),canvas);});
+   function stop(){if(!drawing)return;drawing=false;last=null;sync(canvas.toDataURL('image/png'),null);}
+   canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);canvas.addEventListener('lostpointercapture',stop);
+   w.querySelector('[data-signature-clear]').addEventListener('click',function(){sync('',null);});
+   w.querySelector('[data-signature-upload]').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)){alert('Please upload a PNG, JPG or WEBP signature image.');e.target.value='';return;}var reader=new FileReader();reader.onload=function(){sync(reader.result,null);};reader.readAsDataURL(f);});
+   resize();
+  });
+  if(!current){try{current=localStorage.getItem(storageKey)||'';}catch(e){}}
+  sync(current,null);
+  var requiredNames=['position_applied_for','full_name','birthdate','birthplace_city_state','age','i_c_no_new','i_c_no_old','race','marital_status','income_tax_no','address','tel_mobile','tec_language_rating_1','tec_language_rating_2','expected_salary','date_of_commencement','notice_of_termination'];
+  requiredNames.forEach(function(name){var el=form.querySelector('[name="'+name+'"]');if(!el)return;var wrap=el.closest('.mb-3,.col-md-6,.col-md-4,.col-12');var label=wrap&&wrap.querySelector('label');if(label&&!label.querySelector('.text-danger'))label.insertAdjacentHTML('beforeend',' <span class="text-danger">*</span>');});
+  var submit=form.querySelector('.tecforte-submit-btn');var msg=document.createElement('div');msg.className='tec-required-error';msg.setAttribute('role','alert');msg.style.display='none';if(submit)submit.before(msg);
+  form.addEventListener('submit',function(e){var errors=[];function val(name){var el=form.querySelector('[name="'+name+'"]');return el?String(el.value||'').trim():'';}
+   if(!val('position_applied_for'))errors.push('Position Applied For is required.');
+   ['full_name','birthdate','birthplace_city_state','age','i_c_no_new','i_c_no_old','race','marital_status','income_tax_no'].forEach(function(n){if(!val(n))errors.push(n.replace(/_/g,' ')+' is required.');});
+   if(!val('address'))errors.push('Contact Address is required.');if(!val('tel_mobile'))errors.push('Mobile number is required.');
+   if(!val('tec_language_rating_1')||!val('tec_language_rating_2'))errors.push('Select a proficiency level for Bahasa Malaysia and English.');
+   var hasPresent=val('present_position')&&val('present_organisation'),hasPrevious=val('previous_position')&&val('previous_organisation');if(!hasPresent&&!hasPrevious)errors.push('Employment Experience is required (enter at least one position and organisation).');
+   ['expected_salary','date_of_commencement','notice_of_termination'].forEach(function(n){if(!val(n))errors.push(n.replace(/_/g,' ')+' is required.');});
+   if(!current)errors.push('Please draw or upload your signature.');
+   if(errors.length){e.preventDefault();msg.innerHTML=errors.map(function(x){return '• '+x;}).join('<br>');msg.style.display='block';msg.scrollIntoView({behavior:'smooth',block:'center'});return;}
+   widgets.forEach(function(w){var h=w.querySelector('[data-signature-value]');if(h)h.value=current;});
+  });
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 </body>

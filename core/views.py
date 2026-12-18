@@ -5,6 +5,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import re
 import ast
 import json
+import base64
 from copy import deepcopy
 import ipaddress
 from urllib.request import Request as UrlRequest, urlopen
@@ -2684,7 +2685,9 @@ def _dynamic_candidate_application(request, app, invitation, slug):
                         validate_email(item)
                     except ValidationError:
                         errors.append(f"{key}: enter a valid email address.")
-                if key in {"dob", "declaration_date", "pdpa_date", "available_start_date"} or re.fullmatch(r"(?:repeat\d+_row\d+_)?(?:yearfrom|yearto|datefrom|dateto)(?:__\d+)?", key):
+                legacy_date_key = re.fullmatch(r"(?:repeat\d+_row\d+_)?(?:yearfrom|yearto|datefrom|dateto)(?:__\d+)?", key)
+                nevigate_date_key = slug == "nevigate" and re.fullmatch(r"(?:repeat\d+_row\d+_)?(?:technical_month_year_from|technical_month_year_to|membership_month_year_from|membership_month_year_to)(?:__\d+)?", key)
+                if key in {"dob", "declaration_date", "pdpa_date", "available_start_date"} or legacy_date_key or nevigate_date_key:
                     try:
                         date.fromisoformat(item)
                     except (ValueError, TypeError):
@@ -2742,7 +2745,38 @@ def _dynamic_candidate_application(request, app, invitation, slug):
                 return redirect("submitted_applications")
             messages.success(request, "Your application draft has been saved.")
             return redirect("candidate_application", token=invitation.token)
-    return render(request, template, {"application": app, "form_saved_data": values, "form_errors": errors, "uploaded_files": app.files.all()})
+    uploaded_files = list(app.files.all().order_by("uploaded_at", "id"))
+    if slug == "raddish":
+        def _raddish_upload_match(*tokens):
+            for item in reversed(uploaded_files):
+                field_name = re.sub(r"[^a-z0-9]", "", str(getattr(item, "field_name", "") or "").casefold())
+                filename = re.sub(r"[^a-z0-9]", "", Path(getattr(item.file, "name", "")).name.casefold())
+                if any(token in field_name or token in filename for token in tokens):
+                    return item
+            return None
+        signature_file = _raddish_upload_match("applicantsignature", "signatureofapplicant", "declarationsignature")
+        passport_photo_file = _raddish_upload_match("passportphoto", "passportsizephoto", "candidatephoto")
+        return render(request, template, {
+            "application": app, "form_saved_data": values, "form_errors": errors,
+            "uploaded_files": uploaded_files, "signature_file": signature_file,
+            "passport_photo_file": passport_photo_file,
+        })
+    if slug == "nevigate":
+        def _nevigate_upload_match(*tokens):
+            for item in reversed(uploaded_files):
+                field_name = re.sub(r"[^a-z0-9]", "", str(getattr(item, "field_name", "") or "").casefold())
+                filename = re.sub(r"[^a-z0-9]", "", Path(getattr(item.file, "name", "")).name.casefold())
+                if any(token in field_name or token in filename for token in tokens):
+                    return item
+            return None
+        return render(request, template, {
+            "application": app, "form_saved_data": values, "form_errors": errors,
+            "uploaded_files": uploaded_files,
+            "signature_file": _nevigate_upload_match("applicantsignature", "signatureofapplicant", "declarationsignature"),
+            "passport_photo_file": _nevigate_upload_match("nevigatepassportsizephoto"),
+            "pdpa_signature_file": _nevigate_upload_match("pdpasignature"),
+        })
+    return render(request, template, {"application": app, "form_saved_data": values, "form_errors": errors, "uploaded_files": uploaded_files})
 
 
 @login_required(login_url="/login/")
@@ -3097,6 +3131,34 @@ def candidate_application(request, token):
                 target = reverse("candidate_application", kwargs={"token": invitation.token})
                 return redirect(f"{target}?section={section}")
 
+        # TecForte-only mandatory-field validation. Other company forms are untouched.
+        if is_final and is_tecforte_application(app):
+            required_tec = {
+                "position_applied_for": "Position Applied For",
+                "full_name": "Full Name", "birthdate": "Birthdate",
+                "birthplace_city_state": "Birthplace", "age": "Age",
+                "i_c_no_new": "I/C No. (New)", "i_c_no_old": "I/C No. (Old)",
+                "race": "Race", "marital_status": "Marital Status", "income_tax_no": "Income Tax No.",
+                "address": "Contact Address", "tel_mobile": "Mobile number",
+                "tec_language_rating_1": "Bahasa Malaysia proficiency",
+                "tec_language_rating_2": "English proficiency",
+                "expected_salary": "Expected Salary", "date_of_commencement": "Date of Commencement",
+                "notice_of_termination": "Notice of Termination",
+            }
+            missing = [label for key, label in required_tec.items() if not str(section_data.get(key, "") or "").strip()]
+            has_present_experience = bool(str(section_data.get("present_position", "") or "").strip() and str(section_data.get("present_organisation", "") or "").strip())
+            has_previous_experience = bool(str(section_data.get("previous_position", "") or "").strip() and str(section_data.get("previous_organisation", "") or "").strip())
+            if not (has_present_experience or has_previous_experience):
+                missing.append("Employment Experience (at least one position and organisation)")
+            signature_value = str(section_data.get("signature_of_applicant", "") or "").strip()
+            if not signature_value.startswith("data:image/"):
+                missing.append("Applicant Signature")
+            if missing:
+                for label in missing:
+                    messages.error(request, f"{label} is required.")
+                target = reverse("candidate_application", kwargs={"token": invitation.token})
+                return redirect(f"{target}?section=tecforte_application")
+
         # ========================================================
         # SAVE APPLICATION
         # ========================================================
@@ -3112,6 +3174,25 @@ def candidate_application(request, token):
                 section,
                 section_data,
             )
+
+            # TecForte only: keep the candidate's most recent signature for
+            # autofill on their next TecForte application (no schema changes).
+            if is_tecforte_application(app):
+                signature_data = str(section_data.get("signature_of_applicant") or section_data.get("health_declaration_signature") or "").strip()
+                signature_match = re.fullmatch(r"data:image/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=\s]+)", signature_data, re.I)
+                if signature_match and len(signature_data) <= 1500000:
+                    try:
+                        signature_bytes = base64.b64decode(re.sub(r"\s+", "", signature_match.group(2)), validate=True)
+                        if signature_bytes and len(signature_bytes) <= 1100000:
+                            old_signature = CandidateDocument.objects.filter(candidate_id=candidate.pk, name="TecForte Applicant Signature").order_by("-uploaded_at", "-pk").first()
+                            if old_signature:
+                                old_signature.delete()
+                            signature_ext = signature_match.group(1).lower()
+                            signature_ext = "jpg" if signature_ext == "jpeg" else signature_ext
+                            reusable = CandidateDocument(candidate_id=candidate.pk, name="TecForte Applicant Signature")
+                            reusable.file.save(f"tecforte_signature.{signature_ext}", ContentFile(signature_bytes), save=True)
+                    except (ValueError, OSError):
+                        pass
 
             if section_data and not had_filled_event:
                 _audit_event(request, app, "application_filled")
@@ -3485,10 +3566,25 @@ def candidate_application(request, token):
         candidate_display_data["expectedbenefits"] = benefits
         candidate_display_data["expectedsalary"] = benefits
 
+    tecforte_saved_signature = ""
+    if is_tecforte_application(app):
+        reusable_tec_signature = CandidateDocument.objects.filter(
+            candidate_id=candidate.pk, name="TecForte Applicant Signature"
+        ).order_by("-uploaded_at", "-pk").first()
+        if reusable_tec_signature:
+            try:
+                with reusable_tec_signature.file.open("rb") as signature_file:
+                    signature_ext = Path(reusable_tec_signature.file.name).suffix.lower().lstrip(".")
+                    signature_mime = {"jpg": "jpeg", "jpeg": "jpeg", "webp": "webp"}.get(signature_ext, "png")
+                    tecforte_saved_signature = f"data:image/{signature_mime};base64," + base64.b64encode(signature_file.read()).decode("ascii")
+            except (OSError, ValueError):
+                tecforte_saved_signature = ""
+
     return render(
         request,
         template,
         {
+            "tecforte_saved_signature": tecforte_saved_signature,
             "candidate_application": True,
             "application": app,
             "saved_data": candidate_display_data,
@@ -4380,6 +4476,7 @@ def _application_pdf_response(app, request=None):
         "form_slug": application_form_slug(app),
         "submitted_fields": _dynamic_form_fields(app),
         "field_groups": _dynamic_field_groups(app),
+        "files_by_field": _files_by_field(app) if is_nevigate_application(app) else context.get("files_by_field", {}),
         "role": get_role(request.user) if request and request.user.is_authenticated else "candidate",
     })
     return build_application_pdf(app, context)
@@ -5066,6 +5163,12 @@ def application_detail(request, pk):
                 fields[display_key] = tecforte_data[source_key]
 
         fields["date"] = tecforte_data.get("date", "")
+        for proficiency_key in ("malay_level", "english_level"):
+            if fields.get(proficiency_key):
+                fields[proficiency_key] = str(fields[proficiency_key]).strip().title()
+        if fields.get("other_language"):
+            other_rating = str(tecforte_data.get("tec_language_rating_4", "") or "").strip().title()
+            fields["other_language"] = str(fields["other_language"]) + (f" — {other_rating}" if other_rating else "")
         learned_parts = (
             tecforte_data.get("employee_referral_employee_name_and_work_location"),
             tecforte_data.get("direct_job_portal_newspaper_e_mail_hr_recruiter"),
@@ -5085,9 +5188,9 @@ def application_detail(request, pk):
             "university_institute": "tec_name_of_institute___computer___software_1",
             "university_period": "tec_period_4",
             "university_qualification": "tec_degree___diploma___certificate_1",
-            "malay_level": "B.Malaysia",
-            "english_level": "English",
-            "other_language": "Others",
+            "malay_level": "tec_language_rating_1",
+            "english_level": "tec_language_rating_2",
+            "other_language": "tec_language___computer___software_4",
             "english_test_year": "tec_year_1",
             "english_test_exam": "tec_exam_1",
             "english_test_course": "tec_course_title_1",
@@ -5167,19 +5270,278 @@ def application_detail(request, pk):
         saved_section = app_data.get(f"{slug}_application", {})
         if not isinstance(saved_section, dict):
             saved_section = {}
+
+        nevigate_table_rows = {}
+        if slug == "nevigate":
+            saved_labels = saved_section.get("_field_labels", {})
+            if not isinstance(saved_labels, dict):
+                saved_labels = {}
+
+            def _nevigate_rows(section_terms, column_terms, key_prefixes=(), direct_fields=None):
+                records = {}
+                for saved_key, raw_value in saved_section.items():
+                    if str(saved_key).startswith("_") or raw_value in (None, "", [], {}):
+                        continue
+                    label_text = str(saved_labels.get(saved_key) or saved_key.replace("_", " "))
+                    key_base = re.sub(r"^repeat\d+_row\d+_", "", str(saved_key), flags=re.I)
+                    key_base = re.sub(r"__\d+$", "", key_base)
+                    key_norm = re.sub(r"[^a-z0-9]+", " ", key_base.casefold()).strip()
+                    combined = re.sub(r"[^a-z0-9]+", " ", f"{label_text} {saved_key}".casefold()).strip()
+                    belongs = any(term in combined for term in section_terms) or any(
+                        key_base.casefold().startswith(prefix.casefold()) for prefix in key_prefixes
+                    )
+                    if not belongs:
+                        continue
+                    # Prefer the field's own label, but use its stable key as a fallback.
+                    label_only = label_text.split(" - ", 1)[-1]
+                    label_norm = re.sub(r"[^a-z0-9]+", " ", label_only.casefold()).strip()
+                    direct_fields = direct_fields or {}
+                    column = direct_fields.get(key_base.casefold())
+                    if not column:
+                        column = next((name for name, terms in column_terms.items()
+                                       if any(term in label_norm for term in terms)), None)
+                    if not column:
+                        column = next((name for name, terms in column_terms.items()
+                                       if any(term in key_norm for term in terms)), None)
+                    if not column:
+                        continue
+                    repeat_match = re.search(r"(repeat\d+)_row(\d+)_", str(saved_key), re.I)
+                    row_key = (repeat_match.group(1).lower(), int(repeat_match.group(2))) if repeat_match else ("base", 0)
+                    value = _stringify_app_value(raw_value)
+                    if column in {"from", "to"}:
+                        date_match = re.fullmatch(r"(\d{4})-(\d{2})-\d{2}", value)
+                        if date_match:
+                            value = f"{date_match.group(2)}/{date_match.group(1)}"
+                    if value and not records.setdefault(row_key, {}).get(column):
+                        records[row_key][column] = value
+                return [
+                    record for _, record in sorted(
+                        records.items(), key=lambda item: (0 if item[0][0] == "base" else 1, item[0][1])
+                    ) if any(record.values())
+                ]
+
+            nevigate_table_rows = {
+                "education": _nevigate_rows(
+                    ("education",),
+                    {"from": ("month year from", "date from"), "to": ("month year to", "date to"),
+                     "institution": ("school college university attended", "institution attended"),
+                     "qualification": ("highest qualification",), "course": ("course studied",)}
+                ),
+                "technical": _nevigate_rows(
+                    ("technical professional qualification", "technical qualification"),
+                    {"from": ("month year from", "date from", "technical month year from"), "to": ("month year to", "date to", "technical month year to"),
+                     "title": ("title of course", "course title"), "college": ("college attended",),
+                     "year": ("year of qualification",)}, ("technical_",),
+                    {"technical_month_year_from": "from", "technical_month_year_to": "to",
+                     "technical_course_title": "title", "technical_college_attended": "college",
+                     "technical_year_of_qualification": "year"}
+                ),
+                "membership": _nevigate_rows(
+                    ("membership of professional bodies", "membership"),
+                    {"particulars": ("particulars", "name of society", "membership particulars"), "from": ("month year from", "date from", "membership month year from"),
+                     "to": ("month year to", "date to", "membership month year to"), "position": ("position held",)}, ("membership_",),
+                    {"membership_particulars": "particulars", "membership_month_year_from": "from",
+                     "membership_month_year_to": "to", "membership_position_held": "position"}
+                ),
+                "awards": _nevigate_rows(
+                    ("awards",),
+                    {"year": ("year",), "description": ("title description basis for the awards", "title description basis for awards"),
+                     "organization": ("organization country", "organization")}
+                ),
+                "employment": _nevigate_rows(
+                    ("employment record", "employment history", "employment"),
+                    {"from": ("date from", "month year from"), "to": ("date to", "month year to"),
+                     "company": ("company name principal activities", "company name"),
+                     "address": ("address",), "leaving": ("designation leaving", "leaving designation"),
+                     "joining": ("designation",), "starting": ("starting salary",),
+                     "last": ("last drawn salary",), "reason": ("reasons for leaving", "reason for leaving")}, ("employment_",),
+                    {"employment_date_from": "from", "employment_date_to": "to", "employment_company": "company",
+                     "employment_address": "address", "employment_designation_joining": "joining",
+                     "employment_designation_leaving": "leaving", "employment_starting_salary": "starting",
+                     "employment_last_drawn_salary": "last", "employment_reason_leaving": "reason"}
+                ),
+            }
+            # Separate joining and leaving designation labels where both contain the word "designation".
+            for record in nevigate_table_rows.get("employment", []):
+                if record.get("leaving") and record.get("joining") == record.get("leaving"):
+                    record["leaving"] = ""
+            # Prefer relation-specific field keys. Legacy duplicate field names are
+            # still supported below for previously saved applications.
+            family_order = ["spouse", "father", "mother", "children", "siblings"]
+            family_values = {relation: {"name": "", "age": "", "occupation": "", "contact": ""}
+                             for relation in family_order}
+            explicit_family_found = False
+            for relation in family_order:
+                for field_name in ("name", "age", "occupation", "contact"):
+                    value = _stringify_app_value(saved_section.get(f"{relation}_{field_name}", ""))
+                    if value:
+                        family_values[relation][field_name] = value
+                        explicit_family_found = True
+            if not explicit_family_found:
+                repeated_family = {"age": [], "occupation": [], "contact": []}
+                for saved_key, raw_value in saved_section.items():
+                    if str(saved_key).startswith("_") or raw_value in (None, "", [], {}):
+                        continue
+                    label_text = str(saved_labels.get(saved_key) or saved_key.replace("_", " "))
+                    label_only = label_text.split(" - ", 1)[-1]
+                    label_norm = re.sub(r"[^a-z0-9]+", " ", label_only.casefold()).strip()
+                    value = _stringify_app_value(raw_value)
+                    if not value:
+                        continue
+                    relation = next((r for r in family_order if label_norm == r or
+                                     (r == "children" and label_norm in {"child", "children", "childrens"}) or
+                                     (r == "siblings" and label_norm in {"siblings", "brothers", "sisters", "brother", "sister"})), None)
+                    if relation:
+                        family_values[relation]["name"] = value
+                    elif label_norm == "age": repeated_family["age"].append(value)
+                    elif "occupation" in label_norm: repeated_family["occupation"].append(value)
+                    elif "contact number" in label_norm or label_norm in {"contact", "phone number"}:
+                        repeated_family["contact"].append(value)
+                for idx, relation in enumerate(family_order):
+                    for field_name in ("age", "occupation", "contact"):
+                        vals = repeated_family[field_name]
+                        if idx < len(vals): family_values[relation][field_name] = vals[idx]
+            nevigate_family_rows = []
+            for relation in family_order:
+                rec = dict(family_values[relation])
+                rec["relation"] = relation.title()
+                if any(rec.get(k) for k in ("name", "age", "occupation", "contact")):
+                    nevigate_family_rows.append(rec)
+
+            def _nevigate_ref_value(ref_no, field, aliases, label_terms=()):
+                for alias in aliases:
+                    for saved_key, raw in saved_section.items():
+                        normalized_key = re.sub(r"__\d+$", "", str(saved_key), flags=re.I).casefold()
+                        if normalized_key == alias.casefold():
+                            value = _stringify_app_value(raw)
+                            if value:
+                                return value
+                # Legacy / generated field keys: resolve by referee number and
+                # the label meaning, so the first referee's acquaintance years
+                # cannot be lost behind a generic duplicate key.
+                for saved_key, raw in saved_section.items():
+                    if str(saved_key).startswith("_"):
+                        continue
+                    label_text = str(saved_labels.get(saved_key) or "")
+                    combined = re.sub(r"[^a-z0-9]+", " ", f"{saved_key} {label_text}".casefold()).strip()
+                    if not re.search(rf"(?:ref(?:eree|erence)?\s*{ref_no}\b|ref{ref_no}\b)", combined):
+                        continue
+                    if label_terms and not any(term in combined for term in label_terms):
+                        continue
+                    value = _stringify_app_value(raw)
+                    if field == "years" and value.casefold() in {"yes", "no", "true", "false", "on", "off"}:
+                        continue
+                    if value:
+                        return value
+                return ""
+
+            nevigate_reference_rows = []
+            for ref_no in (1, 2):
+                record = {
+                    "name": _nevigate_ref_value(ref_no, "name", (f"ref{ref_no}name",), ("name",)),
+                    "occupation": _nevigate_ref_value(ref_no, "occupation", (f"ref{ref_no}pos", f"ref{ref_no}occupation"), ("occupation", "position")),
+                    "company": _nevigate_ref_value(ref_no, "company", (f"ref{ref_no}com", f"ref{ref_no}company"), ("company",)),
+                    "email": _nevigate_ref_value(ref_no, "email", (f"ref{ref_no}email",), ("email",)),
+                    "phone": _nevigate_ref_value(ref_no, "phone", (f"ref{ref_no}phn", f"ref{ref_no}phone"), ("phone", "contact")),
+                    "years": _nevigate_ref_value(ref_no, "years", (f"ref{ref_no}years", f"ref{ref_no}acquaintance"), ("years of acquaintance", "no of years", "years acquainted", "period of acquaintance", "years known")),
+                }
+                if any(_stringify_app_value(value) for value in record.values()):
+                    nevigate_reference_rows.append(record)
+            def _nevigate_education_answer(exact_key):
+                raw = saved_section.get(exact_key, "")
+                if isinstance(raw, (list, tuple)):
+                    raw = next((item for item in reversed(raw) if str(item).strip()), "")
+                return _stringify_app_value(raw)
+
+            # Read only the four Nevigate form controls. Do not search labels
+            # across the whole application, which can pull unrelated/old values.
+            nevigate_current_education_details = _nevigate_education_answer("currently_pursuing_details")
+            nevigate_future_education_reasons = _nevigate_education_answer("intend_to_pursue_reasons")
+            nevigate_notice = {"notice": "", "commencement": ""}
+            for saved_key, raw_value in saved_section.items():
+                if str(saved_key).startswith("_") or raw_value in (None, "", [], {}):
+                    continue
+                label_text = str(saved_labels.get(saved_key) or "")
+                label_norm = re.sub(r"[^a-z0-9]+", " ", label_text.casefold()).strip()
+                value = _stringify_app_value(raw_value)
+                if "resignation notice period" in label_norm and not nevigate_notice["notice"]:
+                    nevigate_notice["notice"] = value
+                elif "earliest commencement date" in label_norm and not nevigate_notice["commencement"]:
+                    nevigate_notice["commencement"] = value
+            _software_raw = saved_section.get("software_experience", "")
+            if isinstance(_software_raw, list):
+                _software_raw = next((item for item in reversed(_software_raw) if str(item).strip()), "")
+            nevigate_software_experience = _stringify_app_value(_software_raw)
+            nevigate_computer_skills = []
+            skill_names = [("word", "Microsoft Word"), ("excel", "Microsoft Excel"), ("power_point", "Microsoft Power Point"), ("access", "Microsoft Access"), ("email_internet", "Email / Internet")]
+            for skill_key, skill_label in skill_names:
+                levels = {}
+                for level in ("good", "moderate", "poor"):
+                    raw = saved_section.get(f"computer_skill_{skill_key}_{level}", "")
+                    if isinstance(raw, (list, tuple, set)):
+                        raw = next((item for item in reversed(list(raw)) if str(item).strip()), "")
+                    if isinstance(raw, bool):
+                        levels[level] = raw
+                    else:
+                        levels[level] = str(raw).strip().casefold() in {"true", "1", "yes", "on", "checked", "✓"}
+                nevigate_computer_skills.append({"name": skill_label, **levels})
+        else:
+            nevigate_reference_rows = []
+            nevigate_family_rows = []
+            nevigate_software_experience = ""
+            nevigate_current_education_details = ""
+            nevigate_future_education_reasons = ""
+            nevigate_computer_skills = []
+            nevigate_notice = {"notice": "", "commencement": ""}
+
+        raddish_photo = None
+        raddish_signature = None
+        nevigate_photo = None
+        nevigate_signature = None
+        nevigate_pdpa_signature = None
+        if slug == "raddish":
+            raddish_labels = saved_section.get("_field_labels", {}) if isinstance(saved_section.get("_field_labels", {}), dict) else {}
+            for uploaded in app.files.all().order_by("-uploaded_at", "-id"):
+                field_key = re.sub(r"[^a-z0-9]", "", str(uploaded.field_name or "").casefold())
+                field_label = re.sub(r"[^a-z0-9]", "", str(raddish_labels.get(uploaded.field_name, "")).casefold())
+                filename = re.sub(r"[^a-z0-9]", "", Path(uploaded.file.name).name.casefold())
+                is_image = Path(uploaded.file.name).suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
+                if not raddish_signature and any(token in field_key or token in field_label for token in ("applicantsignature", "signatureofapplicant", "declarationsignature")):
+                    raddish_signature = uploaded
+                if not raddish_photo and is_image and not any(token in field_key or token in field_label or token in filename for token in ("signature", "signatory", "pdpa")):
+                    if any(token in field_key or token in field_label or token in filename for token in ("passportphoto", "passportsizephoto", "candidatephoto", "passportphotograph")):
+                        raddish_photo = uploaded
+                if raddish_photo and raddish_signature:
+                    break
+        elif slug == "nevigate":
+            for uploaded in app.files.all().order_by("-uploaded_at", "-id"):
+                field_key = re.sub(r"[^a-z0-9]", "", str(uploaded.field_name or "").casefold())
+                if field_key == "nevigatepassportsizephoto" and not nevigate_photo:
+                    nevigate_photo = uploaded
+                elif field_key == "applicantsignature" and not nevigate_signature:
+                    nevigate_signature = uploaded
+                elif field_key == "pdpasignature" and not nevigate_pdpa_signature:
+                    nevigate_pdpa_signature = uploaded
         return render(request, template, {
             "application": app,
             "role": role,
             "form_title": f"{app.company.name} Employment Application",
             "position": _occupation_label(_flatten_application_data(app_data)),
             "form_saved_data": saved_section,
-            "files_by_field": _files_by_field(app),
-            "photo_file": next(
-                (f for f in app.files.all() if Path(f.file.name).suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}),
-                None,
-            ),
+            "files_by_field": _files_by_field(app) if slug in {"raddish", "nevigate"} else {},
+            "photo_file": raddish_photo if slug == "raddish" else nevigate_photo,
+            "signature_file": raddish_signature if slug == "raddish" else nevigate_signature,
+            "pdpa_signature_file": nevigate_pdpa_signature if slug == "nevigate" else None,
             "field_groups": _dynamic_field_groups(app),
             "uploaded_files": app.files.all().order_by("uploaded_at"),
+            "nevigate_table_rows": nevigate_table_rows if slug == "nevigate" else {},
+            "nevigate_reference_rows": nevigate_reference_rows if slug == "nevigate" else [],
+            "nevigate_family_rows": nevigate_family_rows if slug == "nevigate" else [],
+            "nevigate_software_experience": nevigate_software_experience if slug == "nevigate" else "",
+            "nevigate_computer_skills": nevigate_computer_skills if slug == "nevigate" else [],
+            "nevigate_current_education_details": nevigate_current_education_details if slug == "nevigate" else "",
+            "nevigate_future_education_reasons": nevigate_future_education_reasons if slug == "nevigate" else "",
+            "nevigate_notice": nevigate_notice if slug == "nevigate" else {"notice": "", "commencement": ""},
         })
 
     # Select the application template based on company name.
