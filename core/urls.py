@@ -214,6 +214,11 @@ path("hr/upload-employment-form/", views.upload_hr_employment_form, name="upload
         name="forward_application_to_hr",
     ),
     path(
+        "application/<int:pk>/macro-consent-forward/",
+        views.forward_macro_consent_email,
+        name="forward_macro_consent_email",
+    ),
+    path(
         "forwarded-application/<uuid:token>/<int:pk>/",
         views.forwarded_application_entry,
         name="forwarded_application_entry",

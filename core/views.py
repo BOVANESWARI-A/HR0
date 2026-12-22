@@ -23,7 +23,8 @@ from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core import signing
-from django.core.mail import send_mail
+from django.core.mail import send_mail, EmailMessage
+from django.core.validators import validate_email
 from django.db import transaction
 from django.db.models import Q
 from django.db.models.functions import Coalesce
@@ -417,6 +418,66 @@ def hr_company_name(user):
         return profile.company_name.strip() if profile and profile.company_name.strip() else "Nevigate Global Network"
     return "Macro Kiosk"
 
+
+
+# Company HR team management. Each primary HR login owns a shared team of up to three accounts.
+HR_TEAM_OWNER_KEY = "hr_team_owner_id"
+MACRO_KIOSK_HR_OWNER_KEY = "macro_kiosk_hr_owner_id"  # Backward compatibility for existing linked MacroKiosk users.
+
+
+def _hr_team_owner_for_user(user):
+    """Resolve the primary HR login for the current company's shared HR team."""
+    if not user or not user.is_authenticated or get_role(user) != "hr":
+        return None
+    profile = UserProfile.objects.filter(user=user).first()
+    data = profile.profile_data if profile and isinstance(profile.profile_data, dict) else {}
+    owner_id = data.get(HR_TEAM_OWNER_KEY) or data.get(MACRO_KIOSK_HR_OWNER_KEY)
+    if owner_id:
+        owner = User.objects.filter(pk=owner_id, is_active=True).first()
+        if owner:
+            return owner
+    return user
+
+
+def _hr_team_users(owner):
+    if not owner:
+        return []
+    owner_profile = UserProfile.objects.filter(user=owner).first()
+    users = [owner]
+    if owner_profile:
+        for profile in UserProfile.objects.select_related("user").filter(
+            application_type=owner_profile.application_type
+        ):
+            data = profile.profile_data if isinstance(profile.profile_data, dict) else {}
+            linked_owner = data.get(HR_TEAM_OWNER_KEY) or data.get(MACRO_KIOSK_HR_OWNER_KEY)
+            if str(linked_owner or "") == str(owner.pk) and profile.user.is_active:
+                users.append(profile.user)
+    unique = {item.pk: item for item in users}
+    return sorted(unique.values(), key=lambda item: (item.date_joined, item.pk))
+
+
+def _is_macro_kiosk_hr(user):
+    return bool(user and user.is_authenticated and get_role(user) == "hr" and user_application_type(user) == "macro_kiosk")
+
+
+def _macro_kiosk_primary_user():
+    candidates = []
+    for candidate in _users_for_role("hr"):
+        profile = UserProfile.objects.filter(user=candidate).first()
+        if profile and (
+            application_type_for_company_name(profile.company_name) == "macro_kiosk"
+            or profile.application_type == "macro_kiosk"
+        ):
+            candidates.append(candidate)
+    return min(candidates, key=lambda item: (item.date_joined, item.pk)) if candidates else None
+
+
+def _macro_kiosk_team_users(owner):
+    return _hr_team_users(owner) if owner else []
+
+
+def _macro_kiosk_owner_for_user(user):
+    return _hr_team_owner_for_user(user) if _is_macro_kiosk_hr(user) else None
 
 def role_landing_url(user):
     return reverse("dashboard")
@@ -1039,6 +1100,7 @@ def signup(request):
             "invitation_token": invitation_token,
             "account_invitation": account_invitation,
             "account_invite_token": account_invite_token,
+            "form_data": request.POST if request.method == "POST" else {},
         },
     )
 
@@ -1409,13 +1471,43 @@ def send_invite_page(request):
             ):
                 company_options.append((display_name, display_name))
 
-    return render(request, "core/send-invite.html", {
+    response = render(request, "core/send-invite.html", {
         "role": role,
         "profile": profile,
         "company_name": company_name,
         "company_key": company_key,
         "company_options": company_options,
     })
+    # The shared Send Invite template has a legacy logout modal whose confirm
+    # control may be a non-submitting button. Wire that control only for the
+    # MacroKiosk HR page; do not change other companies' pages.
+    if role == "hr" and inferred_type == "macro_kiosk":
+        logout_url = json.dumps(reverse("logout"))
+        handler = f"""<script id="macro-hr-send-invite-logout">
+        document.addEventListener("DOMContentLoaded", function() {{
+          var logoutUrl = {logout_url};
+          var modal = document.getElementById("logoutModal");
+          if (modal) {{
+            modal.querySelectorAll("button, a").forEach(function(control) {{
+              if (/^\\s*logout\\s*$/i.test((control.textContent || "").trim())) {{
+                control.addEventListener("click", function(event) {{
+                  event.preventDefault();
+                  window.location.assign(logoutUrl);
+                }});
+              }}
+            }});
+          }}
+          document.querySelectorAll("a").forEach(function(link) {{
+            var label = (link.textContent || "").trim();
+            if (/^(sign out|logout)$/i.test(label) && link.getAttribute("href") === "#" &&
+                !link.hasAttribute("data-bs-toggle")) {{
+              link.setAttribute("href", logoutUrl);
+            }}
+          }});
+        }});
+        </script>"""
+        response.content = response.content.replace(b"</body>", handler.encode("utf-8") + b"</body>")
+    return response
 
 
 @role_required("hr", "administration", "agent", "candidate")
@@ -1654,6 +1746,17 @@ def send_invitation(request):
             messages.success(request, f"{sent} invitation(s) sent successfully.")
         if failed:
             messages.error(request, f"{failed} invitation(s) failed. Open EmailLog for the exact error.")
+        if sender_role == "hr" and user_application_type(request.user) == "macro_kiosk" and sent:
+            from django.utils.html import escape
+            return HttpResponse(
+                "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>"
+                "<title>Invitation sent</title><link href='/static/core/assets/css/master.css' rel='stylesheet'><link href='/static/core/assets/css/style.css' rel='stylesheet'>"
+                "</head><body><div class='modal fade show' style='display:block;background:rgba(0,0,0,.45)' role='dialog' aria-modal='true'>"
+                "<div class='modal-dialog modal-dialog-centered'><div class='modal-content'><div class='modal-header'><h5 class='modal-title'>Success</h5></div>"
+                f"<div class='modal-body'><p>Invitation sent successfully. ({escape(str(sent))} sent)</p></div>"
+                f"<div class='modal-footer'><a class='brand-button-alt' href='{escape(reverse('send_invite_page'))}'>OK</a></div>"
+                "</div></div></div></body></html>"
+            )
         return redirect(role_landing_url(request.user))
 
     # HR/Agent account invitation.
@@ -1920,6 +2023,27 @@ def _macro_section_post_values(request, section, values):
     # MacroKiosk only: the Driving Licence answer is now one radio field.
     # Keep the legacy keys too so existing PDF/HR display mappings continue working.
     if section == "macro_section_4":
+        # MacroKiosk General Information: persist exactly one answer per question.
+        for yes_number in (3, 5, 7, 9, 11, 13, 15, 17):
+            no_number = yes_number + 1
+            detail_number = (yes_number - 3) // 2 + 2
+            yes_selected = bool(request.POST.get(f"macro_4_checkbox_{yes_number}"))
+            no_selected = bool(request.POST.get(f"macro_4_checkbox_{no_number}"))
+            choice = "Yes" if yes_selected else "No" if no_selected else ""
+            values[f"macro_4_checkbox_{yes_number}"] = "Yes" if choice == "Yes" else ""
+            values[f"macro_4_checkbox_{no_number}"] = "No" if choice == "No" else ""
+            if choice == "No":
+                values[f"elaborate_{detail_number}"] = ""
+            elif choice == "Yes":
+                values[f"elaborate_{detail_number}"] = str(request.POST.get(f"elaborate_{detail_number}", "") or "").strip()
+
+        physical_choice = str(request.POST.get("macro_physical_impairment", "") or "").strip()
+        if physical_choice in {"Yes", "No"}:
+            values["macro_physical_impairment"] = physical_choice
+            values["macro_4_checkbox_1"] = "Yes" if physical_choice == "Yes" else ""
+            values["macro_4_checkbox_2"] = "No" if physical_choice == "No" else ""
+            if physical_choice != "Yes":
+                values["elaborate"] = ""
         driving_choice = str(request.POST.get("macro_driving_licence", "") or "").strip()
         if driving_choice not in {"Yes", "No"}:
             # Backward compatibility with older deployed HTML revisions.
@@ -2008,7 +2132,7 @@ def _section_field_names(section, request):
                 "macro_1_checkbox_1","macro_1_checkbox_2","macro_1_checkbox_3","macro_1_checkbox_4",
                 "macro_1_checkbox_5","macro_1_checkbox_6","macro_1_checkbox_7","macro_1_checkbox_8",
                 "macro_1_checkbox_9","macro_1_checkbox_10","macro_1_checkbox_11","macro_1_checkbox_12",
-                "others","others_2","macro_doc_1_1","name","address","address_2","dob","age","gender",
+                "others","others_2","residence_other","macro_doc_1_1","name","address","address_2","dob","age","gender",
                 "dob_2","email","passportnumber","marital","nationality","nationality_2","nationality_3",
                 "nationality_4","father","mother","spouse","children","brothers","sisters",
                 # Family Information
@@ -2040,7 +2164,7 @@ def _section_field_names(section, request):
                 "macro_4_checkbox_5","macro_4_checkbox_6","macro_4_checkbox_7","macro_4_checkbox_8",
                 "macro_4_checkbox_9","macro_4_checkbox_10","macro_4_checkbox_11","macro_4_checkbox_12",
                 "macro_4_checkbox_13","macro_4_checkbox_14","macro_4_checkbox_15","macro_4_checkbox_16",
-                "macro_4_checkbox_17","macro_4_checkbox_18","macro_4_checkbox_19","macro_4_checkbox_20","macro_driving_licence",
+                "macro_4_checkbox_17","macro_4_checkbox_18","macro_4_checkbox_19","macro_4_checkbox_20","macro_driving_licence","macro_physical_impairment",
                 "elaborate","elaborate_2","elaborate_3","elaborate_4","elaborate_5","elaborate_6",
                 "elaborate_7","elaborate_8","elaborate_9","elaborate_10","lastsalary","lastsalary_2",
                 "expectedsalary","ref1name","ref1pos","ref1com","ref1email","ref1phn",
@@ -2083,10 +2207,14 @@ def _section_field_names(section, request):
     def _is_macro_family_key(key):
         if section != "macro_section_1":
             return False
-        return bool(re.match(
-            r"^(father|mother|spouse|children|brothers|sisters)_(age|occupation|job|place_of_work|work|place|workplace|work_place|placeofwork)$",
-            str(key),
-        ))
+        key = str(key)
+        return bool(
+            re.match(r"^macro_family_\d+_(name|relationship|age|occupation|place_of_work)$", key)
+            or re.match(
+                r"^(father|mother|spouse|children|brothers|sisters)_(age|occupation|job|place_of_work|work|place|workplace|work_place|placeofwork)$",
+                key,
+            )
+        )
 
     return {
         key for key in keys
@@ -2371,7 +2499,6 @@ MACRO_REQUIRED_FIELDS = {
     "macro_section_1": (
         "name", "address", "address_2", "dob", "age", "gender", "dob_2",
         "email", "passportnumber", "marital", "nationality", "nationality_4",
-        "father", "mother", "spouse", "children", "brothers", "sisters",
     ),
     "macro_section_2": (
         "datefrom", "dateto", "height", "location", "superior", "position",
@@ -2381,7 +2508,7 @@ MACRO_REQUIRED_FIELDS = {
     "macro_section_4": (
         "lastsalary_2", "expectedsalary", "ref1name", "ref1pos", "ref1com",
         "ref1phn", "ref1name_2", "ref1pos_2", "ref1com_2",
-        "ref1phn_2", "appname", "dateapplied",
+        "ref1phn_2", "dateapplied", "macro_driving_licence",
     ),
     "macro_section_5": ("macro_5_yourname", "macro_5_nric", "macro_5_name", "macro_5_date", "nric", "macro_5_consent"),
     "macro_section_6": ("macro_6_text_1",),
@@ -2450,7 +2577,10 @@ def _macro_section_validation(app, section, section_data, request=None, data_con
 
         # One candidate may apply to multiple companies/applications with the
         # same NRIC. A different candidate may not reuse that NRIC.
-        nric = _normalise_nric(section_data.get("passportnumber"))
+        nric_raw = str(section_data.get("passportnumber") or "").strip()
+        nric = _normalise_nric(nric_raw)
+        if nric and not re.fullmatch(r"\d{6}-\d{2}-\d{4}", nric_raw):
+            errors.append("Identity Card No. must contain exactly 12 digits in the format 000000-00-0000.")
         if nric:
             for other in JobApplication.objects.exclude(pk=app.pk).exclude(candidate_id=app.candidate_id).only("id", "candidate_id", "data"):
                 other_data = other.data if isinstance(other.data, dict) else {}
@@ -2476,8 +2606,35 @@ def _macro_section_validation(app, section, section_data, request=None, data_con
             errors.append("End date must be on or after start date.")
 
     elif section == "macro_section_4":
+        for yes_number in (3, 5, 7, 9, 11, 13, 15, 17):
+            no_number = yes_number + 1
+            yes_value = str(section_data.get(f"macro_4_checkbox_{yes_number}", "") or "").strip()
+            no_value = str(section_data.get(f"macro_4_checkbox_{no_number}", "") or "").strip()
+            if bool(yes_value) == bool(no_value):
+                errors.append("Please select either Yes or No for each General Information question.")
+            detail_number = (yes_number - 3) // 2 + 2
+            if yes_value == "Yes" and not str(section_data.get(f"elaborate_{detail_number}", "") or "").strip():
+                errors.append("Please provide the details for every General Information question answered Yes.")
+        physical_choice = str(section_data.get("macro_physical_impairment") or section_data.get("macro_4_checkbox_1") or section_data.get("macro_4_checkbox_2") or "").strip()
+        if physical_choice not in {"Yes", "No"}:
+            errors.append("Please select Yes or No for physical impairment.")
+        if physical_choice == "Yes" and not str(section_data.get("elaborate", "") or "").strip():
+            errors.append("Please provide details for the physical impairment.")
+        driving_choice = str(section_data.get("macro_driving_licence", "") or "").strip()
+        if driving_choice not in {"Yes", "No"}:
+            errors.append("Please indicate whether you have a valid driving licence.")
+        if driving_choice == "Yes" and not str(section_data.get("elaborate_10", "") or "").strip():
+            errors.append("Please enter your driving licence class.")
         declaration_signature = str(section_data.get("macro_declaration_signature", "") or "").strip()
-        if not declaration_signature.startswith("data:image/") or len(declaration_signature) > 1500000:
+        has_declaration_signature_file = app.files.filter(field_name__in=(
+            "macro_declaration_signature", "macro_doc_4_1", "applicant_signature"
+        )).exists()
+        new_declaration_signature_file = bool(request and any(
+            request.FILES.get(field_name)
+            for field_name in ("macro_declaration_signature", "macro_doc_4_1", "applicant_signature")
+        ))
+        has_declaration_signature_data = declaration_signature.startswith("data:image/") and len(declaration_signature) <= 1500000
+        if not (has_declaration_signature_file or new_declaration_signature_file or has_declaration_signature_data):
             errors.append("Please create or upload your applicant declaration signature.")
         for field_name in ("lastsalary_2", "ref1phn", "ref1phn_2"):
             value = str(section_data.get(field_name, "")).strip()
@@ -2957,6 +3114,61 @@ def candidate_application(request, token):
         }
         section_data = _macro_section_post_values(request, section, section_data)
 
+        # MacroKiosk only: derive Malaysian IC-related fields from the IC and DOB
+        # before saving, so the stored values and generated PDF stay consistent.
+        if is_macro_kiosk_application(app) and section == "macro_section_1":
+            family_rows_to_save = []
+            for family_index in range(1, 21):
+                family_prefix = f"macro_family_{family_index}_"
+                family_row = {suffix: str(section_data.get(family_prefix + suffix, "") or "").strip() for suffix in ("name", "relationship", "age", "occupation", "place_of_work")}
+                if any(family_row.values()):
+                    family_rows_to_save.append(family_row)
+            # Explicitly blank missing row indices so a removed row cannot
+            # survive from an earlier save in the merged application data.
+            for family_index in range(1, 21):
+                family_prefix = f"macro_family_{family_index}_"
+                for suffix in ("name", "relationship", "age", "occupation", "place_of_work"):
+                    section_data.setdefault(family_prefix + suffix, "")
+            if str(section_data.get("marital", "") or "").strip().casefold() != "married":
+                for family_index in range(1, 21):
+                    prefix = f"macro_family_{family_index}_"
+                    if str(section_data.get(prefix + "relationship", "") or "").strip().casefold() == "spouse":
+                        for suffix in ("name", "relationship", "age", "occupation", "place_of_work"):
+                            section_data[prefix + suffix] = ""
+            family_rows_to_save = []
+            for family_index in range(1, 21):
+                family_prefix = f"macro_family_{family_index}_"
+                # Read the actual submitted row controls directly as well as the
+                # filtered section payload, so dynamically added family rows are
+                # not lost before they are stored.
+                family_row = {
+                    suffix: str(
+                        request.POST.get(family_prefix + suffix, section_data.get(family_prefix + suffix, "")) or ""
+                    ).strip()
+                    for suffix in ("name", "relationship", "age", "occupation", "place_of_work")
+                }
+                if any(family_row.values()):
+                    family_rows_to_save.append(family_row)
+            section_data["macro_family_rows"] = family_rows_to_save
+            raw_ic = re.sub(r"\D", "", str(section_data.get("passportnumber", "") or ""))[:12]
+            if raw_ic:
+                section_data["passportnumber"] = (
+                    raw_ic[:6] + ("-" + raw_ic[6:8] if len(raw_ic) > 6 else "")
+                    + ("-" + raw_ic[8:12] if len(raw_ic) > 8 else "")
+                )
+                if len(raw_ic) == 12:
+                    section_data["nationality"] = "Malaysian"
+                    section_data["gender"] = "Female" if int(raw_ic[-1]) % 2 == 0 else "Male"
+            dob_value = str(section_data.get("dob", "") or "").strip()
+            try:
+                from datetime import date as _macro_date
+                born = _macro_date.fromisoformat(dob_value)
+                today = timezone.localdate()
+                years = today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+                section_data["age"] = str(years) if 0 <= years <= 120 else ""
+            except (ValueError, TypeError):
+                pass
+
         # ========================================================
         # INSITEMY FINAL SUBMISSION
         #
@@ -3183,7 +3395,7 @@ def candidate_application(request, token):
                 if signature_match and len(signature_data) <= 1500000:
                     try:
                         signature_bytes = base64.b64decode(re.sub(r"\s+", "", signature_match.group(2)), validate=True)
-                        if signature_bytes and len(signature_bytes) <= 1100000:
+                        if signature_bytes and len(signature_bytes) <= MAX_UPLOAD_SIZE:
                             old_signature = CandidateDocument.objects.filter(candidate_id=candidate.pk, name="TecForte Applicant Signature").order_by("-uploaded_at", "-pk").first()
                             if old_signature:
                                 old_signature.delete()
@@ -3241,6 +3453,25 @@ def candidate_application(request, token):
                             # The application upload remains saved; a later
                             # application can still use its own signature.
                             pass
+
+            # MacroKiosk only: the consent signature canvas submits a data URL.
+            # Convert it to the same ApplicationFile field used by uploaded signatures.
+            if is_macro_kiosk_application(app) and section == "macro_section_5" and not request.FILES.get("macro_doc_5_1"):
+                background_signature = str(section_data.get("macro_background_signature") or "").strip()
+                signature_match = re.fullmatch(r"data:image/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=\s]+)", background_signature, re.I)
+                if signature_match:
+                    try:
+                        signature_bytes = base64.b64decode(re.sub(r"\s+", "", signature_match.group(2)), validate=True)
+                        if signature_bytes and len(signature_bytes) <= 1100000:
+                            signature_ext = "jpg" if signature_match.group(1).lower() == "jpeg" else signature_match.group(1).lower()
+                            signature_upload = ContentFile(
+                                signature_bytes,
+                                name=f"macro_personal_data_consent_signature.{signature_ext}",
+                            )
+                            saved_signature = _save_uploaded_file(app, "macro_doc_5_1", signature_upload)
+                            uploaded_records.append({"id": saved_signature.id, "field_name": "macro_doc_5_1", "filename": saved_signature.file.name})
+                    except (ValueError, OSError, TypeError, ValidationError):
+                        pass
 
             # If the candidate did not upload a replacement, attach their
             # previously saved InsiteMY signature to this application so the
@@ -3556,6 +3787,35 @@ def candidate_application(request, token):
             if isinstance(section_values, dict):
                 candidate_display_data.update(section_values)
         candidate_display_data = _macro_family_field_aliases(candidate_display_data)
+        family_rows = []
+        persisted_family_rows = saved_data.get("macro_section_1", {}).get("macro_family_rows", []) if isinstance(saved_data.get("macro_section_1", {}), dict) else []
+        if isinstance(persisted_family_rows, list):
+            family_rows.extend([row for row in persisted_family_rows if isinstance(row, dict) and any(str(v or "").strip() for v in row.values())])
+        for family_index in (range(1, 21) if not family_rows else []):
+            prefix = f"macro_family_{family_index}_"
+            row = {
+                "name": candidate_display_data.get(prefix + "name", ""),
+                "relationship": candidate_display_data.get(prefix + "relationship", ""),
+                "age": candidate_display_data.get(prefix + "age", ""),
+                "occupation": candidate_display_data.get(prefix + "occupation", ""),
+                "place_of_work": candidate_display_data.get(prefix + "place_of_work", ""),
+            }
+            if any(str(value or "").strip() for value in row.values()):
+                family_rows.append(row)
+        # Older applications used one field per relationship. Show those values
+        # in the new table without discarding their saved records.
+        if not family_rows:
+            for relation in ("father", "mother", "spouse", "children", "brothers", "sisters"):
+                row = {
+                    "name": candidate_display_data.get(relation, ""),
+                    "relationship": relation.title() if relation != "brothers" and relation != "sisters" else ("Brother" if relation == "brothers" else "Sister"),
+                    "age": candidate_display_data.get(relation + "_age", ""),
+                    "occupation": candidate_display_data.get(relation + "_occupation", ""),
+                    "place_of_work": candidate_display_data.get(relation + "_place_of_work", candidate_display_data.get(relation + "_work", "")),
+                }
+                if any(str(value or "").strip() for value in row.values()):
+                    family_rows.append(row)
+        candidate_display_data["macro_family_rows"] = family_rows
         benefits = (
             candidate_display_data.get("expected_benefits")
             or candidate_display_data.get("expectedbenefits")
@@ -4098,12 +4358,9 @@ def received_applications(request):
         if role == "agent":
             app.forward_hr_email = _forward_hr_email(app, request.user)
         if role == "hr":
-            app.hr_access_request = (
-                ApplicationAccessRequest.objects
-                .filter(application=app, requested_by=request.user)
-                .order_by("-requested_at")
-                .first()
-            )
+            # Access approval belongs to the application/company team, not to
+            # the individual HR login that originally sent the request.
+            app.hr_access_request = _shared_hr_access_request(app)
 
         _prepare_application_audit(app, role, request.user)
 
@@ -4398,7 +4655,11 @@ def application_access_approval(request, token):
         _audit_event(request, app, "access_approved")
 
         approval_message = f"{candidate_name} approved your access request for Application #{app.id}."
-        _notify_users([access_request.requested_by], "Application access approved", approval_message, app, reverse("received_applications"))
+        _notify_users(
+            _hr_team_users(_hr_team_owner_for_user(access_request.requested_by)),
+            "Application access approved", approval_message, app,
+            reverse("received_applications"),
+        )
         _notify_role("administration", "Application access approved", approval_message, app, reverse("received_applications"))
         _notify_candidate(candidate, "Application access approved", "Your application access request has been approved.", app, reverse("submitted_applications"))
         _notify_candidate_agents(candidate, "Application access approved", approval_message, app, reverse("submitted_applications"))
@@ -4416,18 +4677,24 @@ def application_access_approval(request, token):
             except Exception as exc:
                 EmailLog.objects.create(recipient=candidate_email, subject=f"Application access approval confirmation - #{app.id}", success=False, error=str(exc))
 
-        hr_email = (access_request.requested_by.email or "").strip()
-        if hr_email:
+        hr_recipients = [
+            (user.email or "").strip()
+            for user in _hr_team_users(_hr_team_owner_for_user(access_request.requested_by))
+            if user.is_active and (user.email or "").strip()
+        ]
+        if hr_recipients:
             try:
                 send_mail(
                     subject=f"Application access approved - #{app.id}",
                     message=(f"Access to Application #{app.id} has been approved by {candidate_name}.\n\n"
                              f"Open Received Applications: {request.build_absolute_uri(reverse('received_applications'))}"),
-                    from_email=settings.DEFAULT_FROM_EMAIL, recipient_list=[hr_email], fail_silently=False,
+                    from_email=settings.DEFAULT_FROM_EMAIL, recipient_list=hr_recipients, fail_silently=False,
                 )
-                EmailLog.objects.create(recipient=hr_email, subject=f"Application access approved - #{app.id}", success=True)
+                for hr_email in hr_recipients:
+                    EmailLog.objects.create(recipient=hr_email, subject=f"Application access approved - #{app.id}", success=True)
             except Exception as exc:
-                EmailLog.objects.create(recipient=hr_email, subject=f"Application access approved - #{app.id}", success=False, error=str(exc))
+                for hr_email in hr_recipients:
+                    EmailLog.objects.create(recipient=hr_email, subject=f"Application access approved - #{app.id}", success=False, error=str(exc))
 
         return render(request, "core/application-access-approval.html", {
             "access_request": access_request, "application": app, "candidate": candidate, "approved_now": True,
@@ -4439,7 +4706,11 @@ def application_access_approval(request, token):
         access_request.save(update_fields=["status", "denied_at"])
 
         denial_message = f"{candidate_name} denied your access request for Application #{app.id}."
-        _notify_users([access_request.requested_by], "Application access denied", denial_message, app, reverse("received_applications"))
+        _notify_users(
+            _hr_team_users(_hr_team_owner_for_user(access_request.requested_by)),
+            "Application access denied", denial_message, app,
+            reverse("received_applications"),
+        )
         _notify_role("administration", "Application access denied", denial_message, app, reverse("received_applications"))
         _notify_candidate(candidate, "Application access denied", "Your application access request was denied.", app, reverse("submitted_applications"))
         _notify_candidate_agents(candidate, "Application access denied", denial_message, app, reverse("submitted_applications"))
@@ -4673,6 +4944,45 @@ def _application_display_context(app):
     data = app.data if isinstance(app.data, dict) else {}
     fields = _flatten_application_data(data)
     fields = _macro_family_field_aliases(fields)
+    macro_family_rows = []
+    persisted_family_rows = data.get("macro_section_1", {}).get("macro_family_rows", []) if isinstance(data.get("macro_section_1", {}), dict) else []
+    if isinstance(persisted_family_rows, list):
+        for saved_row in persisted_family_rows:
+            if not isinstance(saved_row, dict):
+                continue
+            row = {
+                "name": saved_row.get("name", saved_row.get("family_name", "")),
+                "relationship": saved_row.get("relationship", saved_row.get("relation", "")),
+                "age": saved_row.get("age", ""),
+                "occupation": saved_row.get("occupation", saved_row.get("job", "")),
+                "place_of_work": saved_row.get(
+                    "place_of_work", saved_row.get("work", saved_row.get("workplace", saved_row.get("place", "")))
+                ),
+            }
+            if any(str(value or "").strip() for value in row.values()):
+                macro_family_rows.append(row)
+    for family_index in (range(1, 21) if not macro_family_rows else []):
+        prefix = f"macro_family_{family_index}_"
+        row = {
+            "name": fields.get(prefix + "name", ""),
+            "relationship": fields.get(prefix + "relationship", ""),
+            "age": fields.get(prefix + "age", ""),
+            "occupation": fields.get(prefix + "occupation", ""),
+            "place_of_work": fields.get(prefix + "place_of_work", ""),
+        }
+        if any(str(value or "").strip() for value in row.values()):
+            macro_family_rows.append(row)
+    if not macro_family_rows:
+        for relation in ("father", "mother", "spouse", "children", "brothers", "sisters"):
+            row = {
+                "name": fields.get(relation, ""),
+                "relationship": relation.title() if relation not in {"brothers", "sisters"} else ("Brother" if relation == "brothers" else "Sister"),
+                "age": fields.get(relation + "_age", ""),
+                "occupation": fields.get(relation + "_occupation", ""),
+                "place_of_work": fields.get(relation + "_place_of_work", fields.get(relation + "_work", "")),
+            }
+            if any(str(value or "").strip() for value in row.values()):
+                macro_family_rows.append(row)
     section1 = _section_values(data, "macro_section_1")
     section3 = _section_values(data, "macro_section_3")
 
@@ -4792,6 +5102,7 @@ def _application_display_context(app):
 
     return {
         "fields": fields,
+        "macro_family_rows": macro_family_rows,
         "macro_employment_rows": macro_employment_rows,
         "macro_education_rows": macro_education_rows,
         "macro_continuing_education": macro_continuing_education,
@@ -4909,14 +5220,12 @@ def application_detail(request, pk):
         # Normal HR access requires approval.
         # A valid, email-bound forwarding link is an exception.
         if not _valid_forward_access(request, app):
+            # Any approved request for this application grants access to all
+            # HR users in the same company team (three shared logins).
             access_request = (
                 ApplicationAccessRequest.objects
-                .filter(
-                    application=app,
-                    requested_by=request.user,
-                    status="approved",
-                )
-                .order_by("-approved_at")
+                .filter(application=app, status="approved")
+                .order_by("-approved_at", "-requested_at")
                 .first()
             )
 
@@ -5818,6 +6127,7 @@ def application_detail(request, pk):
             "form_saved_data": form_saved_data,
             "fields": fields,
             "language_rows": language_rows if is_macro_kiosk_application(app) else [],
+            "macro_family_rows": _application_display_context(app).get("macro_family_rows", []) if is_macro_kiosk_application(app) else [],
             "macro_employment_rows": _application_display_context(app).get("macro_employment_rows", []) if is_macro_kiosk_application(app) else [],
             "macro_education_rows": _application_display_context(app).get("macro_education_rows", []) if is_macro_kiosk_application(app) else [],
             "can_edit_macro_office": role == "hr" and is_macro_kiosk_application(app),
@@ -5852,6 +6162,95 @@ def application_detail(request, pk):
 
         },
     )
+
+
+
+@role_required("hr")
+def forward_macro_consent_email(request, pk):
+    """Email only the MacroKiosk Personal Data Consent form to a requested address."""
+    if request.method != "POST":
+        return redirect("application_detail", pk=pk)
+
+    app = get_object_or_404(
+        JobApplication.objects.select_related("candidate", "company"), pk=pk
+    )
+    if not is_macro_kiosk_application(app):
+        raise Http404
+    if not app.company or app.company.name.strip().casefold() != hr_company_name(request.user).casefold():
+        raise Http404
+
+    recipient = (request.POST.get("recipient_email") or "").strip().lower()
+    try:
+        from django.core.validators import validate_email
+        validate_email(recipient)
+    except ValidationError:
+        messages.error(request, "Please enter a valid recipient email address.")
+        return redirect("application_detail", pk=app.pk)
+
+    data = app.data if isinstance(app.data, dict) else {}
+    consent = data.get("macro_section_5", {})
+    if not isinstance(consent, dict):
+        consent = {}
+    candidate_name = normalize_person_name(
+        consent.get("macro_5_name") or consent.get("macro_5_yourname")
+        or data.get("name") or app.candidate.full_name
+    ) or "Candidate"
+    candidate_nric = str(
+        consent.get("macro_5_nric") or consent.get("nric")
+        or (data.get("macro_section_1", {}).get("passportnumber", "")
+            if isinstance(data.get("macro_section_1"), dict) else "")
+    ).strip()
+    consent_date = str(consent.get("macro_5_date") or consent.get("date") or "").strip()
+    subject = "AUTHORISATION FOR CORPORATE BACKGROUND CHECK"
+    body = (
+        "MACROKIOSK Personal Data Consent for Job Applicants\n\n"
+        f"I, {candidate_name}, NRIC/Passport No. {candidate_nric or 'Not provided'}, (\"Candidate\"), hereby grant informed consent to Macro Kiosk Berhad (\"Data Controller\") and the appointed screening business partner, VENOVOX SDN BHD (operating in Malaysia, Singapore, and the UK) (\"Data Processor\"), to conduct background screening as part of the recruitment selection/HR policy requirement in assessing my suitability for selection on the position applied or continuance of my employment.\n\n"
+        "AUTHORISATION FOR CORPORATE BACKGROUND CHECK\n\n"
+        "I have read the Personal Data Protection Notice of the Data Controller and the Data Processor. I explicitly consent to the collection, use and processing of all my personal data and sensitive personal data according to the Personal Data Protection Notice of the Data Controller and the Data Processor. I hereby authorise the Data Controller to release to the Data Processor any and all my personal data, and information concerning my employment or application to seek verification on certain functions to agencies and legal entities. I give my consent to the Data Controller and Data Processor to conduct credit checks on me.\n\n"
+        "I explicitly authorise the relevant agencies and legal entities to disclose to the Data Controller, Data Processor and their respective agents all information about or concerning me, including but not limited to the Data Processor’s affiliate companies, my previous or present employers, educational institutions, referees, regulatory and governmental authorities, third-party service providers / verification partners / private and public sector repositories of information / credit bureaus and any other person, organisation or agency possessing relevant information about me within their knowledge or record, and I agree that all such parties shall be released from and held harmless against any liability arising from the disclosure or release of any information that is within their knowledge or records.\n\n"
+        "CONSENT TO SCREENING\n\n"
+        "I understand that an investigative report may be generated on me. I agree that the Data Controller and the Data Processor and their respective employees and agents shall be released from and held harmless against any liability arising from the processing and the use of any personal data received from such parties in making an employment decision regarding me. I understand that the Data Controller may rely on this authorisation to order additional background reports, including investigative consumer reports, during my employment without asking me further for my authorisation as allowed by law.\n\n"
+        "I further acknowledge that any verification, screening or investigative report conducted by the Data Processor is based on information provided by me and/or obtained from third parties. I agree that the Data Processor and its employees and agents shall be released from and held harmless against any liability arising from the results of such screening or report and acknowledge that the reliability, accuracy and completeness of any report depend on the veracity and completeness of the information provided by me. I agree that a copy of this form shall be treated as valid and enforceable as the original. I certify that all the personal information I provided is true and correct. I understand that misrepresentation or omission will constitute sufficient ground for rejection or for subsequent dismissal if I am hired.\n\n"
+        "ACKNOWLEDGEMENT AND RELEASE\n\n"
+        "I hereby provide my consent to the processing of my personal data according to the Personal Data Protection Notice of the Data Controller and the Data Processor, as well as in the manner as may be further described in this Consent Form, freely, voluntarily, and on an informed basis.\n\n"
+        f"Candidate's consent date: {consent_date or 'Not provided'}\n"
+        "This email was forwarded from the MacroKiosk application portal."
+    )
+    try:
+        email = EmailMessage(
+            subject=subject,
+            body=body,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[recipient],
+            cc=[request.user.email] if request.user.email else [],
+        )
+        signature = app.files.filter(field_name="macro_doc_5_1").order_by("-uploaded_at").first()
+        if signature and signature.file:
+            try:
+                with signature.file.open("rb") as source:
+                    content = source.read()
+                email.attach(Path(signature.file.name).name, content)
+            except (OSError, ValueError):
+                pass
+        else:
+            legacy_signature = str(consent.get("macro_background_signature") or "").strip()
+            legacy_match = re.fullmatch(r"data:image/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=\s]+)", legacy_signature, re.I)
+            if legacy_match:
+                try:
+                    content = base64.b64decode(re.sub(r"\s+", "", legacy_match.group(2)), validate=True)
+                    ext = "jpg" if legacy_match.group(1).lower() == "jpeg" else legacy_match.group(1).lower()
+                    email.attach(f"macro_personal_data_consent_signature.{ext}", content)
+                except (ValueError, TypeError):
+                    pass
+        sent_count = email.send(fail_silently=False)
+        if sent_count != 1:
+            raise RuntimeError("The email backend did not accept the consent email.")
+        EmailLog.objects.create(recipient=recipient, subject=subject, success=True)
+        messages.success(request, f"Personal Data Consent emailed to {recipient}. A copy was sent to your email.")
+    except Exception as exc:
+        EmailLog.objects.create(recipient=recipient, subject=subject, success=False, error=str(exc))
+        messages.error(request, "The consent email could not be sent. Please check the email settings and try again.")
+    return redirect("application_detail", pk=app.pk)
 
 
 
@@ -6053,6 +6452,12 @@ def update_application_status(request, pk):
     status_message = f"Application #{app.id} status changed to {app.get_status_display()}."
     _notify_candidate(app.candidate, "Application status updated", status_message, app, reverse("submitted_applications"))
     _notify_candidate_agents(app.candidate, "Application status updated", status_message, app, reverse("submitted_applications"))
+    if get_role(request.user) == "hr":
+        _notify_users(
+            _hr_team_users(_hr_team_owner_for_user(request.user)),
+            "Application status updated", status_message, app,
+            reverse("received_applications"),
+        )
     _notify_role("administration", "Application status updated", status_message, app, reverse("received_applications"))
 
     messages.success(
@@ -6150,6 +6555,58 @@ def settings_view(request):
     if request.method == "POST":
 
         action = request.POST.get("action", "").strip()
+
+        if action in {"macro_add_hr_user", "hr_add_team_user"}:
+            if get_role(request.user) != "hr":
+                messages.error(request, "This action is available only to HR users.")
+                return redirect("settings")
+            team_owner = _hr_team_owner_for_user(request.user)
+            if not team_owner:
+                messages.error(request, "HR team account could not be identified.")
+                return redirect("settings")
+            name = request.POST.get("name", "").strip()
+            email = request.POST.get("email", "").strip().lower()
+            password = request.POST.get("password", "")
+            confirm = request.POST.get("confirm_password", "")
+            if not name or not email or not password or not confirm:
+                messages.error(request, "Please complete all Add User fields.")
+            else:
+                try:
+                    validate_email(email)
+                except ValidationError:
+                    messages.error(request, "Enter a valid email address.")
+                    return redirect("settings")
+                if len(password) < 8:
+                    messages.error(request, "Password must contain at least 8 characters.")
+                elif password != confirm:
+                    messages.error(request, "Passwords do not match.")
+                elif User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email)).exists():
+                    messages.error(request, "That email address is already registered.")
+                else:
+                    with transaction.atomic():
+                        # Lock the primary profile so concurrent requests cannot exceed two seats.
+                        owner_profile, _ = UserProfile.objects.get_or_create(user=team_owner)
+                        owner_profile = UserProfile.objects.select_for_update().get(pk=owner_profile.pk)
+                        team = _macro_kiosk_team_users(team_owner)
+                        if len(team) >= 3:
+                            messages.error(request, "All 3 HR accounts are now active. Additional user registration is closed.")
+                        else:
+                            company_name = (owner_profile.company_name or "").strip() or hr_company_name(team_owner)
+                            application_type = application_type_for_company_name(company_name) or owner_profile.application_type or user_application_type(team_owner) or "macro_kiosk"
+                            owner_profile.company_name = company_name
+                            owner_profile.application_type = application_type
+                            owner_profile.save(update_fields=["company_name", "application_type", "updated_at"])
+                            new_user = User.objects.create_user(username=email, email=email, password=password, first_name=name, is_active=True)
+                            group, _ = Group.objects.get_or_create(name="hr")
+                            new_user.groups.add(group)
+                            UserProfile.objects.create(
+                                user=new_user,
+                                company_name=company_name,
+                                application_type=application_type,
+                                profile_data={HR_TEAM_OWNER_KEY: str(team_owner.pk)},
+                            )
+                            messages.success(request, f"{name} was added to your {company_name} HR team.")
+            return redirect("settings")
 
         admin_actions = {
             "company", "create_user", "delete_user", "delete_company",
@@ -6766,6 +7223,15 @@ def settings_view(request):
             "candidates": candidates,
 
             "assignments": assignments,
+            "hr_team_enabled": get_role(request.user) == "hr",
+            "hr_team_users": _hr_team_users(_hr_team_owner_for_user(request.user)) if get_role(request.user) == "hr" else [],
+            "hr_team_extra_count": max(len(_hr_team_users(_hr_team_owner_for_user(request.user))) - 1, 0) if get_role(request.user) == "hr" else 0,
+            "hr_team_limit_reached": len(_hr_team_users(_hr_team_owner_for_user(request.user))) >= 3 if get_role(request.user) == "hr" else False,
+            "macro_hr_is_enabled": _is_macro_kiosk_hr(request.user),
+            "macro_hr_is_primary": bool(_is_macro_kiosk_hr(request.user) and _macro_kiosk_owner_for_user(request.user) and _macro_kiosk_owner_for_user(request.user).pk == request.user.pk),
+            "macro_hr_team_users": _macro_kiosk_team_users(_macro_kiosk_owner_for_user(request.user)) if _is_macro_kiosk_hr(request.user) else [],
+            "macro_hr_extra_count": max(len(_macro_kiosk_team_users(_macro_kiosk_owner_for_user(request.user))) - 1, 0) if _is_macro_kiosk_hr(request.user) else 0,
+            "macro_hr_team_limit_reached": len(_macro_kiosk_team_users(_macro_kiosk_owner_for_user(request.user))) >= 3 if _is_macro_kiosk_hr(request.user) else False,
         },
     )
 

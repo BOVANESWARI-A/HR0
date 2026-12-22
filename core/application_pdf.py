@@ -5390,7 +5390,7 @@ def _build_macro(styles, app, ctx):
          Paragraph(_escape(fields.get("address_2") or "—"), styles["value"])],
         [Paragraph("Date of Birth", macro_personal_head), Paragraph(_escape(fields.get("dob") or "—"), styles["value"]),
          Paragraph("Age", macro_personal_head), Paragraph(_escape(fields.get("age") or "—"), styles["value"]),
-         Paragraph("Sex", macro_personal_head), Paragraph(_escape(fields.get("gender") or "—"), styles["value"])],
+         Paragraph("Gender", macro_personal_head), Paragraph(_escape(fields.get("gender") or "—"), styles["value"])],
         [Paragraph("Place of Birth", macro_personal_head), Paragraph(_escape(fields.get("dob_2") or "—"), styles["value"]),
          Paragraph("Email", macro_personal_head), Paragraph(_escape(fields.get("email") or (app.candidate.email if app.candidate else "") or "—"), styles["value"])],
         [Paragraph("Identity Card No.", macro_personal_head), Paragraph(_escape(fields.get("passportnumber") or "—"), styles["value"]),
@@ -5423,20 +5423,38 @@ def _build_macro(styles, app, ctx):
     # Match the original MacroKiosk family-information table while retaining
     # the candidate's current individual relative fields (no values invented).
     family_header = ["Name", "Relationship", "Age", "Occupation", "Place of Work"]
-    family_entries = [
-        ("father", "Father"), ("mother", "Mother"), ("spouse", "Spouse"),
-        ("children", "Children"), ("brothers", "Brothers"), ("sisters", "Sisters"),
-    ]
     family_rows = [[Paragraph(x, styles["table_head"]) for x in family_header]]
-    for key, relation in family_entries:
-        value = str(fields.get(key) or "").strip()
-        family_rows.append([
-            Paragraph(_escape(value or "—"), styles["value"]),
-            Paragraph(_escape(relation), styles["value"]),
-            Paragraph(_escape(fields.get(f"{key}_age") or "—"), styles["value"]),
-            Paragraph(_escape(fields.get(f"{key}_occupation") or "—"), styles["value"]),
-            Paragraph(_escape(fields.get(f"{key}_place_of_work") or fields.get(f"{key}_work") or "—"), styles["value"]),
-        ])
+    # Current MacroKiosk form stores repeatable rows as macro_family_N_* fields.
+    # Retain support for existing applications that used one field per relative.
+    for family_index in range(1, 21):
+        prefix = f"macro_family_{family_index}_"
+        values = [
+            fields.get(prefix + "name", ""),
+            fields.get(prefix + "relationship", ""),
+            fields.get(prefix + "age", ""),
+            fields.get(prefix + "occupation", ""),
+            fields.get(prefix + "place_of_work", ""),
+        ]
+        if any(str(value or "").strip() for value in values):
+            family_rows.append([Paragraph(_escape(str(value or "—")), styles["value"]) for value in values])
+    if len(family_rows) == 1:
+        family_entries = [
+            ("father", "Father"), ("mother", "Mother"), ("spouse", "Spouse"),
+            ("children", "Children"), ("brothers", "Brother"), ("sisters", "Sister"),
+        ]
+        for key, relation in family_entries:
+            value = str(fields.get(key) or "").strip()
+            if not any(str(v or "").strip() for v in (value, fields.get(f"{key}_age"), fields.get(f"{key}_occupation"), fields.get(f"{key}_place_of_work"), fields.get(f"{key}_work"))):
+                continue
+            family_rows.append([
+                Paragraph(_escape(value or "—"), styles["value"]),
+                Paragraph(_escape(relation), styles["value"]),
+                Paragraph(_escape(fields.get(f"{key}_age") or "—"), styles["value"]),
+                Paragraph(_escape(fields.get(f"{key}_occupation") or "—"), styles["value"]),
+                Paragraph(_escape(fields.get(f"{key}_place_of_work") or fields.get(f"{key}_work") or "—"), styles["value"]),
+            ])
+    if len(family_rows) == 1:
+        family_rows.append([Paragraph("—", styles["value"]) for _ in family_header])
     family_table = Table(
         family_rows,
         colWidths=[CONTENT_COL*.18, CONTENT_COL*.18, CONTENT_COL*.10,
@@ -5718,11 +5736,14 @@ def _build_macro(styles, app, ctx):
         yes_value = fields.get(f"macro_4_checkbox_{2*n-1}")
         no_value = fields.get(f"macro_4_checkbox_{2*n}")
         answer = _yes_no(yes_value, no_value)
+        answer_text = str(answer or "").strip()
+        detail_key = "elaborate" if n == 1 else f"elaborate_{n}"
+        detail_value = str(fields.get(detail_key) or "").strip()
         general_rows.append([
             question,
-            "✓" if str(answer).strip().casefold() == "yes" else "",
-            "✓" if str(answer).strip().casefold() == "no" else "",
-            "—",
+            "✓" if answer_text.casefold() == "yes" else "",
+            "✓" if answer_text.casefold() == "no" else "",
+            detail_value if answer_text.casefold() == "yes" and detail_value else "—",
         ])
     story.extend(macro_section(styles, "General", macro_table(
         ["Please answer all questions", "Yes", "No", "If YES, please elaborate"], general_rows,
@@ -5767,8 +5788,13 @@ def _build_macro(styles, app, ctx):
         logo="reference-details.png"))
     # MacroKiosk only: applicant signature is saved as an image data URI.
     macro_section4 = macro_saved.get("macro_section_4", {}) if isinstance(macro_saved.get("macro_section_4"), dict) else {}
+    macro_declaration_signature_value = (
+        macro_section4.get("macro_declaration_signature")
+        or fields.get("macro_declaration_signature")
+        or ""
+    )
     macro_declaration_signature = _macro_signature_flowable(
-        styles, macro_section4.get("macro_declaration_signature"),
+        styles, macro_declaration_signature_value,
         max_width=48 * mm, max_height=18 * mm,
     )
     if not macro_declaration_signature:
@@ -5947,8 +5973,13 @@ def _build_macro(styles, app, ctx):
     ))
 
     macro_section5 = macro_saved.get("macro_section_5", {}) if isinstance(macro_saved.get("macro_section_5"), dict) else {}
+    macro_background_signature_value = (
+        macro_section5.get("macro_background_signature")
+        or fields.get("macro_background_signature")
+        or ""
+    )
     macro_background_signature = _macro_signature_flowable(
-        styles, macro_section5.get("macro_background_signature"),
+        styles, macro_background_signature_value,
         max_width=48 * mm, max_height=18 * mm,
     )
     macro_signature_upload = _first_file(

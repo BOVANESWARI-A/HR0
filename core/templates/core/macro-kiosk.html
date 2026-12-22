@@ -98,7 +98,7 @@
 </a>
 </li>
 <li>
-<a class="dropdown-item d-flex align-items-center" href="{% url 'logout' %}">
+<a class="dropdown-item d-flex align-items-center" href="#" data-bs-toggle="modal" data-bs-target="#logoutModal">
 <i class="bi bi-box-arrow-right"></i>
 <span>Sign Out</span>
 </a>
@@ -128,8 +128,9 @@
 <!-- progress bar -->
 <div class="MyProgress mb-3">
 <div aria-label="Success example" aria-valuemax="100" aria-valuemin="0" aria-valuenow="25" class="progress" role="progressbar">
-<div class="progress-bar bg-green" style="width: 14.5%"></div>
+<div class="progress-bar bg-green" id="macro-completion-progress" style="width: 0%"></div>
 </div>
+<p class="small text-muted mt-1 mb-0" id="macro-completion-label">Complete this application: 0%</p>
 </div>
 <!-- center body -->
 <div class="content-section">
@@ -298,13 +299,13 @@
 <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <label class="form-label mb-0" for="age"><sup class="text-danger">*</sup>Age </label>
-<input class="form-control" id="age" inputmode="decimal" max="100" min="18" name="age" placeholder="Age" required="required" type="number" data-numeric-only="true" step="1"/>
+<input class="form-control" id="age" inputmode="numeric" max="100" min="18" name="age" placeholder="Age (auto-generated)" readonly type="number" data-numeric-only="true" step="1"/>
 </div>
 </div>
 <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
-<label class="form-label mb-0" for="gender"><sup class="text-danger">*</sup>Sex </label>
-<select aria-label="gender" class="form-select" name="gender" required="required">
+<label class="form-label mb-0" for="gender"><sup class="text-danger">*</sup>Gender </label>
+<select aria-label="gender" class="form-select" id="gender" name="gender" required="required">
 <option selected="">Please Select</option>
 <option value="Male">Male</option>
 <option value="Female">Female</option>
@@ -326,7 +327,7 @@
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <label class="form-label mb-0" for="passportnumber"><sup class="text-danger">*</sup>Identity Card No.</label>
-<input class="form-control" id="passportnumber" name="passportnumber" placeholder="Identity Card No" required="required" type="text"/>
+<input class="form-control" id="passportnumber" name="passportnumber" placeholder="000000-00-0000" required="required" type="text" inputmode="numeric" autocomplete="off" maxlength="14" pattern="[0-9]{6}-[0-9]{2}-[0-9]{4}" title="Enter a 12-digit Malaysian IC number in the format 000000-00-0000."/>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
@@ -337,14 +338,14 @@
 <option value="Single">Single</option>
 <option value="Married">Married</option>
 <option value="Widow">Widow</option>
-<option value="Divorsed">Divorsed</option>
+<option value="Divorced">Divorced</option>
 </select>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <label class="form-label mb-0" for="nationality"><sup class="text-danger">*</sup>Nationality </label>
-<input class="form-control" id="nationality" name="nationality" placeholder="Nationality" required="required" type="text"/>
+<input class="form-control" id="nationality" name="nationality" placeholder="Nationality" required="required" type="text" readonly value="Malaysian"/>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -380,54 +381,36 @@
 <img alt="Stalwart Business Solutions" src="{% static 'core/assets/images/family.png' %}" width="120"/>
 </div>
 <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
-<div class="row">
-<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<label class="form-label mb-0" for="father"><sup class="text-danger">*</sup>Father</label>
-<input class="form-control" id="father" name="father" placeholder="Father" required="required" type="text"/>
-</div>
-</div>
-<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<label class="form-label mb-0" for="mother"><sup class="text-danger">*</sup>Mother</label>
-<input class="form-control" id="mother" name="mother" placeholder="Mother" required="required" type="text"/>
-</div>
-</div>
-<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<label class="form-label mb-0" for="spouse"><sup class="text-danger">*</sup>Spouse</label>
-<input class="form-control" id="spouse" name="spouse" placeholder="Spouse" required="required" type="text"/>
-</div>
-</div>
-<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<label class="form-label mb-0" for="children"><sup class="text-danger">*</sup>Children</label>
-<input class="form-control" id="children" name="children" placeholder="Children" required="required" type="text"/>
-</div>
-</div>
-<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<label class="form-label mb-0" for="brothers"><sup class="text-danger">*</sup>Brothers</label>
-<input class="form-control" id="brothers" name="brothers" placeholder="Brothers" required="required" type="text"/>
-</div>
-</div>
-<div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div>
-<label class="form-label mb-0" for="sisters"><sup class="text-danger">*</sup>Sisters</label>
-<input class="form-control" id="sisters" name="sisters" placeholder="Sisters" required="required" type="text"/>
-</div>
-</div>
-<div class="col-12 mb-3">
-<div class="table-responsive"><table class="table table-bordered table-sm mb-0">
-<thead><tr><th>Relationship</th><th>Age</th><th>Occupation</th><th>Place of Work</th></tr></thead><tbody>
-<tr><th>Father</th><td><input class="form-control form-control-sm" name="father_age" type="text" value="{{ saved_data.father_age|default:'' }}"/></td><td><input class="form-control form-control-sm" name="father_occupation" type="text" value="{{ saved_data.father_occupation|default:'' }}"/></td><td><input class="form-control form-control-sm" name="father_place_of_work" type="text" value="{{ saved_data.father_place_of_work|default:'' }}"/></td></tr>
-<tr><th>Mother</th><td><input class="form-control form-control-sm" name="mother_age" type="text" value="{{ saved_data.mother_age|default:'' }}"/></td><td><input class="form-control form-control-sm" name="mother_occupation" type="text" value="{{ saved_data.mother_occupation|default:'' }}"/></td><td><input class="form-control form-control-sm" name="mother_place_of_work" type="text" value="{{ saved_data.mother_place_of_work|default:'' }}"/></td></tr>
-<tr><th>Spouse</th><td><input class="form-control form-control-sm" name="spouse_age" type="text" value="{{ saved_data.spouse_age|default:'' }}"/></td><td><input class="form-control form-control-sm" name="spouse_occupation" type="text" value="{{ saved_data.spouse_occupation|default:'' }}"/></td><td><input class="form-control form-control-sm" name="spouse_place_of_work" type="text" value="{{ saved_data.spouse_place_of_work|default:'' }}"/></td></tr>
-<tr><th>Children</th><td><input class="form-control form-control-sm" name="children_age" type="text" value="{{ saved_data.children_age|default:'' }}"/></td><td><input class="form-control form-control-sm" name="children_occupation" type="text" value="{{ saved_data.children_occupation|default:'' }}"/></td><td><input class="form-control form-control-sm" name="children_place_of_work" type="text" value="{{ saved_data.children_place_of_work|default:'' }}"/></td></tr>
-<tr><th>Brothers</th><td><input class="form-control form-control-sm" name="brothers_age" type="text" value="{{ saved_data.brothers_age|default:'' }}"/></td><td><input class="form-control form-control-sm" name="brothers_occupation" type="text" value="{{ saved_data.brothers_occupation|default:'' }}"/></td><td><input class="form-control form-control-sm" name="brothers_place_of_work" type="text" value="{{ saved_data.brothers_place_of_work|default:'' }}"/></td></tr>
-<tr><th>Sisters</th><td><input class="form-control form-control-sm" name="sisters_age" type="text" value="{{ saved_data.sisters_age|default:'' }}"/></td><td><input class="form-control form-control-sm" name="sisters_occupation" type="text" value="{{ saved_data.sisters_occupation|default:'' }}"/></td><td><input class="form-control form-control-sm" name="sisters_place_of_work" type="text" value="{{ saved_data.sisters_place_of_work|default:'' }}"/></td></tr>
-</tbody></table></div></div>
+<div class="table-responsive">
+<table class="table table-bordered table-sm align-middle mb-0" id="macro-family-table">
+<thead class="table-light"><tr><th>Name</th><th>Relationship</th><th>Age</th><th>Occupation</th><th>Place of Work</th><th>Action</th></tr></thead>
+<tbody id="macro-family-rows">
+{% for row in saved_data.macro_family_rows %}
+<tr class="macro-family-row">
+<td><input class="form-control form-control-sm" name="macro_family_{{ forloop.counter }}_name" type="text" value="{{ row.name|default:'' }}" placeholder="Name"/></td>
+<td><select class="form-select form-select-sm macro-family-relationship" name="macro_family_{{ forloop.counter }}_relationship"><option value="">Select</option><option value="Father" {% if row.relationship == "Father" %}selected{% endif %}>Father</option><option value="Mother" {% if row.relationship == "Mother" %}selected{% endif %}>Mother</option><option value="Brother" {% if row.relationship == "Brother" %}selected{% endif %}>Brother</option><option value="Sister" {% if row.relationship == "Sister" %}selected{% endif %}>Sister</option><option value="Spouse" {% if row.relationship == "Spouse" %}selected{% endif %}>Spouse</option></select></td>
+<td><input class="form-control form-control-sm" name="macro_family_{{ forloop.counter }}_age" type="text" value="{{ row.age|default:'' }}" placeholder="Age"/></td>
+<td><input class="form-control form-control-sm" name="macro_family_{{ forloop.counter }}_occupation" type="text" value="{{ row.occupation|default:'' }}" placeholder="Occupation"/></td>
+<td><input class="form-control form-control-sm" name="macro_family_{{ forloop.counter }}_place_of_work" type="text" value="{{ row.place_of_work|default:'' }}" placeholder="Place of Work"/></td>
+<td><button class="btn btn-sm btn-outline-danger macro-remove-row" type="button" aria-label="Remove family row">Remove</button></td>
+</tr>
+{% empty %}
+{% for n in "12345" %}
+<tr class="macro-family-row">
+<td><input class="form-control form-control-sm" name="macro_family_{{ forloop.counter }}_name" type="text" placeholder="Name"/></td>
+<td><select class="form-select form-select-sm macro-family-relationship" name="macro_family_{{ forloop.counter }}_relationship"><option value="">Select</option><option value="Father">Father</option><option value="Mother">Mother</option><option value="Brother">Brother</option><option value="Sister">Sister</option><option value="Spouse">Spouse</option></select></td>
+<td><input class="form-control form-control-sm" name="macro_family_{{ forloop.counter }}_age" type="text" placeholder="Age"/></td>
+<td><input class="form-control form-control-sm" name="macro_family_{{ forloop.counter }}_occupation" type="text" placeholder="Occupation"/></td>
+<td><input class="form-control form-control-sm" name="macro_family_{{ forloop.counter }}_place_of_work" type="text" placeholder="Place of Work"/></td>
+<td><button class="btn btn-sm btn-outline-danger macro-remove-row" type="button" aria-label="Remove family row">Remove</button></td>
+</tr>
+{% endfor %}
+{% endfor %}
+</tbody></table></div>
+<div class="text-end mt-2"><button class="btn btn-sm btn-outline-dark" id="macro-family-add-row" type="button">Add More</button></div>
 <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
+<div>
+<label class="form-label mb-2">How do you stay?</label>
 <div>
 <div class="form-check form-check-inline">
 <input class="form-check-input" data-single-group="macro-residence" id="macro_1_checkbox_9" name="macro_1_checkbox_9" type="checkbox" value="I live in my own house"/>
@@ -658,31 +641,31 @@
 <div class="row">
 <div class="col-xxl-8 col-xl-8 col-lg-8 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
-<label class="form-label mb-0" for="height"><sup class="text-danger">*</sup>College / University</label>
+<label class="form-label mb-0" for="height">College / University</label>
 <input class="form-control" id="height-dup3" name="height_2" placeholder="College / University" type="text"/>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
-<label class="form-label mb-0" for="location"><sup class="text-danger">*</sup>Location</label>
+<label class="form-label mb-0" for="location">Location</label>
 <input class="form-control" id="location-dup3" name="location_2" placeholder="Location" type="text"/>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
 <div>
-<label class="form-label mb-0" for="yearfrom"><sup class="text-danger">*</sup>Year start</label>
+<label class="form-label mb-0" for="yearfrom">Year start</label>
 <input class="form-control" id="yearfrom-dup2" name="yearfrom_2" placeholder="Year start" type="date"/>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
 <div>
-<label class="form-label mb-0" for="yearto"><sup class="text-danger">*</sup>Year Finish</label>
+<label class="form-label mb-0" for="yearto">Year Finish</label>
 <input class="form-control" id="yearto-dup2" name="yearto_2" placeholder="Year Finish" type="date"/>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
 <div>
-<label class="form-label mb-0" for="qualification"><sup class="text-danger">*</sup>Qualification</label>
+<label class="form-label mb-0" for="qualification">Qualification</label>
 <input class="form-control" id="qualification-dup2" name="qualification_2" placeholder="Qualification" type="text"/>
 </div>
 </div>
@@ -961,14 +944,6 @@
         </div>
         <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 mb-4 mb-lg-0">
           <div class="mb-3">
-            <label class="form-label mb-1" for="macro-doc-personality_test_result">Upload Personality Test Result</label>
-            <div class="input-group">
-              <input class="form-control macro-document-input" type="file" id="macro-doc-personality_test_result" name="personality_test_result" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"/>
-              <button class="brand-button-alt" type="button" data-bs-toggle="modal" data-bs-target="#chooseModal">Upload from Media</button>
-            </div>
-            <small class="text-muted d-block mt-1 macro-selected-files" data-for="personality_test_result"></small>
-          </div>
-          <div class="mb-3">
             <label class="form-label mb-1" for="macro-doc-updated_resume">Upload Updated Resume</label>
             <div class="input-group">
               <input class="form-control macro-document-input" type="file" id="macro-doc-updated_resume" name="updated_resume" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"/>
@@ -1031,24 +1006,20 @@
         </div>
         <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12">
           <div class="form-check form-check-inline">
-            <input class="form-check-input" type="checkbox" name="documents_attached" id="macro-document-check-1" value="Recent passport size photograph"{% if "Recent passport size photograph" in saved_data.documents_attached %} checked{% endif %}/>
-            <label class="form-check-label" for="macro-document-check-1">Recent passport size photograph</label>
-          </div>
-          <div class="form-check form-check-inline">
             <input class="form-check-input" type="checkbox" name="documents_attached" id="macro-document-check-2" value="Resume"{% if "Resume" in saved_data.documents_attached %} checked{% endif %}/>
             <label class="form-check-label" for="macro-document-check-2">Resume</label>
           </div>
           <div class="form-check form-check-inline">
-            <input class="form-check-input" type="checkbox" name="documents_attached" id="macro-document-check-3" value="Testimonials / References (Photocopy)"{% if "Testimonials / References (Photocopy)" in saved_data.documents_attached %} checked{% endif %}/>
-            <label class="form-check-label" for="macro-document-check-3">Testimonials / References (Photocopy)</label>
+            <input class="form-check-input" type="checkbox" name="documents_attached" id="macro-document-check-3" value="MyKad/NRIC/Passport"{% if "MyKad/NRIC/Passport" in saved_data.documents_attached or "Testimonials / References (Photocopy)" in saved_data.documents_attached %} checked{% endif %}/>
+            <label class="form-check-label" for="macro-document-check-3">MyKad/NRIC/Passport</label>
           </div>
           <div class="form-check form-check-inline">
             <input class="form-check-input" type="checkbox" name="documents_attached" id="macro-document-check-4" value="Degree / Diploma / Certificates"{% if "Degree / Diploma / Certificates" in saved_data.documents_attached %} checked{% endif %}/>
             <label class="form-check-label" for="macro-document-check-4">Degree / Diploma / Certificates</label>
           </div>
           <div class="form-check form-check-inline">
-            <input class="form-check-input" type="checkbox" name="documents_attached" id="macro-document-check-5" value="Transcripts of Secondary / University Results"{% if "Transcripts of Secondary / University Results" in saved_data.documents_attached %} checked{% endif %}/>
-            <label class="form-check-label" for="macro-document-check-5">Transcripts of Secondary / University Results</label>
+            <input class="form-check-input" type="checkbox" name="documents_attached" id="macro-document-check-5" value="Payslips"{% if "Payslips" in saved_data.documents_attached or "Transcripts of Secondary / University Results" in saved_data.documents_attached %} checked{% endif %}/>
+            <label class="form-check-label" for="macro-document-check-5">Payslips</label>
           </div>
         </div>
       </div>
@@ -1081,17 +1052,17 @@
 <label class="form-label mb-0" for="condition"><sup class="text-danger">*</sup>Do you have any physical impairment?</label>
 <div class="mb-2">
 <div class="form-check form-check-inline">
-<input class="form-check-input" data-single-group="macro-general-1" id="inlineCheckbox1" name="macro_4_checkbox_1" type="checkbox" value="Yes"/>
-<label class="form-check-label" for="inlineCheckbox1">Yes</label>
+<input class="form-check-input" id="macro-physical-yes" name="macro_physical_impairment" type="checkbox" value="Yes" {% if saved_data.macro_physical_impairment == "Yes" or saved_data.macro_4_checkbox_1 == "Yes" %}checked{% endif %}/>
+<label class="form-check-label" for="macro-physical-yes">Yes</label>
 </div>
 <div class="form-check form-check-inline">
-<input class="form-check-input" data-single-group="macro-general-1" id="inlineCheckbox2" name="macro_4_checkbox_2" type="checkbox" value="No"/>
-<label class="form-check-label" for="inlineCheckbox2">No</label>
+<input class="form-check-input" id="macro-physical-no" name="macro_physical_impairment" type="checkbox" value="No" {% if saved_data.macro_physical_impairment == "No" or saved_data.macro_4_checkbox_2 == "No" %}checked{% endif %}/>
+<label class="form-check-label" for="macro-physical-no">No</label>
 </div>
 </div>
-<div>
-<label class="form-label mb-0" for="medical">If YES, please elaborate</label>
-<input class="form-control" id="elaborate" name="elaborate" placeholder="If YES, please elaborate" type="text"/>
+<div id="macro-physical-details-wrap" hidden>
+<label class="form-label mb-0" for="elaborate">If YES, please elaborate</label>
+<input class="form-control" id="elaborate" name="elaborate" placeholder="If YES, please elaborate" type="text" value="{{ saved_data.elaborate|default:'' }}"/>
 </div>
 </div>
 </div>
@@ -1252,16 +1223,16 @@
 <label class="form-label mb-0" for="condition"><sup class="text-danger">*</sup>Do you have a valid driving licence? What class?</label>
 <div class="mb-2">
 <div class="form-check form-check-inline">
-<input class="form-check-input" data-single-group="macro-general-10" id="macro_4_checkbox_19_yes" name="macro_driving_licence" type="radio" value="Yes"/>
+<input class="form-check-input" data-single-group="macro-general-10" id="macro_4_checkbox_19_yes" name="macro_driving_licence" type="checkbox" value="Yes"/>
 <label class="form-check-label" for="macro_4_checkbox_19_yes">Yes</label>
 </div>
 <div class="form-check form-check-inline">
-<input class="form-check-input" data-single-group="macro-general-10" id="macro_4_checkbox_20_no" name="macro_driving_licence" type="radio" value="No"/>
+<input class="form-check-input" data-single-group="macro-general-10" id="macro_4_checkbox_20_no" name="macro_driving_licence" type="checkbox" value="No"/>
 <label class="form-check-label" for="macro_4_checkbox_20_no">No</label>
 </div>
 </div>
-<div>
-<label class="form-label mb-0" for="medical">If YES, please elaborate</label>
+<div id="macro-driving-details-wrap" hidden>
+<label class="form-label mb-0" for="elaborate-dup10">If YES, please elaborate</label>
 <input class="form-control" id="elaborate-dup10" name="elaborate_10" placeholder="If YES, please elaborate" type="text"/>
 </div>
 </div>
@@ -1416,8 +1387,17 @@
 </div>
 <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
 <div>
-<label class="form-label mb-0" for="appname"><sup class="text-danger">*</sup>Signature of Applicant</label>
-<input class="form-control" id="appname" name="appname" placeholder="Signature of Applicant" required="required" type="text"/>
+<label class="form-label mb-0"><sup class="text-danger">*</sup>Signature of Applicant</label>
+<div class="border rounded p-2">
+  <canvas id="macro-declaration-signature-pad" width="600" height="180" style="width:100%;height:120px;touch-action:none;background:#fff;border:1px dashed #adb5bd;border-radius:4px"></canvas>
+  <input type="hidden" id="macro-declaration-signature" name="macro_declaration_signature" value="{{ saved_data.macro_declaration_signature|default:'' }}"/>
+  <div class="d-flex flex-wrap gap-2 mt-2">
+    <button class="btn btn-sm btn-outline-secondary" id="macro-clear-signature" type="button">Clear Signature</button>
+    <label class="btn btn-sm btn-outline-secondary mb-0" for="macro-upload-signature">Upload Signature</label>
+    <input class="form-control form-control-sm" id="macro-upload-signature" type="file" accept="image/png,image/jpeg,image/webp" style="max-width:240px"/>
+  </div>
+  <small class="text-muted">Create your signature above or upload a signature image.</small>
+</div>
 </div>
 </div>
 <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
@@ -1499,7 +1479,14 @@
 <div class="mb-3">
 <label class="form-label mb-0" for="name"><sup class="text-danger">*</sup>Candidate's Signature</label>
 <div class="input-group">
-<input accept="image/jpeg,image/png,image/webp,.pdf" aria-describedby="inputGroupFileAddon04" aria-label="Upload" class="form-control" data-max-size="5242880" id="inputGroupFile04-dup2" name="macro_doc_5_1" required="required" type="file"/>
+<input accept="image/jpeg,image/png,image/webp" aria-describedby="inputGroupFileAddon04" aria-label="Upload" class="form-control" data-max-size="5242880" id="inputGroupFile04-dup2" name="macro_doc_5_1" type="file"/>
+<div class="mt-2 border rounded p-2">
+<canvas id="macro-background-signature-pad" width="600" height="180" style="width:100%;height:110px;touch-action:none;background:#fff;border:1px dashed #adb5bd;border-radius:4px"></canvas>
+<input type="hidden" id="macro-background-signature" name="macro_background_signature" value="{{ saved_data.macro_background_signature|default:'' }}"/>
+<div class="d-flex flex-wrap gap-2 mt-2">
+<button class="btn btn-sm btn-outline-secondary" id="macro-clear-background-signature" type="button">Clear Signature</button>
+<small class="text-muted">Use the Candidate's Signature upload field above to upload an image.</small>
+</div></div>
 {% if macro_signature %}<div class="mt-2 d-flex align-items-center gap-3 p-2 border rounded bg-light">
   {% if macro_signature.file.name|lower|slice:"-4:" == ".pdf" %}<div class="small"><div class="fw-semibold">Signature saved</div><div class="text-muted">{{ macro_signature.file.name|cut:"application_files/" }}</div></div>
   {% else %}<img src="{{ macro_signature.file.url }}" alt="Saved candidate signature" style="max-width:220px;max-height:90px;object-fit:contain;border:1px solid #ddd;background:#fff;padding:4px;border-radius:4px;">
@@ -1765,7 +1752,7 @@
 </div>
 <div class="modal-footer">
 <button class="brand-button me-1" data-bs-dismiss="modal" type="button">Stay Connected</button>
-<button class="brand-button-alt" type="button">Logout</button>
+<a class="brand-button-alt" href="{% url 'logout' %}">Logout</a>
 </div>
 </div>
 </div>
@@ -1856,8 +1843,17 @@
       const key = 'repeat' + index;
       state[key] = 0;
       if (!source) return;
+      source.classList.add("macro-repeat-row");
+      if (!source.querySelector(":scope > .macro-repeat-remove")) {
+        const initialRemove = document.createElement("div");
+        initialRemove.className = "text-end mt-2 macro-repeat-remove";
+        initialRemove.innerHTML = '<button class="btn btn-sm btn-outline-danger macro-remove-row" type="button">Remove</button>';
+        source.appendChild(initialRemove);
+      }
       function addRow(number) {
         const clone = source.cloneNode(true);
+        clone.classList.add("macro-repeat-row");
+        clone.querySelectorAll(":scope > .macro-repeat-remove").forEach(function (item) { item.remove(); });
         const fields = Array.from(clone.querySelectorAll('input,select,textarea'));
         fields.forEach(function (el, fieldIndex) {
           const original = el.name || ('field' + fieldIndex);
@@ -1866,6 +1862,10 @@
           if (el.type === 'checkbox' || el.type === 'radio') el.checked = false;
           else if (el.type !== 'file') el.value = '';
         });
+        const removeCell = document.createElement('div');
+        removeCell.className = 'text-end mt-2 macro-repeat-remove';
+        removeCell.innerHTML = '<button class="btn btn-sm btn-outline-danger macro-remove-row" type="button">Remove</button>';
+        clone.appendChild(removeCell);
         button.parentElement.before(clone);
       }
       state[key] = 0;
@@ -1905,6 +1905,12 @@
   }
 
   const repeatState = setupRepeatGroups();
+  document.addEventListener("click", function (event) {
+    const remove = event.target.closest(".macro-remove-row");
+    if (!remove) return;
+    const row = remove.closest(".macro-repeat-row") || remove.closest("tr") || remove.parentElement.parentElement;
+    if (row && !row.closest("#macro-family-rows")) row.remove();
+  });
 
   function restoreInPane(pane, data) {
     Object.keys(data || {}).forEach(function (name) {
@@ -2491,5 +2497,280 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 });
 </script>
+
+<script id="macro-kiosk-requested-fixes">
+document.addEventListener("DOMContentLoaded", function () {
+  const ic = document.getElementById("passportnumber");
+  const dob = document.getElementById("dob");
+  const age = document.getElementById("age");
+  const gender = document.getElementById("gender");
+  const nationality = document.getElementById("nationality");
+
+  function formatIc(value) {
+    const digits = String(value || "").replace(/\D/g, "").slice(0, 12);
+    return digits.length > 8 ? digits.slice(0,6) + "-" + digits.slice(6,8) + "-" + digits.slice(8)
+      : digits.length > 6 ? digits.slice(0,6) + "-" + digits.slice(6)
+      : digits;
+  }
+  function syncIdentity() {
+    if (ic) {
+      const digits = ic.value.replace(/\D/g, "").slice(0,12);
+      const formatted = formatIc(digits);
+      if (ic.value !== formatted) ic.value = formatted;
+      if (digits.length === 12) {
+        if (nationality) nationality.value = "Malaysian";
+        if (gender) gender.value = (Number(digits.charAt(11)) % 2 === 0) ? "Female" : "Male";
+      } else {
+        if (gender) gender.value = "";
+        if (nationality && !nationality.value) nationality.value = "Malaysian";
+      }
+    }
+  }
+  function calculateAge() {
+    if (!dob || !age || !dob.value) { if (age) age.value = ""; return; }
+    const birth = new Date(dob.value + "T00:00:00");
+    const today = new Date();
+    let years = today.getFullYear() - birth.getFullYear();
+    if (today.getMonth() < birth.getMonth() ||
+        (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) years--;
+    age.value = years >= 0 && years <= 120 ? String(years) : "";
+  }
+  if (ic) { ic.addEventListener("input", syncIdentity); ic.addEventListener("change", syncIdentity); syncIdentity(); }
+  if (dob) { dob.addEventListener("change", calculateAge); calculateAge(); }
+
+  // The spouse row is only available to candidates whose marital status is Married.
+  const marital = document.querySelector('[name="marital"]');
+  function updateSpouseRows() {
+    const married = marital && marital.value.toLowerCase() === "married";
+    document.querySelectorAll("#macro-family-rows tr").forEach(function (row) {
+      const relationship = row.querySelector(".macro-family-relationship");
+      const isSpouse = relationship && relationship.value === "Spouse";
+      if (isSpouse && !married) {
+        row.hidden = true;
+        relationship.value = "";
+        row.querySelectorAll("input").forEach(function (field) { field.value = ""; });
+      } else {
+        row.hidden = false;
+        const spouseOption = relationship && relationship.querySelector('option[value="Spouse"]');
+        if (spouseOption) spouseOption.hidden = !married;
+      }
+    });
+  }
+  if (marital) marital.addEventListener("change", updateSpouseRows);
+  document.addEventListener("change", function (event) {
+    if (event.target.matches(".macro-family-relationship")) updateSpouseRows();
+  });
+  updateSpouseRows();
+
+  // Add More rows in the MacroKiosk family table, preserving the exact field
+  // naming convention consumed by the existing section save and PDF pipeline.
+  const familyBody = document.getElementById("macro-family-rows");
+  const addFamily = document.getElementById("macro-family-add-row");
+  if (familyBody && addFamily) {
+    let familyNextIndex = Math.max(0, ...Array.from(familyBody.querySelectorAll('input[name^="macro_family_"]')).map(function (field) { const m = field.name.match(/^macro_family_(\d+)_/); return m ? Number(m[1]) : 0; })) + 1;
+    familyBody.addEventListener("click", function (event) {
+      const remove = event.target.closest(".macro-remove-row");
+      if (remove) { remove.closest("tr").remove(); return; }
+    });
+    addFamily.addEventListener("click", function () {
+      const count = familyNextIndex++;
+      if (count > 20) return;
+      const row = document.createElement("tr");
+      row.innerHTML =
+        '<td><input class="form-control form-control-sm" name="macro_family_' + count + '_name" type="text" placeholder="Name"></td>' +
+        '<td><select class="form-select form-select-sm macro-family-relationship" name="macro_family_' + count + '_relationship"><option value="">Select</option><option>Father</option><option>Mother</option><option>Brother</option><option>Sister</option><option value="Spouse">Spouse</option></select></td>' +
+        '<td><input class="form-control form-control-sm" name="macro_family_' + count + '_age" type="text" placeholder="Age"></td>' +
+        '<td><input class="form-control form-control-sm" name="macro_family_' + count + '_occupation" type="text" placeholder="Occupation"></td>' +
+        '<td><input class="form-control form-control-sm" name="macro_family_' + count + '_place_of_work" type="text" placeholder="Place of Work"></td>' +
+        '<td><button class="btn btn-sm btn-outline-danger macro-remove-row" type="button">Remove</button></td>';
+      familyBody.appendChild(row);
+      updateSpouseRows();
+    });
+  }
+
+  function setupSignature(canvasId, hiddenId, clearId, uploadId) {
+    const canvas = document.getElementById(canvasId);
+    const hidden = document.getElementById(hiddenId);
+    if (!canvas || !hidden) return;
+    const ctx = canvas.getContext("2d");
+    ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#111";
+    let drawing = false, hasInk = false;
+    function point(event) {
+      const rect = canvas.getBoundingClientRect();
+      const touch = event.touches && event.touches[0];
+      const clientX = touch ? touch.clientX : event.clientX;
+      const clientY = touch ? touch.clientY : event.clientY;
+      return {x:(clientX-rect.left)*canvas.width/rect.width, y:(clientY-rect.top)*canvas.height/rect.height};
+    }
+    function start(event) { drawing=true; const p=point(event); ctx.beginPath(); ctx.moveTo(p.x,p.y); event.preventDefault(); }
+    function move(event) { if(!drawing) return; const p=point(event); ctx.lineTo(p.x,p.y); ctx.stroke(); hasInk=true; hidden.value=canvas.toDataURL("image/png"); event.preventDefault(); }
+    function stop() { drawing=false; if(hasInk) hidden.value=canvas.toDataURL("image/png"); }
+    canvas.addEventListener("pointerdown", start);
+    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("pointerup", stop);
+    canvas.addEventListener("pointerleave", stop);
+    const clear = document.getElementById(clearId);
+    if(clear) clear.addEventListener("click", function(){ctx.clearRect(0,0,canvas.width,canvas.height);hidden.value="";hasInk=false;});
+    const upload = document.getElementById(uploadId);
+    if(upload) upload.addEventListener("change", function(){
+      const file=upload.files && upload.files[0]; if(!file) return;
+      if(!/^image\/(png|jpeg|webp)$/.test(file.type)){upload.value="";return;}
+      const reader=new FileReader();
+      reader.onload=function(){const img=new Image();img.onload=function(){ctx.clearRect(0,0,canvas.width,canvas.height);const scale=Math.min(canvas.width/img.width,canvas.height/img.height);const w=img.width*scale,h=img.height*scale;ctx.drawImage(img,(canvas.width-w)/2,(canvas.height-h)/2,w,h);hidden.value=canvas.toDataURL("image/png");hasInk=true;};img.src=reader.result;};
+      reader.readAsDataURL(file);
+    });
+    if (hidden.value && hidden.value.indexOf("data:image/")===0) {
+      const img=new Image(); img.onload=function(){ctx.drawImage(img,0,0,canvas.width,canvas.height);hasInk=true;}; img.src=hidden.value;
+    }
+  }
+  setupSignature("macro-declaration-signature-pad","macro-declaration-signature","macro-clear-signature","macro-upload-signature");
+  setupSignature("macro-background-signature-pad","macro-background-signature","macro-clear-background-signature","inputGroupFile04-dup2");
+
+  // General Information: exclusive Yes/No answers with conditional detail fields.
+  const macroGeneralPairs = [
+    ["macro_4_checkbox_3_yes", "macro_4_checkbox_4_no", "elaborate_2"],
+    ["macro_4_checkbox_5_yes", "macro_4_checkbox_6_no", "elaborate_3"],
+    ["macro_4_checkbox_7_yes", "macro_4_checkbox_8_no", "elaborate_4"],
+    ["macro_4_checkbox_9_yes", "macro_4_checkbox_10_no", "elaborate_5"],
+    ["macro_4_checkbox_11_yes", "macro_4_checkbox_12_no", "elaborate_6"],
+    ["macro_4_checkbox_13_yes", "macro_4_checkbox_14_no", "elaborate_7"],
+    ["macro_4_checkbox_15_yes", "macro_4_checkbox_16_no", "elaborate_8"],
+    ["macro_4_checkbox_17_yes", "macro_4_checkbox_18_no", "elaborate_9"]
+  ];
+  function setupMacroGeneralPair(yesId, noId, detailName) {
+    const yes = document.getElementById(yesId);
+    const no = document.getElementById(noId);
+    const detail = document.querySelector('[name="' + detailName + '"]');
+    if (!yes || !no || !detail) return;
+    const detailWrap = detail.parentElement;
+    function sync(changed) {
+      if (changed === yes && yes.checked) no.checked = false;
+      if (changed === no && no.checked) yes.checked = false;
+      const showDetail = yes.checked;
+      detailWrap.hidden = !showDetail;
+      detail.disabled = !showDetail;
+      detail.required = showDetail;
+      if (!showDetail) detail.value = "";
+    }
+    yes.addEventListener("change", function () { sync(yes); });
+    no.addEventListener("change", function () { sync(no); });
+    if (yes.checked && no.checked) no.checked = false;
+    sync(null);
+  }
+  macroGeneralPairs.forEach(function (pair) { setupMacroGeneralPair(pair[0], pair[1], pair[2]); });
+  const generalInfoPane = document.getElementById("home-tab-5");
+  const generalInfoForm = generalInfoPane ? generalInfoPane.closest("form") : null;
+  if (generalInfoForm) {
+    generalInfoForm.addEventListener("submit", function (event) {
+      const submitter = event.submitter;
+      if (submitter && submitter.name === "save_section" && submitter.value !== "macro_section_4") return;
+      const first = macroGeneralPairs.find(function (pair) {
+        const yes = document.getElementById(pair[0]);
+        const no = document.getElementById(pair[1]);
+        return yes && no && !yes.checked && !no.checked;
+      });
+      if (first) {
+        event.preventDefault();
+        alert("Please select Yes or No for every question in General Information.");
+        document.getElementById(first[0]).focus();
+      }
+    });
+  }
+
+  // Physical impairment is a single Yes/No choice; details are required only for Yes.
+  const physicalYes = document.getElementById("macro-physical-yes");
+  const physicalNo = document.getElementById("macro-physical-no");
+  const physicalDetails = document.getElementById("elaborate");
+  function updatePhysicalDetails(changed) {
+    if (!physicalDetails) return;
+    if (changed === physicalYes && physicalYes.checked && physicalNo) physicalNo.checked = false;
+    if (changed === physicalNo && physicalNo.checked && physicalYes) physicalYes.checked = false;
+    const yes = !!(physicalYes && physicalYes.checked);
+    const wrap = document.getElementById("macro-physical-details-wrap");
+    if (wrap) wrap.hidden = !yes;
+    physicalDetails.disabled = !yes;
+    physicalDetails.required = yes;
+    if (!yes) physicalDetails.value = "";
+  }
+  if (physicalYes) physicalYes.addEventListener("change", function () { updatePhysicalDetails(physicalYes); });
+  if (physicalNo) physicalNo.addEventListener("change", function () { updatePhysicalDetails(physicalNo); });
+  updatePhysicalDetails(null);
+
+  // Driving licence class field is enabled only when Yes is selected.
+  const drivingYes = document.getElementById("macro_4_checkbox_19_yes");
+  const drivingNo = document.getElementById("macro_4_checkbox_20_no");
+  const drivingClass = document.querySelector('[name="elaborate_10"]');
+  function updateDrivingClass(changed) {
+    if (!drivingClass) return;
+    if (changed === drivingYes && drivingYes.checked && drivingNo) drivingNo.checked = false;
+    if (changed === drivingNo && drivingNo.checked && drivingYes) drivingYes.checked = false;
+    const yes = !!(drivingYes && drivingYes.checked);
+    const wrap = document.getElementById("macro-driving-details-wrap");
+    if (wrap) wrap.hidden = !yes;
+    drivingClass.disabled = !yes;
+    drivingClass.required = yes;
+    if (!yes) drivingClass.value = "";
+  }
+  if (drivingYes) drivingYes.addEventListener("change", function () { updateDrivingClass(drivingYes); });
+  if (drivingNo) drivingNo.addEventListener("change", function () { updateDrivingClass(drivingNo); });
+  updateDrivingClass(null);
+
+  // Tick the corresponding checklist item as soon as its document is uploaded.
+  const documentMappings = {
+    "updated_resume": ["macro-document-check-2"],
+    "identity_document": ["macro-document-check-3"],
+    "academic_certificate": ["macro-document-check-4"],
+    "payslips": ["macro-document-check-5"]
+  };
+  Object.keys(documentMappings).forEach(function(fieldName) {
+    const input = document.querySelector('input[type="file"][name="' + fieldName + '"]');
+    if (!input) return;
+    const syncChecks = function() {
+      if (!input.files || !input.files.length) return;
+      documentMappings[fieldName].forEach(function(id) {
+        const check = document.getElementById(id);
+        if (check) check.checked = true;
+      });
+    };
+    input.addEventListener("change", syncChecks);
+    syncChecks();
+  });
+  try {
+    const savedFileNode = document.getElementById("macro-saved-files-json");
+    const savedFiles = savedFileNode ? JSON.parse(savedFileNode.textContent || "[]") : [];
+    const savedNames = new Set(savedFiles.map(function(item){return item.field || "";}));
+    const savedMap = {
+      "updated_resume": ["macro-document-check-2"],
+      "identity_document": ["macro-document-check-3"],
+      "academic_certificate": ["macro-document-check-4"],
+      "payslips": ["macro-document-check-5"]
+    };
+    Object.keys(savedMap).forEach(function(name) {
+      if (!savedNames.has(name)) return;
+      savedMap[name].forEach(function(id){const check=document.getElementById(id);if(check)check.checked=true;});
+    });
+  } catch (_) {}
+
+  // Keep the green completion indicator live as the candidate fills the form.
+  const bar=document.getElementById("macro-completion-progress");
+  const label=document.getElementById("macro-completion-label");
+  function updateCompletion() {
+    if(!bar) return;
+    const required=Array.from(document.querySelectorAll("#myTabContent input[required], #myTabContent select[required], #myTabContent textarea[required]"))
+      .filter(el=>!el.disabled && el.type!=="button" && el.type!=="submit");
+    const completed=required.filter(el=>el.type==="file" ? (el.files.length>0 || el.dataset.existingFile==="true") :
+      (el.type==="checkbox" || el.type==="radio" ? el.checked : String(el.value||"").trim()!==""));
+    const percent=required.length ? Math.round(completed.length/required.length*100) : 0;
+    bar.style.width=percent+"%";
+    bar.setAttribute("aria-valuenow",String(percent));
+    if(label) label.textContent="Complete this application: "+percent+"%";
+  }
+  document.querySelectorAll("#myTabContent input, #myTabContent select, #myTabContent textarea").forEach(function(el){
+    el.addEventListener("input",updateCompletion); el.addEventListener("change",updateCompletion);
+  });
+  updateCompletion();
+});
+</script>
+
 </body>
 </html>

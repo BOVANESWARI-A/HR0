@@ -228,6 +228,47 @@
         </div>
       </div>
 
+      {% if hr_team_enabled %}
+      <div class="container-fluid px-4">
+        <div class="pb-4">
+          <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white d-flex align-items-center justify-content-between flex-wrap gap-2">
+              <div>
+                <p class="text-medium font-weight-600 mb-1">HR Team</p>
+                <p class="text-extra-small text-muted mb-0">One shared company workspace for up to 3 HR users (the current account plus 2 additional users).</p>
+              </div>
+              {% if not hr_team_limit_reached %}
+              <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#macroHrAddUserPanel" aria-expanded="false" aria-controls="macroHrAddUserPanel"><i class="bi bi-person-plus me-1"></i>Add User</button>
+              {% else %}
+              <span class="badge bg-secondary">Limit reached: 3 users</span>
+              {% endif %}
+            </div>
+            <div class="card-body">
+              <p class="text-extra-small mb-2"><strong>{{ hr_team_extra_count }}/2</strong> additional users added.</p>
+              <div class="table-responsive"><table class="table table-sm table-bordered align-middle mb-0">
+                <thead class="table-light"><tr><th>Name</th><th>Email Address</th><th>Account</th></tr></thead>
+                <tbody>{% for team_user in hr_team_users %}<tr><td>{{ team_user.get_full_name|default:team_user.username }}</td><td>{{ team_user.email }}</td><td>{% if forloop.first %}Primary{% else %}Additional HR{% endif %}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No team users found.</td></tr>{% endfor %}</tbody>
+              </table></div>
+              {% if not hr_team_limit_reached %}
+              <div class="collapse mt-3" id="macroHrAddUserPanel">
+                <form method="post" class="border rounded p-3">
+                  {% csrf_token %}<input type="hidden" name="action" value="hr_add_team_user">
+                  <div class="row g-3">
+                    <div class="col-md-6"><label class="form-label" for="macro-hr-name">Name</label><input class="form-control" id="macro-hr-name" name="name" type="text" required></div>
+                    <div class="col-md-6"><label class="form-label" for="macro-hr-email">Mail ID</label><input class="form-control" id="macro-hr-email" name="email" type="email" required></div>
+                    <div class="col-md-6"><label class="form-label" for="macro-hr-password">Password</label><input class="form-control" id="macro-hr-password" name="password" type="password" minlength="8" required></div>
+                    <div class="col-md-6"><label class="form-label" for="macro-hr-confirm">Confirm Password</label><input class="form-control" id="macro-hr-confirm" name="confirm_password" type="password" minlength="8" required></div>
+                  </div>
+                  <button class="btn btn-primary mt-3" type="submit"><i class="bi bi-person-plus me-1"></i>Create User</button>
+                </form>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
       {% if role == "administration" %}
 <div class="container-fluid px-4">
 
@@ -2179,5 +2220,4 @@ document.addEventListener("DOMContentLoaded", function () {
 </body>
 
 </html>
-
 

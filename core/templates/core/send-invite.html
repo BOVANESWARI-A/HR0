@@ -59,4 +59,20 @@
 </section></div></div></div></div>
 <script src="{% static 'core/assets/js/bundle.js' %}"></script><script src="{% static 'core/assets/js/scripts.js' %}"></script>
 
+<script>
+(function () {
+  const logoutUrl = "{% url 'logout' %}";
+  document.addEventListener("click", function (event) {
+    const control = event.target.closest("a, button, [role='button']");
+    if (!control) return;
+    const label = (control.textContent || control.getAttribute("aria-label") || "").trim().toLowerCase();
+    const href = (control.getAttribute("href") || "").trim().toLowerCase();
+    if (label === "logout" || label === "sign out" || ((href === "javascript:void(0)" || href === "#") && /logout|sign out/.test(label))) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      window.location.href = logoutUrl;
+    }
+  }, true);
+})();
+</script>
 </body></html>
