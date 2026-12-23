@@ -1478,37 +1478,42 @@ def send_invite_page(request):
         "company_key": company_key,
         "company_options": company_options,
     })
-    # The shared Send Invite template has a legacy logout modal whose confirm
-    # control may be a non-submitting button. Wire that control only for the
-    # MacroKiosk HR page; do not change other companies' pages.
+    # MacroKiosk HR only: make any plain logout link open the existing
+    # confirmation modal. The modal's own Logout link performs the logout
+    # only after the HR user confirms. Other company pages remain unchanged.
+        # MacroKiosk HR only: confirm before logging out from Send Invite page.
     if role == "hr" and inferred_type == "macro_kiosk":
         logout_url = json.dumps(reverse("logout"))
         handler = f"""<script id="macro-hr-send-invite-logout">
-        document.addEventListener("DOMContentLoaded", function() {{
-          var logoutUrl = {logout_url};
-          var modal = document.getElementById("logoutModal");
-          if (modal) {{
-            modal.querySelectorAll("button, a").forEach(function(control) {{
-              if (/^\\s*logout\\s*$/i.test((control.textContent || "").trim())) {{
-                control.addEventListener("click", function(event) {{
-                  event.preventDefault();
-                  window.location.assign(logoutUrl);
-                }});
-              }}
-            }});
-          }}
-          document.querySelectorAll("a").forEach(function(link) {{
-            var label = (link.textContent || "").trim();
-            if (/^(sign out|logout)$/i.test(label) && link.getAttribute("href") === "#" &&
-                !link.hasAttribute("data-bs-toggle")) {{
-              link.setAttribute("href", logoutUrl);
-            }}
-          }});
-        }});
-        </script>"""
-        response.content = response.content.replace(b"</body>", handler.encode("utf-8") + b"</body>")
-    return response
+        document.addEventListener("click", function(event) {{
+          var control = event.target.closest("a, button, [role='button']");
+          if (!control) return;
 
+          var label = (control.textContent || "").trim();
+          var href = control.getAttribute("href") || "";
+          var logoutUrl = {logout_url};
+
+          var isLogout =
+            /^(logout|sign out)$/i.test(label) ||
+            (href && new URL(href, window.location.origin).pathname ===
+             new URL(logoutUrl, window.location.origin).pathname);
+
+          if (!isLogout) return;
+
+          event.preventDefault();
+          event.stopPropagation();
+          event.stopImmediatePropagation();
+
+          if (window.confirm("Are You Sure Wants to Logout ?")) {{
+            window.location.assign(logoutUrl);
+          }}
+        }}, true);
+        </script>"""
+        response.content = response.content.replace(
+            b"</body>", handler.encode("utf-8") + b"</body>"
+        )
+
+    return response
 
 @role_required("hr", "administration", "agent", "candidate")
 def send_invitation(request):
@@ -3725,7 +3730,7 @@ def candidate_application(request, token):
                 # SHOW SUBMITTED PAGE
                 # ------------------------------------------------
 
-                return render(
+                submitted_response = render(
                     request,
                     "core/submitted-application.html",
                     {
@@ -3733,6 +3738,29 @@ def candidate_application(request, token):
                         "application": app,
                     },
                 )
+                if is_macro_kiosk_application(app):
+                    company_label = app.company.name if app.company else "the company"
+                    success_markup = f"""
+                    <div id="macro-kiosk-submit-success" style="position:fixed;inset:0;z-index:99999;background:rgba(10,20,35,.72);display:flex;align-items:center;justify-content:center;padding:20px;">
+                      <div style="max-width:560px;width:100%;background:#fff;border-radius:16px;padding:38px 28px;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.25);">
+                        <div style="font-size:48px;margin-bottom:12px;">&#10004;&#65039;</div>
+                        <h2 style="margin:0 0 12px;color:#173b67;">Successfully Your Application Submitted to {company_label}</h2>
+                        <p style="font-size:17px;margin:0 0 8px;">Thanks For Using eDocs 😊</p>
+                        <p style="color:#64748b;margin:0;">You will be redirected to Dashboard in 10 seconds...</p>
+                      </div>
+                    </div>
+                    <script>
+                    (function () {{
+                      window.setTimeout(function () {{
+                        window.location.href = {json.dumps(reverse("dashboard"))};
+                      }}, 10000);
+                    }})();
+                    </script>
+                    """
+                    submitted_response.content = submitted_response.content.replace(
+                        b"</body>", success_markup.encode("utf-8") + b"</body>"
+                    )
+                return submitted_response
 
             # ====================================================
             # NORMAL SAVE = DRAFT

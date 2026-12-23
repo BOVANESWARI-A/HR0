@@ -29,7 +29,8 @@
             <div class="d-flex justify-content-center py-4"> <a href="javascript:void(0)" class="text-center"> <img src="{% static "core/assets/images/logo.png" %}" alt="Stalwart Business Solutions" width="200"> </a> </div>
             <div class="card card-box">
               <div class="card-body p-5">
-                <div class="mb-4">
+                <div class="mb-4" style="position:relative;">
+                  <a id="signup-existing-login" href="{% url 'login' %}" style="display:none;position:absolute;top:0;right:0;z-index:2;padding:7px 15px;border-radius:6px;background:#173b67;color:#fff;text-decoration:none;font-weight:600;">Login</a>
                   <p class="text-large font-weight-700 text-center mb-1">Create an One</p>
                   <p class="text-extra-small font-weight-400 text-center text-muted">Enter your personal details to create account.</p>
                 </div>
@@ -167,6 +168,22 @@ document.addEventListener("DOMContentLoaded", function () {
   const roles = document.querySelectorAll('input[name="userRole"]');
   const email = document.getElementById("email");
   const emailStatus = document.getElementById("email-status");
+  const existingLogin = document.getElementById("signup-existing-login");
+
+  function showLoginForExistingEmail() {
+    const statusText = emailStatus ? emailStatus.textContent : "";
+    const pageMessages = Array.from(document.querySelectorAll(".alert")).map(function (item) {
+      return item.textContent || "";
+    }).join(" ");
+    const alreadyExists = /already (registered|exist)|existing user|please log in/i.test(statusText + " " + pageMessages);
+    if (existingLogin) existingLogin.style.display = alreadyExists ? "inline-block" : "none";
+  }
+
+  if (emailStatus) {
+    const emailStatusObserver = new MutationObserver(showLoginForExistingEmail);
+    emailStatusObserver.observe(emailStatus, { childList: true, characterData: true, subtree: true });
+  }
+  showLoginForExistingEmail();
 
   const invited = {% if invitation or account_invitation %}true{% else %}false{% endif %};
 

@@ -131,9 +131,15 @@
             </a>
           </li>
           <li class="list-group-item bg-transparent">
-            <a href="javascript:void(0)" class="sidebar-link list-group-item-action" data-bs-toggle="modal" data-bs-target="#logoutModal">
-              <span class="pe-1"><i class="bi bi-power"></i></span><span>Logout</span>
-            </a>
+            {% if app_role == "hr" and request.resolver_match.url_name == "send_invite_page" and request.GET.company|lower == "macrokiosk" or app_role == "hr" and request.resolver_match.url_name == "send_invite_page" and request.GET.company|lower == "macro kiosk" %}
+              <a href="{% url 'logout' %}" class="sidebar-link list-group-item-action" onclick="return confirm('Are You Sure Wants to Logout ?');">
+                <span class="pe-1"><i class="bi bi-power"></i></span><span>Logout</span>
+              </a>
+            {% else %}
+              <a href="javascript:void(0)" class="sidebar-link list-group-item-action" data-bs-toggle="modal" data-bs-target="#logoutModal">
+                <span class="pe-1"><i class="bi bi-power"></i></span><span>Logout</span>
+              </a>
+            {% endif %}
           </li>
         </ul>
       </div>
