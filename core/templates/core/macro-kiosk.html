@@ -364,7 +364,7 @@
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <label class="form-label mb-0" for="nationality"><sup class="text-danger">*</sup>Handphone No. </label>
-<input class="form-control" id="nationality-dup4" inputmode="tel" name="nationality_4" placeholder="Handphone No." required="required" type="tel" inputmode="numeric" minlength="10" maxlength="11" pattern="[0-9]{10,11}" title="Enter 10 or 11 digits" data-numeric-only="true"/>
+<input class="form-control" id="nationality-dup4" inputmode="tel" name="nationality_4" placeholder="Handphone No." type="tel" inputmode="numeric" data-numeric-only="true" required="required" minlength="10" maxlength="11" pattern="[0-9]{10,11}" title="Enter 10 or 11 digits"/>
 </div>
 </div>
 </div>
@@ -592,13 +592,13 @@
 <div class="col-xxl-8 col-xl-8 col-lg-8 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <label class="form-label mb-0" for="height"><sup class="text-danger">*</sup>School / College /University</label>
-<input class="form-control" id="height-dup2" name="macro_edu_college" placeholder="School / College /University" type="text"/>
+<input class="form-control" id="height-dup2" name="macro_edu_college" placeholder="School / College /University" required="required" type="text"/>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <label class="form-label mb-0" for="location"><sup class="text-danger">*</sup>Location</label>
-<input class="form-control" id="location-dup2" name="macro_edu_location" placeholder="Location" type="text"/>
+<input class="form-control" id="location-dup2" name="macro_edu_location" placeholder="Location" required="required" type="text"/>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-0">
@@ -945,34 +945,34 @@
         </div>
         <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 mb-4 mb-lg-0">
           <div class="mb-3">
-            <label class="form-label mb-1" for="macro-doc-updated_resume">Upload Updated Resume</label>
+            <label class="form-label mb-1" for="macro-doc-updated_resume"><sup class="text-danger">*</sup>Upload Updated Resume</label>
             <div class="input-group">
-              <input class="form-control macro-document-input" type="file" id="macro-doc-updated_resume" name="updated_resume" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"/>
+              <input class="form-control macro-document-input" type="file" id="macro-doc-updated_resume" name="updated_resume" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" required="required"/>
               <button class="brand-button-alt" type="button" data-bs-toggle="modal" data-bs-target="#chooseModal">Upload from Media</button>
             </div>
             <small class="text-muted d-block mt-1 macro-selected-files" data-for="updated_resume"></small>
           </div>
           <div class="mb-3">
-            <label class="form-label mb-1" for="macro-doc-identity_document">Upload MyKad/NRIC/Passport</label>
+            <label class="form-label mb-1" for="macro-doc-identity_document"><sup class="text-danger">*</sup>Upload MyKad/NRIC/Passport</label>
             <div class="input-group">
-              <input class="form-control macro-document-input" type="file" id="macro-doc-identity_document" name="identity_document" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"/>
+              <input class="form-control macro-document-input" type="file" id="macro-doc-identity_document" name="identity_document" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" required="required"/>
               <button class="brand-button-alt" type="button" data-bs-toggle="modal" data-bs-target="#chooseModal">Upload from Media</button>
             </div>
             <small class="text-muted d-block mt-1 macro-selected-files" data-for="identity_document"></small>
           </div>
           <div class="mb-3">
-            <label class="form-label mb-1" for="macro-doc-academic_certificate">Upload Academic Certificate</label>
+            <label class="form-label mb-1" for="macro-doc-academic_certificate"><sup class="text-danger">*</sup>Upload Academic Certificate</label>
             <div class="input-group">
-              <input class="form-control macro-document-input" type="file" id="macro-doc-academic_certificate" name="academic_certificate" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"/>
+              <input class="form-control macro-document-input" type="file" id="macro-doc-academic_certificate" name="academic_certificate" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" required="required"/>
               <button class="brand-button-alt" type="button" data-bs-toggle="modal" data-bs-target="#chooseModal">Upload from Media</button>
               <button class="brand-button-alt macro-choose-more" type="button" data-input="macro-doc-academic_certificate">Upload More</button>
             </div>
             <small class="text-muted d-block mt-1 macro-selected-files" data-for="academic_certificate"></small>
           </div>
           <div class="mb-3">
-            <label class="form-label mb-1" for="macro-doc-payslips">Last 3 Months Payslips</label>
+            <label class="form-label mb-1" for="macro-doc-payslips"><sup class="text-danger">*</sup>Last 3 Months Payslips</label>
             <div class="input-group">
-              <input class="form-control macro-document-input" type="file" id="macro-doc-payslips" name="payslips" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"/>
+              <input class="form-control macro-document-input" type="file" id="macro-doc-payslips" name="payslips" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" required="required"/>
               <button class="brand-button-alt" type="button" data-bs-toggle="modal" data-bs-target="#chooseModal">Upload from Media</button>
               <button class="brand-button-alt macro-choose-more" type="button" data-input="macro-doc-payslips">Upload More</button>
             </div>
@@ -1326,7 +1326,7 @@
 <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <label class="form-label mb-0" for="ref1phn"><sup class="text-danger">*</sup>Phone Number</label>
-<input class="form-control" id="ref1phn" inputmode="tel" name="ref1phn" placeholder="Phone Number" required="required" type="tel" inputmode="numeric" data-numeric-only="true"/>
+<input class="form-control" id="ref1phn" inputmode="tel" name="ref1phn" placeholder="Phone Number" type="tel" inputmode="numeric" data-numeric-only="true" required="required" minlength="10" maxlength="11" pattern="[0-9]{10,11}" title="Enter 10 or 11 digits"/>
 </div>
 </div>
 <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -1361,7 +1361,7 @@
 <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div>
 <label class="form-label mb-0" for="ref2phn"><sup class="text-danger">*</sup>Phone Number</label>
-<input class="form-control" id="ref2phn" inputmode="tel" name="ref1phn_2" placeholder="Phone Number" required="required" type="tel" inputmode="numeric" data-numeric-only="true"/>
+<input class="form-control" id="ref2phn" inputmode="tel" name="ref1phn_2" placeholder="Phone Number" type="tel" inputmode="numeric" data-numeric-only="true" required="required" minlength="10" maxlength="11" pattern="[0-9]{10,11}" title="Enter 10 or 11 digits"/>
 </div>
 </div>
 </div>
@@ -2019,14 +2019,17 @@
 
   const handphoneField = document.querySelector('[name="nationality_4"]');
   if (handphoneField) {
-    handphoneField.addEventListener("input", function () {
+    function validateHandphone() {
       handphoneField.value = handphoneField.value.replace(/[^0-9]/g, "").slice(0, 11);
       handphoneField.setCustomValidity(
         handphoneField.value.length >= 10 && handphoneField.value.length <= 11
           ? ""
           : "Handphone number must contain 10 or 11 digits."
       );
-    });
+    }
+    handphoneField.addEventListener("input", validateHandphone);
+    handphoneField.addEventListener("change", validateHandphone);
+    validateHandphone();
   }
 
   // NRIC/Passport is auto-filled from Personal Information, but remains editable.
@@ -2272,6 +2275,13 @@ document.addEventListener("DOMContentLoaded", function () {
       if (el.type==="email" && el.value) {
         const ok=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim());
         if(!ok){markInvalid(el,"Enter a valid email address."); if(!first) first=el;}
+      }
+      if (["nationality_4", "ref1phn", "ref1phn_2"].includes(el.name) && el.value) {
+        const digits = String(el.value).replace(/\D/g, "");
+        if (!/^[0-9]{10,11}$/.test(digits)) {
+          markInvalid(el, "Phone number must contain 10 or 11 digits.");
+          if (!first) first = el;
+        }
       }
 
       if (el.type==="file" && el.files && el.files.length) {
@@ -2690,6 +2700,16 @@ document.addEventListener("DOMContentLoaded", function () {
     generalInfoForm.addEventListener("submit", function (event) {
       const submitter = event.submitter;
       if (submitter && submitter.name === "save_section" && submitter.value !== "macro_section_4") return;
+      // Physical impairment must have exactly one Yes/No answer before this section can be saved.
+      const physicalYesChoice = document.getElementById("macro-physical-yes");
+      const physicalNoChoice = document.getElementById("macro-physical-no");
+      if (physicalYesChoice && physicalNoChoice && !physicalYesChoice.checked && !physicalNoChoice.checked) {
+        event.preventDefault();
+        alert("Please select Yes or No for the physical impairment question.");
+        physicalYesChoice.focus();
+        return;
+      }
+
       const first = macroGeneralPairs.find(function (pair) {
         const yes = document.getElementById(pair[0]);
         const no = document.getElementById(pair[1]);

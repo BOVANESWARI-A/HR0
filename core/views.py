@@ -526,6 +526,112 @@ def role_required(*allowed_roles):
     return decorator
 
 
+
+def _attach_logout_confirmation(response, script_id="candidate-logout-confirmation"):
+    """Make sidebar logout links show a confirmation modal on candidate pages."""
+    logout_url = json.dumps(reverse("logout"))
+    handler = f"""<script id="{script_id}">
+    (function () {{
+      if (window.__candidateLogoutConfirmationAttached) return;
+      window.__candidateLogoutConfirmationAttached = true;
+
+      var logoutUrl = {logout_url};
+      var backdrop = null;
+
+      function closeLogoutConfirm(modalEl) {{
+        if (!modalEl) return;
+        // Close directly instead of relying on Bootstrap's data-dismiss handler;
+        // this also works when the page has a different/missing Bootstrap bundle.
+        modalEl.classList.remove("show");
+        modalEl.style.display = "none";
+        modalEl.setAttribute("aria-hidden", "true");
+        modalEl.removeAttribute("aria-modal");
+        document.body.classList.remove("modal-open");
+        document.body.style.removeProperty("padding-right");
+        document.querySelectorAll(".modal-backdrop").forEach(function (item) {{ item.remove(); }});
+        if (backdrop) {{
+          backdrop.remove();
+          backdrop = null;
+        }}
+      }}
+
+      function openLogoutConfirm() {{
+        var modalEl = document.getElementById("logoutModal");
+        if (!modalEl) {{
+          var wrapper = document.createElement("div");
+          wrapper.innerHTML =
+            '<div class="custom-modal"><div class="modal fade" id="logoutModal" tabindex="-1" aria-hidden="true">' +
+            '<div class="modal-dialog modal-dialog-centered"><div class="modal-content">' +
+            '<div class="modal-header"><h1 class="modal-title fs-5">Confirm</h1>' +
+            '<button type="button" class="btn-close" data-logout-dismiss="true" aria-label="Close"></button></div>' +
+            '<div class="modal-body"><div class="py-3"><p class="text-small font-weight-400">Are you sure you want to log out?</p></div></div>' +
+            '<div class="modal-footer"><button type="button" class="brand-button me-1" data-logout-dismiss="true">Stay Connected</button>' +
+            '<a class="brand-button-alt" href="' + logoutUrl + '">Logout</a></div>' +
+            '</div></div></div></div>';
+          document.body.appendChild(wrapper.firstElementChild);
+          modalEl = document.getElementById("logoutModal");
+        }}
+
+        if (window.bootstrap && window.bootstrap.Modal) {{
+          window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+          return;
+        }}
+
+        // Fallback for pages where Bootstrap's JavaScript bundle is unavailable.
+        modalEl.style.display = "block";
+        modalEl.classList.add("show");
+        modalEl.setAttribute("aria-hidden", "false");
+        modalEl.setAttribute("role", "dialog");
+        modalEl.setAttribute("aria-modal", "true");
+        document.body.classList.add("modal-open");
+
+        if (!backdrop) {{
+          backdrop = document.createElement("div");
+          backdrop.className = "modal-backdrop fade show";
+          backdrop.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1040;";
+          backdrop.addEventListener("click", function () {{ closeLogoutConfirm(modalEl); }});
+          document.body.appendChild(backdrop);
+        }}
+        modalEl.style.position = "fixed";
+        modalEl.style.inset = "0";
+        modalEl.style.zIndex = "1055";
+        modalEl.style.overflowY = "auto";
+      }}
+
+      document.addEventListener("click", function (event) {{
+        var dismiss = event.target.closest("#logoutModal .btn-close, #logoutModal [data-logout-dismiss], #logoutModal [data-bs-dismiss='modal']");
+        if (dismiss) {{
+          event.preventDefault();
+          event.stopPropagation();
+          event.stopImmediatePropagation();
+          closeLogoutConfirm(document.getElementById("logoutModal"));
+          return;
+        }}
+
+        var control = event.target.closest("a, button, [role='button']");
+        if (!control || control.closest("#logoutModal")) return;
+
+        var label = (control.textContent || "").trim();
+        var href = control.getAttribute("href") || "";
+        var targetPath = "";
+        try {{ targetPath = new URL(href, window.location.origin).pathname; }} catch (_) {{}}
+        var logoutPath = new URL(logoutUrl, window.location.origin).pathname;
+
+        if (!(/^(logout|sign out)$/i.test(label) || (targetPath && targetPath === logoutPath))) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        openLogoutConfirm();
+      }}, true);
+    }})();
+    </script>"""
+
+    response.content = response.content.replace(
+        b"</body>", handler.encode("utf-8") + b"</body>"
+    )
+    return response
+
 def safe_next_url(request, value):
     value = (value or "").strip()
     if not value:
@@ -816,6 +922,7 @@ def password_reset_confirm(request, uid, token):
     )
 
 
+@login_required(login_url="/login/")
 @login_required(login_url="/login/")
 def logout_view(request):
     # The existing UI uses a normal link, while newer forms may use POST.
@@ -1485,29 +1592,37 @@ def send_invite_page(request):
     if role == "hr" and inferred_type == "macro_kiosk":
         logout_url = json.dumps(reverse("logout"))
         handler = f"""<script id="macro-hr-send-invite-logout">
-        document.addEventListener("click", function(event) {{
-          var control = event.target.closest("a, button, [role='button']");
-          if (!control) return;
-
-          var label = (control.textContent || "").trim();
-          var href = control.getAttribute("href") || "";
+        (function() {{
           var logoutUrl = {logout_url};
-
-          var isLogout =
-            /^(logout|sign out)$/i.test(label) ||
-            (href && new URL(href, window.location.origin).pathname ===
-             new URL(logoutUrl, window.location.origin).pathname);
-
-          if (!isLogout) return;
-
-          event.preventDefault();
-          event.stopPropagation();
-          event.stopImmediatePropagation();
-
-          if (window.confirm("Are You Sure Wants to Logout ?")) {{
-            window.location.assign(logoutUrl);
+          function openLogoutConfirm() {{
+            var modalEl = document.getElementById("logoutModal");
+            if (!modalEl) {{
+              var wrapper = document.createElement("div");
+              wrapper.innerHTML = '<div class="custom-modal"><div class="modal fade" id="logoutModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h1 class="modal-title fs-5">Confirm</h1><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><div class="py-3"><p class="text-small font-weight-400">Are you sure you want to log out?</p></div></div><div class="modal-footer"><button type="button" class="brand-button me-1" data-bs-dismiss="modal">Stay Connected</button><a class="brand-button-alt" href="' + logoutUrl + '">Logout</a></div></div></div></div></div>';
+              document.body.appendChild(wrapper.firstElementChild);
+              modalEl = document.getElementById("logoutModal");
+            }}
+            if (window.bootstrap && window.bootstrap.Modal) {{
+              window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }} else {{
+              window.location.assign(logoutUrl);
+            }}
           }}
-        }}, true);
+          document.addEventListener("click", function(event) {{
+            var control = event.target.closest("a, button, [role='button']");
+            if (!control || control.closest("#logoutModal")) return;
+            var label = (control.textContent || "").trim();
+            var href = control.getAttribute("href") || "";
+            var path = "";
+            try {{ path = new URL(href, window.location.origin).pathname; }} catch (_) {{}}
+            var logoutPath = new URL(logoutUrl, window.location.origin).pathname;
+            if (!(/^(logout|sign out)$/i.test(label) || (path && path === logoutPath))) return;
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+            openLogoutConfirm();
+          }}, true);
+        }})();
         </script>"""
         response.content = response.content.replace(
             b"</body>", handler.encode("utf-8") + b"</body>"
@@ -4333,7 +4448,7 @@ def submitted_applications(request):
 
         _prepare_application_audit(app, role, request.user)
 
-    return render(
+    response = render(
         request,
         "core/submitted-application.html",
         {
@@ -4341,6 +4456,11 @@ def submitted_applications(request):
             "role": role,
         },
     )
+    if role == "candidate":
+        response = _attach_logout_confirmation(
+            response, "candidate-submitted-logout-confirmation"
+        )
+    return response
 
 @role_required("hr", "agent", "administration")
 def received_applications(request):
@@ -6145,7 +6265,7 @@ def application_detail(request, pk):
     
     
     
-    return render(
+    response = render(
         request,
         template,
         {
@@ -6190,6 +6310,12 @@ def application_detail(request, pk):
 
         },
     )
+    if role == "candidate" and is_macro_kiosk_application(app):
+        response = _attach_logout_confirmation(
+            response, "macro-candidate-application-logout"
+        )
+    return response
+
 
 
 
