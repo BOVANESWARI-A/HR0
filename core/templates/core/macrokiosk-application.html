@@ -36,10 +36,12 @@
 </style>
 
 <style id="macro-consent-modal-layer-fix">
-/* Keep the consent dialog above its backdrop and outside card stacking contexts. */
-#macroConsentForwardModal { z-index: 1065 !important; }
+/* Keep both dialogs above the shared Bootstrap backdrop. */
+#macroConsentForwardModal,
+#logoutModal { z-index: 1065 !important; }
 .modal-backdrop { z-index: 1060 !important; }
-#macroConsentForwardModal .modal-content { opacity: 1 !important; filter: none !important; pointer-events: auto !important; }
+#macroConsentForwardModal .modal-content,
+#logoutModal .modal-content { opacity: 1 !important; filter: none !important; pointer-events: auto !important; }
 </style>
 </head>
 <body>
@@ -1237,6 +1239,64 @@
 <script src="{% static 'core/assets/js/bundle.js' %}" type="text/javascript"></script>
 <script src="{% static 'core/assets/js/scripts.js' %}" type="text/javascript"></script>
 <!-- js -->
+
+<!-- MacroKiosk logout modal cleanup -->
+<script id="macro-logout-modal-fix">
+document.addEventListener("DOMContentLoaded", function () {
+  const modalElement = document.getElementById("logoutModal");
+  if (!modalElement) return;
+
+  const logoutForm = modalElement.querySelector('form[action]');
+  if (!logoutForm) return;
+
+  let logoutInProgress = false;
+
+  logoutForm.addEventListener("submit", function (event) {
+    if (logoutInProgress) return;
+
+    const modalInstance = window.bootstrap && window.bootstrap.Modal
+      ? window.bootstrap.Modal.getInstance(modalElement)
+      : null;
+
+    // If Bootstrap is unavailable or the modal is already closed,
+    // allow the normal POST logout submission.
+    if (!modalInstance || !modalElement.classList.contains("show")) {
+      return;
+    }
+
+    event.preventDefault();
+    logoutInProgress = true;
+
+    const submitButton = logoutForm.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
+
+    modalElement.addEventListener("hidden.bs.modal", function () {
+      // Let Bootstrap finish removing the backdrop and modal-open state
+      // before submitting the logout POST request.
+      window.setTimeout(function () {
+        HTMLFormElement.prototype.submit.call(logoutForm);
+      }, 0);
+    }, { once: true });
+
+    modalInstance.hide();
+  });
+});
+
+// Clear any stale Bootstrap modal backdrop if the browser restores
+// this page from its back-forward cache.
+window.addEventListener("pageshow", function () {
+  const modalElement = document.getElementById("logoutModal");
+  if (modalElement && !modalElement.classList.contains("show")) {
+    document.querySelectorAll(".modal-backdrop").forEach(function (backdrop) {
+      backdrop.remove();
+    });
+    document.body.classList.remove("modal-open");
+    document.body.style.removeProperty("overflow");
+    document.body.style.removeProperty("padding-right");
+  }
+});
+</script>
+
 {{ application.data|json_script:"application-detail-data" }}
 
 
