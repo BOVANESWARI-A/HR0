@@ -46,7 +46,8 @@
 }
 </style>
 </head>
-<body>{% if messages %}<div class="position-fixed top-0 end-0 p-3" style="z-index:9999">{% for message in messages %}<div class="alert alert-info shadow-sm">{{ message }}</div>{% endfor %}</div>{% endif %}
+<body>
+{% if messages %}<div class="position-fixed top-0 end-0 p-3" style="z-index:9999">{% for message in messages %}<div class="alert alert-info shadow-sm">{{ message }}</div>{% endfor %}</div>{% endif %}
 <div class="wrapper">
 <!-- Sidebar -->
 {% include "core/sidebar.html" %}
@@ -1049,15 +1050,15 @@
 <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
 <div class="row align-items-center">
 <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
-<div class="bg-silver p-4 rounded mb-4">
-<label class="form-label mb-0" for="condition"><sup class="text-danger">*</sup>Do you have any physical impairment?</label>
+<div class="bg-silver p-4 rounded mb-4" id="macro-physical-question">
+<label class="form-label mb-0" id="macro-physical-label" for="condition"><sup class="text-danger">*</sup>Do you have any physical impairment?</label>
 <div class="mb-2">
 <div class="form-check form-check-inline">
-<input class="form-check-input" id="macro-physical-yes" name="macro_physical_impairment" type="checkbox" value="Yes" {% if saved_data.macro_physical_impairment == "Yes" or saved_data.macro_4_checkbox_1 == "Yes" %}checked{% endif %}/>
+<input class="form-check-input" data-single-group="macro-general-1" id="macro-physical-yes" name="macro_physical_impairment" type="checkbox" value="Yes" {% if saved_data.macro_physical_impairment == "Yes" or saved_data.macro_4_checkbox_1 == "Yes" %}checked{% endif %}/>
 <label class="form-check-label" for="macro-physical-yes">Yes</label>
 </div>
 <div class="form-check form-check-inline">
-<input class="form-check-input" id="macro-physical-no" name="macro_physical_impairment" type="checkbox" value="No" {% if saved_data.macro_physical_impairment == "No" or saved_data.macro_4_checkbox_2 == "No" %}checked{% endif %}/>
+<input class="form-check-input" data-single-group="macro-general-1" id="macro-physical-no" name="macro_physical_impairment" type="checkbox" value="No" {% if saved_data.macro_physical_impairment == "No" or saved_data.macro_4_checkbox_2 == "No" %}checked{% endif %}/>
 <label class="form-check-label" for="macro-physical-no">No</label>
 </div>
 </div>
@@ -1296,7 +1297,7 @@
 <div class="row">
 <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div class="bg-light rounded p-2">
-<p class="text-tiny text-secondary font-weight-500 mb-0">  Reference 1</p>
+<p class="form-label mb-0">Reference 1</p>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -1331,7 +1332,7 @@
 </div>
 <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
 <div class="bg-light rounded p-2">
-<p class="text-tiny text-secondary font-weight-500 mb-0">  Reference 2</p>
+<p class="form-label mb-0">Reference 2</p>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -1394,7 +1395,7 @@
   <input type="hidden" id="macro-declaration-signature" name="macro_declaration_signature" value="{{ saved_data.macro_declaration_signature|default:'' }}"/>
   <div class="d-flex flex-wrap gap-2 mt-2">
     <button class="btn btn-sm btn-outline-secondary" id="macro-clear-signature" type="button">Clear Signature</button>
-    <label class="btn btn-sm btn-outline-secondary mb-0" for="macro-upload-signature">Upload Signature</label>
+    <label class="btn btn-sm btn-outline-secondary mb-0" for="macro-upload-signature">Browse</label>
     <input class="form-control form-control-sm" id="macro-upload-signature" type="file" accept="image/png,image/jpeg,image/webp" style="max-width:240px"/>
   </div>
   <small class="text-muted">Create your signature above or upload a signature image.</small>
@@ -1657,10 +1658,10 @@
 
 <div class="row">
 <div class="col-lg-6">
-<div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">1ST INTERVIEW</div><div class="row g-2"><div class="col-12"><label class="form-label mb-0">Interviewed By</label><input class="form-control form-control-sm" name="office_first_interviewed_by" type="text"/></div><div class="col-12"><label class="form-label mb-0">Comments</label><textarea class="form-control form-control-sm" name="office_first_comments" rows="2"></textarea></div><div class="col-12"><div class="form-check form-check-inline"><input class="form-check-input" name="office_first_result" value="Rejected" type="radio"/><label class="form-check-label">Rejected</label></div><div class="form-check form-check-inline"><input class="form-check-input" name="office_first_result" value="KIV" type="radio"/><label class="form-check-label">K.I.V</label></div><div class="form-check form-check-inline"><input class="form-check-input" name="office_first_result" value="2nd Interview" type="radio"/><label class="form-check-label">2nd Interview</label></div><div class="form-check form-check-inline"><input class="form-check-input" name="office_first_result" value="Accepted" type="radio"/><label class="form-check-label">Accepted</label></div></div></div></div>
+<div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">1<sup>st</sup> INTERVIEW</div><div class="row g-2"><div class="col-12 mb-2"><label class="form-label mb-1">Interviewed By</label><input class="form-control form-control-sm" name="office_first_interviewed_by" type="text"/></div><div class="col-12 mb-2"><label class="form-label mb-1">Comments</label><textarea class="form-control form-control-sm" name="office_first_comments" rows="2"></textarea></div><div class="col-12 mt-2"><div class="form-check form-check-inline"><input class="form-check-input" name="office_first_result" value="Rejected" type="radio"/><label class="form-check-label">Rejected</label></div><div class="form-check form-check-inline"><input class="form-check-input" name="office_first_result" value="KIV" type="radio"/><label class="form-check-label">K.I.V</label></div><div class="form-check form-check-inline"><input class="form-check-input" name="office_first_result" value="2nd Interview" type="radio"/><label class="form-check-label">2nd Interview</label></div><div class="form-check form-check-inline"><input class="form-check-input" name="office_first_result" value="Accepted" type="radio"/><label class="form-check-label">Accepted</label></div></div></div></div>
 </div>
 <div class="col-lg-6">
-<div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">2ND INTERVIEW</div><div class="row g-2"><div class="col-12"><label class="form-label mb-0">Interviewed By</label><input class="form-control form-control-sm" name="office_second_interviewed_by" type="text"/></div><div class="col-12"><label class="form-label mb-0">Comments</label><textarea class="form-control form-control-sm" name="office_second_comments" rows="2"></textarea></div><div class="col-12"><div class="form-check form-check-inline"><input class="form-check-input" name="office_second_result" value="Rejected" type="radio"/><label class="form-check-label">Rejected</label></div><div class="form-check form-check-inline"><input class="form-check-input" name="office_second_result" value="KIV" type="radio"/><label class="form-check-label">K.I.V</label></div><div class="form-check form-check-inline"><input class="form-check-input" name="office_second_result" value="Accepted" type="radio"/><label class="form-check-label">Accepted</label></div></div></div></div>
+<div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">2<sup>nd</sup> INTERVIEW</div><div class="row g-2"><div class="col-12 mb-2"><label class="form-label mb-1">Interviewed By</label><input class="form-control form-control-sm" name="office_second_interviewed_by" type="text"/></div><div class="col-12 mb-2"><label class="form-label mb-1">Comments</label><textarea class="form-control form-control-sm" name="office_second_comments" rows="2"></textarea></div><div class="col-12 mt-2"><div class="form-check form-check-inline"><input class="form-check-input" name="office_second_result" value="Rejected" type="radio"/><label class="form-check-label">Rejected</label></div><div class="form-check form-check-inline"><input class="form-check-input" name="office_second_result" value="KIV" type="radio"/><label class="form-check-label">K.I.V</label></div><div class="form-check form-check-inline"><input class="form-check-input" name="office_second_result" value="Accepted" type="radio"/><label class="form-check-label">Accepted</label></div></div></div></div>
 </div>
 </div>
 
@@ -1675,7 +1676,7 @@
 <td><input class="form-control form-control-sm" name="office_appointment_start_date" type="date"/></td><td><input class="form-control form-control-sm" name="office_appointment_company" type="text"/></td><td><input class="form-control form-control-sm" name="office_appointment_department" type="text"/></td><td><input class="form-control form-control-sm" name="office_appointment_designation" type="text"/></td><td><input class="form-control form-control-sm" name="office_appointment_grade" type="text"/></td><td><input class="form-control form-control-sm" name="office_appointment_salary" type="text"/></td><td><input class="form-control form-control-sm" name="office_appointment_benefits" type="text"/></td>
 </tr></tbody></table></div>
 <div class="row mt-2"><div class="col-md-6"><label class="form-label mb-0">Approved By</label><input class="form-control form-control-sm" name="office_approved_by" type="text"/></div><div class="col-md-6"><label class="form-label mb-0">Affirmed By</label><input class="form-control form-control-sm" name="office_affirmed_by" type="text"/></div></div>
-<div class="row mt-2"><div class="col-md-6"><label class="form-label mb-0">HOC / HOD / CEO / COO</label><input class="form-control form-control-sm" name="office_executive_approval" type="text"/></div><div class="col-md-6"><label class="form-label mb-0">Human Capital Department</label><input class="form-control form-control-sm" name="office_human_capital" type="text"/></div></div>
+<div class="row mt-3"><div class="col-md-6"><label class="form-label mb-0">HOC / HOD / CEO / COO</label><input class="form-control form-control-sm" name="office_executive_approval" type="text"/></div><div class="col-md-6"><label class="form-label mb-0">Human Capital Department</label><input class="form-control form-control-sm" name="office_human_capital" type="text"/></div></div>
 </div>
 </div>
 </div>
@@ -1709,7 +1710,7 @@
 </section></form></div>
 <!-- center body -->
 <!-- Footer -->
-<footer class="footer" id="footer">
+<footer class="footer" id="footer" style="margin-top:28px;">
 <div class="container-fluid px-4">
 <div class="row">
 <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12">
@@ -1846,12 +1847,7 @@
       state[key] = 0;
       if (!source) return;
       source.classList.add("macro-repeat-row");
-      if (!source.querySelector(":scope > .macro-repeat-remove")) {
-        const initialRemove = document.createElement("div");
-        initialRemove.className = "text-end mt-2 macro-repeat-remove";
-        initialRemove.innerHTML = '<button class="btn btn-sm btn-outline-danger macro-remove-row" type="button">Remove</button>';
-        source.appendChild(initialRemove);
-      }
+      // The first/base entry must remain and therefore has no Remove button.
       function addRow(number) {
         const clone = source.cloneNode(true);
         clone.classList.add("macro-repeat-row");
@@ -2696,33 +2692,6 @@ document.addEventListener("DOMContentLoaded", function () {
   macroGeneralPairs.forEach(function (pair) { setupMacroGeneralPair(pair[0], pair[1], pair[2]); });
   const generalInfoPane = document.getElementById("home-tab-5");
   const generalInfoForm = generalInfoPane ? generalInfoPane.closest("form") : null;
-  if (generalInfoForm) {
-    generalInfoForm.addEventListener("submit", function (event) {
-      const submitter = event.submitter;
-      if (submitter && submitter.name === "save_section" && submitter.value !== "macro_section_4") return;
-      // Physical impairment must have exactly one Yes/No answer before this section can be saved.
-      const physicalYesChoice = document.getElementById("macro-physical-yes");
-      const physicalNoChoice = document.getElementById("macro-physical-no");
-      if (physicalYesChoice && physicalNoChoice && !physicalYesChoice.checked && !physicalNoChoice.checked) {
-        event.preventDefault();
-        alert("Please select Yes or No for the physical impairment question.");
-        physicalYesChoice.focus();
-        return;
-      }
-
-      const first = macroGeneralPairs.find(function (pair) {
-        const yes = document.getElementById(pair[0]);
-        const no = document.getElementById(pair[1]);
-        return yes && no && !yes.checked && !no.checked;
-      });
-      if (first) {
-        event.preventDefault();
-        alert("Please select Yes or No for every question in General Information.");
-        document.getElementById(first[0]).focus();
-      }
-    });
-  }
-
   // Physical impairment is a single Yes/No choice; details are required only for Yes.
   const physicalYes = document.getElementById("macro-physical-yes");
   const physicalNo = document.getElementById("macro-physical-no");
@@ -2738,8 +2707,12 @@ document.addEventListener("DOMContentLoaded", function () {
     physicalDetails.required = yes;
     if (!yes) physicalDetails.value = "";
   }
-  if (physicalYes) physicalYes.addEventListener("change", function () { updatePhysicalDetails(physicalYes); });
-  if (physicalNo) physicalNo.addEventListener("change", function () { updatePhysicalDetails(physicalNo); });
+  if (physicalYes) physicalYes.addEventListener("change", function () {
+    updatePhysicalDetails(physicalYes);
+  });
+  if (physicalNo) physicalNo.addEventListener("change", function () {
+    updatePhysicalDetails(physicalNo);
+  });
   updatePhysicalDetails(null);
 
   // Driving licence class field is enabled only when Yes is selected.

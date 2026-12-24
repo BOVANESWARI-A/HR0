@@ -3,7 +3,21 @@
   <div class="sidebarwrapper">
     <div class="sidebarmask">
       <div class="sidebar-dropdown">
-        <div class="mb-3">
+        {% if request.user.is_authenticated %}
+        <style>
+          #sidebar-beta-viewport { position: fixed; top: 0; left: 0; width: 64px; height: 64px; z-index: 9999; pointer-events: none; }
+          #sidebar-beta-viewport::before { content: ""; position: absolute; inset: 0; background: #f00000; clip-path: polygon(0 0, 100% 0, 0 100%); }
+          #sidebar-beta-viewport span { position: absolute; top: 17px; left: -5px; width: 61px; color: white; font: 800 7px/1.05 Arial, sans-serif; text-align: center; transform: rotate(-45deg); }
+          #sidebar .sidebar-brand-clearance { padding-top: 56px; }
+          @media (max-width: 767.98px) {
+            #sidebar-beta-viewport { width: 44px; height: 44px; }
+            #sidebar-beta-viewport span { top: 11px; left: -4px; width: 42px; font-size: 5.5px; }
+            #sidebar .sidebar-brand-clearance { padding-top: 40px; }
+          }
+        </style>
+        <div id="sidebar-beta-viewport" aria-label="Beta Version"><span>BETA<br>VERSION</span></div>
+        {% endif %}
+        <div class="mb-3 sidebar-brand-clearance">
           <a href="{% url 'dashboard' %}" class="logo">
             <img src="{% static "core/assets/images/logo-light.png" %}" alt="Stalwart Business Solutions" width="150">
           </a>

@@ -2726,25 +2726,37 @@ def _macro_section_validation(app, section, section_data, request=None, data_con
             errors.append("End date must be on or after start date.")
 
     elif section == "macro_section_4":
-        for yes_number in (3, 5, 7, 9, 11, 13, 15, 17):
-            no_number = yes_number + 1
-            yes_value = str(section_data.get(f"macro_4_checkbox_{yes_number}", "") or "").strip()
-            no_value = str(section_data.get(f"macro_4_checkbox_{no_number}", "") or "").strip()
-            if bool(yes_value) == bool(no_value):
-                errors.append("Please select either Yes or No for each General Information question.")
-            detail_number = (yes_number - 3) // 2 + 2
-            if yes_value == "Yes" and not str(section_data.get(f"elaborate_{detail_number}", "") or "").strip():
-                errors.append("Please provide the details for every General Information question answered Yes.")
+        # MacroKiosk: every General Information Yes/No question must be answered.
         physical_choice = str(section_data.get("macro_physical_impairment") or section_data.get("macro_4_checkbox_1") or section_data.get("macro_4_checkbox_2") or "").strip()
         if physical_choice not in {"Yes", "No"}:
-            errors.append("Please select Yes or No for physical impairment.")
+            errors.append("Please select Yes or No for the physical impairment question.")
         if physical_choice == "Yes" and not str(section_data.get("elaborate", "") or "").strip():
             errors.append("Please provide details for the physical impairment.")
+
+        general_questions = (
+            ("macro_4_checkbox_3", "macro_4_checkbox_4", "serious or contagious illness", "elaborate_2"),
+            ("macro_4_checkbox_5", "macro_4_checkbox_6", "previous service with this Company", "elaborate_3"),
+            ("macro_4_checkbox_7", "macro_4_checkbox_8", "relationship with Company staff", "elaborate_4"),
+            ("macro_4_checkbox_9", "macro_4_checkbox_10", "dismissal or suspension", "elaborate_5"),
+            ("macro_4_checkbox_11", "macro_4_checkbox_12", "criminal conviction", "elaborate_6"),
+            ("macro_4_checkbox_13", "macro_4_checkbox_14", "bankruptcy", "elaborate_7"),
+            ("macro_4_checkbox_15", "macro_4_checkbox_16", "private business engagement", "elaborate_8"),
+            ("macro_4_checkbox_17", "macro_4_checkbox_18", "illegal drug use", "elaborate_9"),
+        )
+        for yes_field, no_field, label, detail_field in general_questions:
+            yes_value = str(section_data.get(yes_field, "") or "").strip()
+            no_value = str(section_data.get(no_field, "") or "").strip()
+            choice = "Yes" if yes_value == "Yes" else "No" if no_value == "No" else ""
+            if choice not in {"Yes", "No"}:
+                errors.append(f"Please select Yes or No for the {label} question.")
+            elif choice == "Yes" and not str(section_data.get(detail_field, "") or "").strip():
+                errors.append(f"Please provide details for the {label} question.")
+
         driving_choice = str(section_data.get("macro_driving_licence", "") or "").strip()
         if driving_choice not in {"Yes", "No"}:
-            errors.append("Please indicate whether you have a valid driving licence.")
-        if driving_choice == "Yes" and not str(section_data.get("elaborate_10", "") or "").strip():
-            errors.append("Please enter your driving licence class.")
+            errors.append("Please select Yes or No for the valid driving licence question.")
+        elif driving_choice == "Yes" and not str(section_data.get("elaborate_10", "") or "").strip():
+            errors.append("Please provide the driving licence class.")
         declaration_signature = str(section_data.get("macro_declaration_signature", "") or "").strip()
         has_declaration_signature_file = app.files.filter(field_name__in=(
             "macro_declaration_signature", "macro_doc_4_1", "applicant_signature"
@@ -3861,11 +3873,18 @@ def candidate_application(request, token):
                         <div style="font-size:48px;margin-bottom:12px;">&#10004;&#65039;</div>
                         <h2 style="margin:0 0 12px;color:#173b67;">Successfully Your Application Submitted to {company_label}</h2>
                         <p style="font-size:17px;margin:0 0 8px;">Thanks For Using eDocs 😊</p>
-                        <p style="color:#64748b;margin:0;">You will be redirected to Dashboard in 10 seconds...</p>
+                        <p style="color:#64748b;margin:0;">You will be redirected to Dashboard in <strong><span id="macro-kiosk-submit-countdown">10</span> seconds</strong>...</p>
                       </div>
                     </div>
                     <script>
                     (function () {{
+                      var remaining = 10;
+                      var counter = document.getElementById("macro-kiosk-submit-countdown");
+                      var countdown = window.setInterval(function () {{
+                        remaining -= 1;
+                        if (counter) counter.textContent = String(remaining);
+                        if (remaining <= 0) window.clearInterval(countdown);
+                      }}, 1000);
                       window.setTimeout(function () {{
                         window.location.href = {json.dumps(reverse("dashboard"))};
                       }}, 10000);
@@ -4765,6 +4784,56 @@ def request_application_access(request, pk):
         else "received_applications"
     )
 
+def _application_access_approved_response(request):
+    """Show a brief success confirmation, then send the candidate to login/signup."""
+    login_url = reverse("login")
+    html = f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="5;url={login_url}">
+  <title>Approval Successful</title>
+  <style>
+    body {{ margin: 0; min-height: 100vh; display: grid; place-items: center;
+      background: #f5f7fb; font-family: Arial, sans-serif; color: #202938; }}
+    .approval-card {{ width: min(90%, 460px); box-sizing: border-box; padding: 38px 30px;
+      text-align: center; background: #fff; border-radius: 14px;
+      box-shadow: 0 8px 30px rgba(20, 35, 60, .10); }}
+    .approval-check {{ width: 58px; height: 58px; margin: 0 auto 18px; border-radius: 50%;
+      display: grid; place-items: center; background: #e8f7ee; color: #198754; font-size: 32px; }}
+    h1 {{ margin: 0 0 12px; font-size: 25px; }}
+    p {{ margin: 8px 0; color: #596579; line-height: 1.5; }}
+    #approval-countdown {{ color: #198754; font-weight: 700; }}
+  </style>
+</head>
+<body>
+  <main class="approval-card">
+    <div class="approval-check" aria-hidden="true">&#10003;</div>
+    <h1>Approved Successfully!</h1>
+    <p>Your access request has been approved successfully.</p>
+    <p>You will be redirected to the Signup / Login page in
+      <span id="approval-countdown">5</span> seconds.</p>
+  </main>
+  <script>
+    (function () {{
+      var remaining = 5;
+      var counter = document.getElementById('approval-countdown');
+      var timer = window.setInterval(function () {{
+        remaining -= 1;
+        counter.textContent = remaining;
+        if (remaining <= 0) {{
+          window.clearInterval(timer);
+          window.location.replace({json.dumps(login_url)});
+        }}
+      }}, 1000);
+    }})();
+  </script>
+</body>
+</html>"""
+    return HttpResponse(html)
+
+
 def application_access_approval(request, token):
     """Let the candidate/client approve or deny an HR access request."""
     access_request = get_object_or_404(
@@ -4777,10 +4846,9 @@ def application_access_approval(request, token):
     candidate = access_request.candidate
 
     if access_request.status == "approved":
-        return render(request, "core/application-access-approval.html", {
-            "access_request": access_request, "application": app, "candidate": candidate,
-            "already_approved": True,
-        })
+        if request.user.is_authenticated:
+            auth_logout(request)
+        return _application_access_approved_response(request)
     if access_request.status == "denied":
         return render(request, "core/application-access-approval.html", {
             "access_request": access_request, "application": app, "candidate": candidate,
@@ -4844,9 +4912,10 @@ def application_access_approval(request, token):
                 for hr_email in hr_recipients:
                     EmailLog.objects.create(recipient=hr_email, subject=f"Application access approved - #{app.id}", success=False, error=str(exc))
 
-        return render(request, "core/application-access-approval.html", {
-            "access_request": access_request, "application": app, "candidate": candidate, "approved_now": True,
-        })
+        # Confirm approval, then automatically redirect to the public login/signup page.
+        if request.user.is_authenticated:
+            auth_logout(request)
+        return _application_access_approved_response(request)
 
     if action == "deny":
         access_request.status = "denied"

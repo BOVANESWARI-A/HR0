@@ -43,6 +43,54 @@
 #macroConsentForwardModal .modal-content,
 #logoutModal .modal-content { opacity: 1 !important; filter: none !important; pointer-events: auto !important; }
 </style>
+<style id="macro-hr-footer-alignment-fix">
+/* MacroKiosk HR application footer only. */
+#main-content { min-width: 0; }
+#main-content #footer {
+  position: relative !important;
+  inset: auto !important;
+  float: none !important;
+  transform: none !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 8px 0 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  background: #005bac !important;
+  border-radius: 6px;
+  overflow: visible !important;
+}
+#main-content #footer .macro-footer-inner {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 8px 16px !important;
+  padding: 14px 20px !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+}
+#main-content #footer .macro-footer-copy,
+#main-content #footer .backtotop {
+  position: static !important;
+  float: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  text-align: left !important;
+  white-space: normal !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+#main-content #footer .backtotop { cursor: pointer; flex-shrink: 0; }
+</style>
+
 </head>
 <body>
 <div class="wrapper">
@@ -843,9 +891,9 @@
 </div>
 <div class="col-xxl-9 col-xl-9 col-lg-9 col-md-12 col-sm-12 col-xs-12 mb-4 mb-lg-0">
 <div class="row">
-<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div class="bg-light rounded p-2">
-<p class="text-tiny text-secondary font-weight-500 mb-0">Reference 1</p>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3">
+<div style="background-color: #e6e6e6; padding: 8px 0;">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Reference 1</p>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -878,9 +926,9 @@
 <p class="text-extra-small font-weight-600 text-muted" data-field="ref1phn">{{ fields.ref1phn|default:"—" }}</p>
 </div>
 </div>
-<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
-<div class="bg-light rounded p-2">
-<p class="text-tiny text-secondary font-weight-500 mb-0">  Reference 2</p>
+<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-3">
+<div style="background-color: #e6e6e6; padding: 8px 0;">
+<p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Reference 2</p>
 </div>
 </div>
 <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-12 col-sm-12 col-xs-12 mb-3 mb-lg-3">
@@ -1164,11 +1212,11 @@
 <tr><td>6. Overall Assessment</td><td>{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_interview_6_rating" value="{{ fields.office_interview_6_rating|default:'' }}" placeholder="Enter Interview 6 Rating"/>{% else %}{{ fields.office_interview_6_rating|default:"—" }}{% endif %}</td><td>{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_interview_6_remarks" value="{{ fields.office_interview_6_remarks|default:'' }}" placeholder="Enter Interview 6 Remarks"/>{% else %}{{ fields.office_interview_6_remarks|default:"—" }}{% endif %}</td></tr>
 </tbody></table></div><div class="row mt-2"><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Additional Comments</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_additional_comments" value="{{ fields.office_additional_comments|default:'' }}" placeholder="Enter Additional Comments"/>{% else %}{{ fields.office_additional_comments|default:"—" }}{% endif %}</p></div><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Major Shortcomings</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_major_shortcomings" value="{{ fields.office_major_shortcomings|default:'' }}" placeholder="Enter Major Shortcomings"/>{% else %}{{ fields.office_major_shortcomings|default:"—" }}{% endif %}</p></div></div></div>
 
-<div class="row"><div class="col-lg-6"><div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">1ST INTERVIEW</div><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Interviewed By</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_first_interviewed_by" value="{{ fields.office_first_interviewed_by|default:'' }}" placeholder="Enter First Interviewed By"/>{% else %}{{ fields.office_first_interviewed_by|default:"—" }}{% endif %}</p><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Comments</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_first_comments" value="{{ fields.office_first_comments|default:'' }}" placeholder="Enter First Comments"/>{% else %}{{ fields.office_first_comments|default:"—" }}{% endif %}</p><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Result</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_first_result" value="{{ fields.office_first_result|default:'' }}" placeholder="Enter First Result"/>{% else %}{{ fields.office_first_result|default:"—" }}{% endif %}</p></div></div><div class="col-lg-6"><div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">2ND INTERVIEW</div><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Interviewed By</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_second_interviewed_by" value="{{ fields.office_second_interviewed_by|default:'' }}" placeholder="Enter Second Interviewed By"/>{% else %}{{ fields.office_second_interviewed_by|default:"—" }}{% endif %}</p><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Comments</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_second_comments" value="{{ fields.office_second_comments|default:'' }}" placeholder="Enter Second Comments"/>{% else %}{{ fields.office_second_comments|default:"—" }}{% endif %}</p><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Result</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_second_result" value="{{ fields.office_second_result|default:'' }}" placeholder="Enter Second Result"/>{% else %}{{ fields.office_second_result|default:"—" }}{% endif %}</p></div></div></div>
+<div class="row"><div class="col-lg-6"><div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">1<sup>st</sup> INTERVIEW</div><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Interviewed By</p><p class="text-extra-small font-weight-600 text-muted mb-2">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_first_interviewed_by" value="{{ fields.office_first_interviewed_by|default:'' }}" placeholder="Enter First Interviewed By"/>{% else %}{{ fields.office_first_interviewed_by|default:"—" }}{% endif %}</p><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Comments</p><p class="text-extra-small font-weight-600 text-muted mb-2">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_first_comments" value="{{ fields.office_first_comments|default:'' }}" placeholder="Enter First Comments"/>{% else %}{{ fields.office_first_comments|default:"—" }}{% endif %}</p><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Result</p><p class="text-extra-small font-weight-600 text-muted mb-2">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_first_result" value="{{ fields.office_first_result|default:'' }}" placeholder="Enter First Result"/>{% else %}{{ fields.office_first_result|default:"—" }}{% endif %}</p></div></div><div class="col-lg-6"><div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">2<sup>nd</sup> INTERVIEW</div><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Interviewed By</p><p class="text-extra-small font-weight-600 text-muted mb-2">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_second_interviewed_by" value="{{ fields.office_second_interviewed_by|default:'' }}" placeholder="Enter Second Interviewed By"/>{% else %}{{ fields.office_second_interviewed_by|default:"—" }}{% endif %}</p><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Comments</p><p class="text-extra-small font-weight-600 text-muted mb-2">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_second_comments" value="{{ fields.office_second_comments|default:'' }}" placeholder="Enter Second Comments"/>{% else %}{{ fields.office_second_comments|default:"—" }}{% endif %}</p><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Result</p><p class="text-extra-small font-weight-600 text-muted mb-2">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_second_result" value="{{ fields.office_second_result|default:'' }}" placeholder="Enter Second Result"/>{% else %}{{ fields.office_second_result|default:"—" }}{% endif %}</p></div></div></div>
 
 <div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">REFERENCE CHECK</div><div class="row g-2"><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Spoken to By</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_reference_spoken_to" value="{{ fields.office_reference_spoken_to|default:'' }}" placeholder="Enter Reference Spoken To"/>{% else %}{{ fields.office_reference_spoken_to|default:"—" }}{% endif %}</p></div><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Company</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_reference_company" value="{{ fields.office_reference_company|default:'' }}" placeholder="Enter Reference Company"/>{% else %}{{ fields.office_reference_company|default:"—" }}{% endif %}</p></div><div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Relationship</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_reference_relationship" value="{{ fields.office_reference_relationship|default:'' }}" placeholder="Enter Reference Relationship"/>{% else %}{{ fields.office_reference_relationship|default:"—" }}{% endif %}</p></div><div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="date" name="office_reference_date" value="{{ fields.office_reference_date|default:'' }}" placeholder="Enter Reference Date"/>{% else %}{{ fields.office_reference_date|default:"—" }}{% endif %}</p></div><div class="col-md-4"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Verbal Police Vetting</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_verbal_police_vetting" value="{{ fields.office_verbal_police_vetting|default:'' }}" placeholder="Enter Verbal Police Vetting"/>{% else %}{{ fields.office_verbal_police_vetting|default:"—" }}{% endif %}</p></div><div class="col-12"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Comments</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_reference_comments" value="{{ fields.office_reference_comments|default:'' }}" placeholder="Enter Reference Comments"/>{% else %}{{ fields.office_reference_comments|default:"—" }}{% endif %}</p></div><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Conducted By</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_vetting_conducted_by" value="{{ fields.office_vetting_conducted_by|default:'' }}" placeholder="Enter Vetting Conducted By"/>{% else %}{{ fields.office_vetting_conducted_by|default:"—" }}{% endif %}</p></div><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Date</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="date" name="office_vetting_date" value="{{ fields.office_vetting_date|default:'' }}" placeholder="Enter Vetting Date"/>{% else %}{{ fields.office_vetting_date|default:"—" }}{% endif %}</p></div></div></div>
 
-<div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">APPOINTMENT</div><div class="table-responsive"><table class="table table-bordered table-sm mb-0"><thead><tr><th>Date of Commencement</th><th>Company</th><th>Department</th><th>Designation</th><th>Grade</th><th>Basic Salary</th><th>Other Benefits / Allowance</th></tr></thead><tbody><tr><td>{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="date" name="office_appointment_start_date" value="{{ fields.office_appointment_start_date|default:'' }}" placeholder="Enter Appointment Start Date"/>{% else %}{{ fields.office_appointment_start_date|default:"—" }}{% endif %}</td><td>{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_appointment_company" value="{{ fields.office_appointment_company|default:'' }}" placeholder="Enter Appointment Company"/>{% else %}{{ fields.office_appointment_company|default:"—" }}{% endif %}</td><td>{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_appointment_department" value="{{ fields.office_appointment_department|default:'' }}" placeholder="Enter Appointment Department"/>{% else %}{{ fields.office_appointment_department|default:"—" }}{% endif %}</td><td>{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_appointment_designation" value="{{ fields.office_appointment_designation|default:'' }}" placeholder="Enter Appointment Designation"/>{% else %}{{ fields.office_appointment_designation|default:"—" }}{% endif %}</td><td>{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_appointment_grade" value="{{ fields.office_appointment_grade|default:'' }}" placeholder="Enter Appointment Grade"/>{% else %}{{ fields.office_appointment_grade|default:"—" }}{% endif %}</td><td>{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_appointment_salary" value="{{ fields.office_appointment_salary|default:'' }}" placeholder="Enter Appointment Salary"/>{% else %}{{ fields.office_appointment_salary|default:"—" }}{% endif %}</td><td>{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_appointment_benefits" value="{{ fields.office_appointment_benefits|default:'' }}" placeholder="Enter Appointment Benefits"/>{% else %}{{ fields.office_appointment_benefits|default:"—" }}{% endif %}</td></tr></tbody></table></div><div class="row mt-2"><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Approved By</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_approved_by" value="{{ fields.office_approved_by|default:'' }}" placeholder="Enter Approved By"/>{% else %}{{ fields.office_approved_by|default:"—" }}{% endif %}</p></div><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Affirmed By</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_affirmed_by" value="{{ fields.office_affirmed_by|default:'' }}" placeholder="Enter Affirmed By"/>{% else %}{{ fields.office_affirmed_by|default:"—" }}{% endif %}</p></div><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">HOC / HOD / CEO / COO</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_executive_approval" value="{{ fields.office_executive_approval|default:'' }}" placeholder="Enter Executive Approval"/>{% else %}{{ fields.office_executive_approval|default:"—" }}{% endif %}</p></div><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Human Capital Department</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_human_capital" value="{{ fields.office_human_capital|default:'' }}" placeholder="Enter Human Capital"/>{% else %}{{ fields.office_human_capital|default:"—" }}{% endif %}</p></div></div></div>
+<div class="border rounded p-3 mb-3"><div class="text-extra-small font-weight-600 mb-2">APPOINTMENT</div><div class="table-responsive"><table class="table table-bordered table-sm mb-0"><thead><tr><th>Date of Commencement</th><th>Company</th><th>Department</th><th>Designation</th><th>Grade</th><th>Basic Salary</th><th>Other Benefits / Allowance</th></tr></thead><tbody><tr><td>{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="date" name="office_appointment_start_date" value="{{ fields.office_appointment_start_date|default:'' }}" placeholder="Enter Appointment Start Date"/>{% else %}{{ fields.office_appointment_start_date|default:"—" }}{% endif %}</td><td>{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_appointment_company" value="{{ fields.office_appointment_company|default:'' }}" placeholder="Enter Appointment Company"/>{% else %}{{ fields.office_appointment_company|default:"—" }}{% endif %}</td><td>{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_appointment_department" value="{{ fields.office_appointment_department|default:'' }}" placeholder="Enter Appointment Department"/>{% else %}{{ fields.office_appointment_department|default:"—" }}{% endif %}</td><td>{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_appointment_designation" value="{{ fields.office_appointment_designation|default:'' }}" placeholder="Enter Appointment Designation"/>{% else %}{{ fields.office_appointment_designation|default:"—" }}{% endif %}</td><td>{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_appointment_grade" value="{{ fields.office_appointment_grade|default:'' }}" placeholder="Enter Appointment Grade"/>{% else %}{{ fields.office_appointment_grade|default:"—" }}{% endif %}</td><td>{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_appointment_salary" value="{{ fields.office_appointment_salary|default:'' }}" placeholder="Enter Appointment Salary"/>{% else %}{{ fields.office_appointment_salary|default:"—" }}{% endif %}</td><td>{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_appointment_benefits" value="{{ fields.office_appointment_benefits|default:'' }}" placeholder="Enter Appointment Benefits"/>{% else %}{{ fields.office_appointment_benefits|default:"—" }}{% endif %}</td></tr></tbody></table></div><div class="row mt-2"><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Approved By</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_approved_by" value="{{ fields.office_approved_by|default:'' }}" placeholder="Enter Approved By"/>{% else %}{{ fields.office_approved_by|default:"—" }}{% endif %}</p></div><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Affirmed By</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_affirmed_by" value="{{ fields.office_affirmed_by|default:'' }}" placeholder="Enter Affirmed By"/>{% else %}{{ fields.office_affirmed_by|default:"—" }}{% endif %}</p></div></div><div class="row" style="margin-top:12px;"><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">HOC / HOD / CEO / COO</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_executive_approval" value="{{ fields.office_executive_approval|default:'' }}" placeholder="Enter Executive Approval"/>{% else %}{{ fields.office_executive_approval|default:"—" }}{% endif %}</p></div><div class="col-md-6"><p class="text-tiny theme-color-1 font-weight-500 text-uppercase mb-0">Human Capital Department</p><p class="text-extra-small font-weight-600 text-muted">{% if can_edit_macro_office %}<input class="form-control form-control-sm" type="text" name="office_human_capital" value="{{ fields.office_human_capital|default:'' }}" placeholder="Enter Human Capital"/>{% else %}{{ fields.office_human_capital|default:"—" }}{% endif %}</p></div></div></div>
 </div>
 </div>
 {% if can_edit_macro_office %}<div class="d-flex justify-content-end mt-3"><button type="submit" class="brand-button">Save Changes</button></div></form>{% endif %}
@@ -1180,24 +1228,12 @@
 <div class="row">
 <div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-xs-12 mb-0 mb-lg-0">
 <!-- Footer -->
-<footer class="footer" id="footer">
-<div class="container-fluid px-4">
-<div class="row">
-<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12">
-<div class="d-flex align-items-center justify-content-between">
-<div>
-<p class="text-extra-small font-weight-400"> © <span id="current-year"></span> Stalwart Business Solutions.</p>
-</div>
-<div>
-<p class="text-extra-small font-weight-400 backtotop" id="toTop">To top
-                          <svg fill="currentColor" height="24" viewbox="0 0 16 16" width="24" xmlns="http://www.w3.org/2000/svg">
+<footer class="footer" id="footer" style="margin-top:8px;">
+<div class="macro-footer-inner">
+<p class="macro-footer-copy">&copy; <span id="current-year"></span> Stalwart Business Solutions.</p>
+<p class="backtotop" id="toTop">To top <svg fill="currentColor" height="24" viewbox="0 0 16 16" width="24" xmlns="http://www.w3.org/2000/svg">
 <path d="M8 12a.5.5 0 0 0 .5-.5V5.707l2.146 2.147a.5.5 0 0 0 .708-.708l-3-3a.5.5 0 0 0-.708 0l-3 3a.5.5 0 1 0 .708.708L7.5 5.707V11.5a.5.5 0 0 0 .5.5" fill-rule="evenodd"></path>
-</svg>
-</p>
-</div>
-</div>
-</div>
-</div>
+</svg></p>
 </div>
 </footer>
 <!-- Footer -->
@@ -1331,6 +1367,31 @@ document.addEventListener("DOMContentLoaded", function () {
     document.body.appendChild(consentModal);
   }
 });
+</script>
+<script id="macro-footer-visible-fix">
+(function () {
+  function adjustFooter() {
+    var footer = document.getElementById('footer');
+    var inner = footer && footer.querySelector('.macro-footer-inner');
+    if (!inner) return;
+    var r = footer.getBoundingClientRect();
+    var y = Math.min(window.innerHeight - 1, Math.max(0, r.top + 10));
+    if (r.top >= window.innerHeight || r.bottom <= 0) return;
+    var overlap = 0;
+    for (var x = Math.max(0, Math.ceil(r.left)); x < Math.min(window.innerWidth, r.right); x += 4) {
+      var hit = document.elementFromPoint(x, y);
+      if (hit && (hit === footer || footer.contains(hit))) break;
+      overlap = x - r.left + 4;
+    }
+    inner.style.setProperty('padding-left', Math.max(20, overlap + 16) + 'px', 'important');
+  }
+  window.addEventListener('load', adjustFooter);
+  window.addEventListener('resize', adjustFooter);
+  window.addEventListener('scroll', adjustFooter, {passive:true});
+  document.addEventListener('click', function () { window.requestAnimationFrame(adjustFooter); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', adjustFooter);
+  else adjustFooter();
+})();
 </script>
 </body>
 </html>
